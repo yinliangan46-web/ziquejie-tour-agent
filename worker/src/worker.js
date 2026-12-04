@@ -8,6 +8,14 @@
 
 import { DB } from './data.js';
 
+// 跨域放行：静态前端托管到 GitHub Pages 后，需跨域调用本 Worker 的 /api/agent
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Max-Age': '86400'
+};
+
 /* ==================== 工具集 ==================== */
 const toolDefinitions = [
   { type:'function', function:{ name:'search_attractions', description:'检索紫鹊界梯田景区内的观景台、古村、古道等景点。可按关键词或标签（日出/云海/日落/古村/徒步等）筛选。', parameters:{ type:'object', properties:{ keyword:{type:'string', description:'景点名称或描述关键词，可为空'}, tag:{type:'string', description:'标签，如 日出、云海、日落、古村、徒步，可为空'} }, required:[] } } },
@@ -221,22 +229,23 @@ async function handleAgent(request, env) {
   try {
     body = await request.text();
     const { message } = JSON.parse(body || '{}');
-    if (!message || !message.trim()) return Response.json({ error:'message 不能为空' }, { status:400 });
+    if (!message || !message.trim()) return Response.json({ error:'message 不能为空' }, { status:400, headers:CORS_HEADERS });
     const result = await runAgent(message.trim(), env);
-    return Response.json(result);
+    return Response.json(result, { headers:CORS_HEADERS });
   } catch (err) {
-    return Response.json({ error:err.message }, { status:500 });
+    return Response.json({ error:err.message }, { status:500, headers:CORS_HEADERS });
   }
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === 'OPTIONS') return new Response(null, { status:204, headers:CORS_HEADERS });
     if (request.method === 'POST' && url.pathname === '/api/agent') return handleAgent(request, env);
     if (request.method === 'GET') {
       if (env.ASSETS) return env.ASSETS.fetch(request);
       return new Response('静态资源尚未挂载到运行时', { status:502, headers:{ 'Content-Type':'text/plain; charset=utf-8' } });
     }
-    return new Response('Method Not Allowed', { status:405 });
+    return new Response('Method Not Allowed', { status:405, headers:CORS_HEADERS });
   }
 };
