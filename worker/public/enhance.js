@@ -3,6 +3,13 @@
   var box = document.getElementById('deliverBox');
   if (!box) return;
 
+  // Pages 环境下，欢迎背景图回连 Worker 取图
+  var ASSET_BASE = location.hostname.endsWith('workers.dev') ? '' : 'https://quequ-ziquejie.yinliangan46.workers.dev';
+  var welcomeEl = document.getElementById('welcome');
+  if (ASSET_BASE && welcomeEl) {
+    welcomeEl.style.backgroundImage = 'linear-gradient(180deg,rgba(247,243,232,.86),rgba(247,243,232,.66)),url(' + ASSET_BASE + '/assets/scenic/welcome-bg.jpg)';
+  }
+
   function el(tag, cls, text) {
     var d = document.createElement(tag);
     if (cls) d.className = cls;
