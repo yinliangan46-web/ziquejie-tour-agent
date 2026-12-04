@@ -5,6 +5,18 @@ const chatBox=document.getElementById('chatBox'), deliverBox=document.getElement
 
 const TOOL_LABELS = { search_attractions:'景点检索', list_foods:'美食查询', list_lodgings:'住宿查询', get_transport:'交通查询', get_ticket_info:'票务政策', get_season_tips:'季节贴士' };
 
+// 接口地址：同源 Worker 部署走相对路径；GitHub Pages 静态托管回连 Worker 公网地址
+const API_URL = location.hostname.endsWith('workers.dev') ? '/api/agent' : 'https://quequ-ziquejie.yinliangan46.workers.dev/api/agent';
+// 静态素材：Worker 同源直出；Pages 环境回连 Worker 取图
+const ASSET_BASE = location.hostname.endsWith('workers.dev') ? '' : 'https://quequ-ziquejie.yinliangan46.workers.dev';
+function assetUrl(src){
+  if(!src) return src;
+  if(src.indexOf('http')===0) return src;
+  var p = src.startsWith('./') ? src.slice(2) : src;
+  if(p.charAt(0)!=='/') p = '/'+p;
+  return ASSET_BASE + p;
+}
+
 // 全景弹窗与通用详情弹窗
 const panoModal=document.getElementById('panoModal'), panoTitle=document.getElementById('panoTitle'),
   panoBody=document.getElementById('panoBody'), panoClose=document.getElementById('panoClose');
@@ -39,7 +51,7 @@ function sectionCard(icon, title, innerHtml){
 function tagChips(tags){ return (tags||[]).map(t=>`<span class="item-badge">${esc(t)}</span>`).join(''); }
 function imgOrFallback(src, alt, cls){
   if(!src) return `<div class="thumb-ph ${cls||''}"><span>🖼️</span></div>`;
-  return `<img class="thumb-ph ${cls||''}" src="${esc(src)}" alt="${esc(alt||'')}" onerror="this.outerHTML='<div class=&quot;thumb-ph ${cls||''}&quot;><span>🖼️</span></div>'">`;
+  return `<img class="thumb-ph ${cls||''}" src="${esc(assetUrl(src))}" alt="${esc(alt||'')}" onerror="this.outerHTML='<div class=&quot;thumb-ph ${cls||''}&quot;><span>🖼️</span></div>'">`;
 }
 
 /* ---------- 通用详情弹窗 ---------- */
@@ -52,7 +64,7 @@ function openDetail(kind, item){
   // 顶部大图 + 渐变遮罩 + 标题压图
   if(item.img){
     html += `<div class="detail-hero">
-      <img src="${esc(item.img)}" alt="${esc(item.name||'')}" onerror="this.parentElement.classList.add('no-img')">
+      <img src="${esc(assetUrl(item.img))}" alt="${esc(item.name||'')}" onerror="this.parentElement.classList.add('no-img')">
       <div class="hero-shade"></div>
       <div class="hero-title"><span class="hero-kind">${kindLabel}</span><h2>${esc(item.name||'')}</h2></div>
     </div>`;
@@ -312,7 +324,7 @@ async function submit(message){
   const loading=appendMsg('鹊渠正在拆解需求、调用工具并编排行程…','agent loading');
   let result;
   try {
-    const resp = await fetch('/api/agent', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ message:text }) });
+    const resp = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ message:text }) });
     if (!resp.ok) throw new Error(`接口 ${resp.status}`);
     result = await resp.json();
   } catch (e) {
