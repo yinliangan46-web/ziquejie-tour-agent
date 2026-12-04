@@ -46,27 +46,55 @@ function imgOrFallback(src, alt, cls){
 function openDetail(kind, item){
   if(!item) return;
   detailTitle.textContent = item.name || '详情';
+  const kindLabel = kind==='poi' ? '景点' : kind==='food' ? '美食' : '住宿';
   let html = '';
-  if(item.img) html += `<div class="detail-hero"><img src="${esc(item.img)}" alt="${esc(item.name||'')}" onerror="this.parentElement.classList.add('no-img')"></div>`;
-  const badges = [];
+
+  // 顶部大图 + 渐变遮罩 + 标题压图
+  if(item.img){
+    html += `<div class="detail-hero">
+      <img src="${esc(item.img)}" alt="${esc(item.name||'')}" onerror="this.parentElement.classList.add('no-img')">
+      <div class="hero-shade"></div>
+      <div class="hero-title"><span class="hero-kind">${kindLabel}</span><h2>${esc(item.name||'')}</h2></div>
+    </div>`;
+  }
+
+  html += `<div class="detail-sheet">`;
+  if(!item.img){
+    html += `<div class="detail-head"><span class="hero-kind">${kindLabel}</span><h2>${esc(item.name||'')}</h2></div>`;
+  }
+
+  // 信息分栏网格
+  const cells=[];
   if(kind==='poi'){
-    if(item.category) badges.push(item.category);
-    if(item.bestTime) badges.push(`⏰ ${item.bestTime}`);
+    if(item.category) cells.push(['🏷️','类型',item.category]);
+    if(item.bestTime) cells.push(['⏰','最佳时段',item.bestTime]);
+    if(typeof item.lng==='number') cells.push(['📍','坐标',`${item.lng.toFixed(4)}, ${item.lat.toFixed(4)}`]);
   } else if(kind==='food'){
-    if(item.price) badges.push(item.price);
+    if(item.price) cells.push(['💰','人均',item.price]);
   } else if(kind==='lodging'){
-    if(item.level) badges.push(item.level);
-    if(item.price) badges.push(item.price);
+    if(item.level) cells.push(['🏨','类型',item.level]);
+    if(item.price) cells.push(['💰','价格',item.price]);
+    if(item.area) cells.push(['📍','位置',item.area]);
   }
-  if(item.tags && item.tags.length) badges.push(...item.tags);
-  if(badges.length) html += `<div class="detail-badges">${badges.map(b=>`<span class="item-badge">${esc(b)}</span>`).join('')}</div>`;
+  if(cells.length){
+    html += `<div class="detail-grid">${cells.map(c=>`<div class="grid-cell"><div class="cell-ic">${c[0]}</div><div class="cell-meta"><div class="cell-label">${c[1]}</div><div class="cell-value">${esc(c[2])}</div></div></div>`).join('')}</div>`;
+  }
+
+  // 标签云
+  if(item.tags && item.tags.length){
+    html += `<div class="detail-badges">${item.tags.map(t=>`<span class="item-badge">${esc(t)}</span>`).join('')}</div>`;
+  }
+
+  // 描述段落
   if(item.desc) html += `<p class="detail-desc">${esc(item.desc)}</p>`;
-  if(kind==='poi'){
-    if(typeof item.lng==='number') html += `<div class="detail-row">📍 坐标：${item.lng.toFixed(4)}, ${item.lat.toFixed(4)}</div>`;
-    if(item.tip) html += `<div class="detail-row">💡 ${esc(item.tip)}</div>`;
-    if(item.panoUrl) html += `<button class="pano-chip" id="detailPanoBtn">🏞️ 打开芊云全景</button>`;
-  }
-  if(kind==='lodging' && item.area) html += `<div class="detail-row">📍 ${esc(item.area)}</div>`;
+
+  // 贴士高亮块
+  if(kind==='poi' && item.tip) html += `<div class="detail-tip"><span class="tip-ic">💡</span><div>${esc(item.tip)}</div></div>`;
+
+  // 全景入口
+  if(kind==='poi' && item.panoUrl) html += `<button class="pano-chip detail-action" id="detailPanoBtn">🏞️ 打开 720 全景</button>`;
+
+  html += `</div>`;
   detailBody.innerHTML = html;
   const panoBtn=document.getElementById('detailPanoBtn');
   if(panoBtn) panoBtn.addEventListener('click',()=>{ closeDetail(); openPano(item); });
@@ -106,16 +134,16 @@ function renderDeliver(r){
   if (r.itinerary && r.itinerary.length) {
     const dayGroups=r.itinerary.map(day=>{
       const slots=[
-        {label:'上午抵达', value:day.morning},
-        {label:'午餐', value:day.noon},
-        {label:'下午', value:day.afternoon},
-        {label:'傍晚 / 夜晚', value:day.evening},
-        {label:'当晚住宿', value:day.lodging},
-        {label:'当日餐饮', value:day.food}
+        {icon:'🌅', label:'上午抵达', value:day.morning},
+        {icon:'🍚', label:'午餐', value:day.noon},
+        {icon:'🌤', label:'下午', value:day.afternoon},
+        {icon:'🌆', label:'傍晚 / 夜晚', value:day.evening},
+        {icon:'🏨', label:'当晚住宿', value:day.lodging},
+        {icon:'🍜', label:'当日餐饮', value:day.food}
       ].filter(n=>n.value && String(n.value).trim());
       const rows=slots.map(n=>`
         <div class="slot-card">
-          <div class="slot-head"><span class="slot-label">${esc(n.label)}</span></div>
+          <div class="slot-head"><span class="slot-icon">${n.icon}</span><span class="slot-label">${esc(n.label)}</span></div>
           <div class="slot-value">${esc(n.value)}</div>
         </div>`).join('');
       return `<div class="day-group"><div class="day-sub">${esc(day.day)}</div>${rows}</div>`;
@@ -221,20 +249,35 @@ function renderMap(pois, box){
   loadLeaflet().then(L=>{
     try {
       const latlngs = pois.map(p=>[p.lat, p.lng]);
-      const map = L.map(box, { zoomControl:true, attributionControl:false }).setView(latlngs[0], 13);
-      let ready = false;
+      const map = L.map(box, { zoomControl:true, attributionControl:false, minZoom:10, maxZoom:16, zoomSnap:0.5, zoomDelta:0.5 });
+      map.setView(latlngs[0], 13);
+
+      // 多瓦片源依次兜底：高德路网（GCJ-02）→ 腾讯路网 → OSM；某源瓦片报错超阈值即切下一个
+      const sources = [
+        { url:'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', sub:['1','2','3','4'] },
+        { url:'https://rt{s}.map.gtimg.com/tile?z={z}&x={x}&y={y}&styleid=1&scene=0&version=347', sub:['0','1','2','3'] },
+        { url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', sub:['a','b','c'] }
+      ];
+      let ready = false, activeLayer = null, failCount = 0, sourceIdx = 0;
       const markReady = ()=>{ ready = true; };
 
-      // 主瓦片：高德路网（GCJ-02，与景点坐标匹配）；出错时切腾讯备用瓦片
-      const amap = L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
-        { subdomains:['1','2','3','4'], maxZoom:17 });
-      const tmap = L.tileLayer('https://rt{s}.map.gtimg.com/tile?z={z}&x={x}&y={y}&styleid=1&scene=0&version=347',
-        { subdomains:['0','1','2','3'], maxZoom:17 });
-      amap.addTo(map);
-      amap.on('tileerror', ()=>{ if(!ready){ amap.remove(); tmap.addTo(map); } });
-      tmap.on('tileerror', ()=>{ /* 备用也失败则保留底图，由超时回退兜底 */ });
+      const attachSource = (idx)=>{
+        if (idx >= sources.length) return;
+        const src = sources[idx];
+        const layer = L.tileLayer(src.url, { subdomains:src.sub, maxZoom:16, crossOrigin:false });
+        failCount = 0;
+        layer.on('tileerror', ()=>{
+          failCount += 1;
+          if (failCount >= 4 && activeLayer) { layer.remove(); attachSource(idx+1); }
+        });
+        layer.on('tileload', markReady);
+        layer.addTo(map);
+        activeLayer = layer;
+      };
+      attachSource(0);
+
       map.on('load', markReady);
-      map.on('tileload', markReady);
+      map.on('resize', ()=>map.invalidateSize());
 
       pois.forEach((p,i)=>{
         const icon = L.divIcon({ className:'leaf-dot-wrap', html:`<div class="leaf-dot">${i+1}</div>`, iconSize:[28,28], iconAnchor:[14,14] });
@@ -243,8 +286,10 @@ function renderMap(pois, box){
       if (pois.length>1) L.polyline(latlngs, { color:'#2f6b4f', weight:4, opacity:.9 }).addTo(map);
       map.fitBounds(latlngs, { padding:[20,20], maxZoom:14 });
 
-      // 6 秒内仍未取到任何瓦片，才回退离线线路示意；避免容器已建却被旧逻辑误覆盖
-      setTimeout(()=>{ if(!ready && !box.querySelector('.leaflet-popup')) box.innerHTML = fallbackSvg(pois); }, 6000);
+      // 容器可能在布局未完成时初始化，延时校正尺寸，避免放大后瓦片错位/空白
+      setTimeout(()=>{ map.invalidateSize(); }, 200);
+      // 6 秒内仍未取到任何瓦片，才回退离线线路示意
+      setTimeout(()=>{ if(!ready) box.innerHTML = fallbackSvg(pois); }, 6000);
     } catch (err) { box.innerHTML = fallbackSvg(pois); }
   }).catch(()=>{ /* Leaflet 加载失败，保留已渲染的线路示意 */ });
 }
