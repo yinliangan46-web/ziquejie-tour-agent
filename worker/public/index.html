@@ -4,121 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</title>
-<style>
-:root{
-  --green:#2f6b4f; --green-dark:#1e4a36; --green-soft:#e7f0ea;
-  --gold:#d9a441; --gold-soft:#f7ecd4; --cream:#f7f3e8;
-  --ink:#22302a; --muted:#7a877f; --line:#e4ddcb; --bg:#f2efe6; --card:#fff;
-  --shadow:0 8px 24px rgba(30,74,54,.12); --shadow-sm:0 3px 10px rgba(30,74,54,.08);
-  --radius:18px;
-}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.6}
-button{font-family:inherit}
-
-.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;color:#fff;background:linear-gradient(120deg,var(--green-dark),var(--green) 70%);box-shadow:var(--shadow-sm)}
-.brand{display:flex;align-items:center;gap:12px;min-width:0}
-.logo{width:46px;height:46px;border-radius:50%;background:var(--cream);border:2px solid rgba(255,255,255,.35);flex:none}
-.brand-text{min-width:0}
-.topbar h1{font-size:17px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub{font-size:12px;opacity:.88;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top-right{display:flex;align-items:center;gap:8px;flex:none}
-.badge{font-size:12px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.18);white-space:nowrap}
-.badge.llm{background:var(--gold);color:var(--ink);font-weight:700}
-.badge.fallback{background:#f3c9c9;color:#6b2727}
-
-.layout{display:grid;grid-template-columns:1fr;gap:16px;padding:16px 18px;max-width:1180px;margin:0 auto}
-.main{display:flex;flex-direction:column;gap:14px;min-width:0;padding-bottom:8px}
-
-.process{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow-sm)}
-.process-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.process h2{font-size:15px;color:var(--green-dark)}
-.block{margin-bottom:14px}
-.block:last-child{margin-bottom:0}
-.block h3{font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600;letter-spacing:.3px}
-.plan-list,.step-list{list-style:none;display:flex;flex-direction:column;gap:8px}
-.muted{color:var(--muted);font-size:13px}
-.plan-item{font-size:13px;background:var(--cream);border-left:3px solid var(--green);padding:8px 10px;border-radius:10px;line-height:1.55}
-.step-item{font-size:13px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
-.step-item .tool{font-weight:700;color:var(--green-dark)}
-.step-item .args{color:var(--muted);font-size:12px;margin-top:3px;word-break:break-all}
-.step-item .summary{margin-top:5px}
-details.process-details summary{list-style:none;cursor:pointer;font-size:13px;color:var(--green-dark);font-weight:600}
-details.process-details summary::after{content:"▾";float:right;transition:transform .2s}
-details.process-details[open] summary::after{transform:rotate(180deg)}
-
-.chat{display:flex;flex-direction:column;gap:12px}
-.msg{max-width:90%;padding:12px 15px;border-radius:16px;font-size:14px;line-height:1.65;word-break:break-word}
-.msg.user{align-self:flex-end;background:var(--green);color:#fff;border-bottom-right-radius:5px}
-.msg.agent{align-self:flex-start;background:var(--card);box-shadow:var(--shadow-sm);border-bottom-left-radius:5px}
-.msg.loading{color:var(--muted);font-style:italic;background:var(--cream);box-shadow:none}
-
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chip{font-size:13px;padding:8px 13px;border:1px solid var(--line);background:var(--card);border-radius:999px;cursor:pointer;color:var(--green-dark);white-space:nowrap;flex:none}
-.chip:active{background:var(--cream)}
-
-.input-bar{display:flex;gap:10px;position:sticky;bottom:0;z-index:15;background:var(--bg);padding:12px 0 6px}
-.input-bar input{flex:1;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:16px;font-size:15px;outline:none;background:var(--card)}
-.input-bar input:focus{border-color:var(--green)}
-.input-bar button{padding:14px 20px;border:none;border-radius:16px;background:var(--gold);color:var(--ink);font-weight:700;cursor:pointer;flex:none}
-.input-bar button:active{filter:brightness(.95)}
-
-.deliver{display:flex;flex-direction:column;gap:16px}
-.trip-head{background:linear-gradient(120deg,var(--green-dark),var(--green));color:#fff;border-radius:var(--radius);padding:22px 20px;box-shadow:var(--shadow)}
-.trip-head .kicker{font-size:12px;opacity:.85;letter-spacing:1px;text-transform:uppercase}
-.trip-head h2{font-size:20px;margin:6px 0 10px}
-.trip-head p{font-size:14px;opacity:.93;line-height:1.75}
-.day-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:18px}
-.day-card h3{color:var(--green-dark);margin-bottom:12px;font-size:16px;display:flex;align-items:center;gap:8px}
-.day-grid{display:grid;grid-template-columns:1fr;gap:12px}
-.day-cell{background:var(--cream);border-radius:14px;padding:12px 14px}
-.day-cell .label{font-size:12px;color:var(--muted);margin-bottom:4px}
-.day-cell .value{font-size:13.5px;line-height:1.65}
-.budget-card,.tips-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:18px}
-.budget-card h3,.tips-card h3{color:var(--green-dark);margin-bottom:12px;font-size:16px}
-.table-wrap{overflow-x:auto}
-table.budget{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
-table.budget th,table.budget td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-table.budget th{color:var(--muted);font-weight:600}
-.tips-card ul{padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.6}
-
-.map-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:18px}
-.map-card h3{color:var(--green-dark);margin-bottom:12px;font-size:16px;display:flex;align-items:center;gap:8px}
-.map-box{width:100%;height:240px;border-radius:14px;overflow:hidden;background:var(--cream);position:relative}
-.map-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;color:var(--muted);font-size:13px;text-align:center;padding:16px}
-.map-fallback svg{width:100%;height:150px}
-.poi-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
-.poi-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:14px;padding:10px 13px;background:#fff}
-.poi-row .poi-name{font-size:14px;font-weight:600;color:var(--green-dark)}
-.poi-row .poi-meta{font-size:12px;color:var(--muted);margin-top:2px}
-.pano-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:7px 12px;border-radius:999px;background:var(--green-soft);color:var(--green-dark);border:1px solid var(--green);cursor:pointer;flex:none;white-space:nowrap}
-.pano-chip.off{background:var(--cream);color:var(--muted);border-color:var(--line)}
-.pano-chip:active{filter:brightness(.96)}
-
-.modal-mask{position:fixed;inset:0;z-index:50;background:rgba(20,40,30,.6);display:none;align-items:center;justify-content:center;padding:18px}
-.modal-mask.open{display:flex}
-.modal{width:100%;max-width:720px;background:var(--card);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:86vh}
-.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
-.modal-head h3{font-size:16px;color:var(--green-dark)}
-.modal-close{width:32px;height:32px;border:none;border-radius:10px;background:var(--cream);font-size:16px;cursor:pointer;color:var(--ink)}
-.modal-body{flex:1;min-height:300px;padding:0}
-.modal-body iframe{width:100%;height:100%;border:0;min-height:340px}
-.modal-body .pano-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;min-height:340px;color:var(--muted);padding:24px;text-align:center}
-.modal-body .pano-empty .big{font-size:34px}
-
-@media (min-width:900px){
-  .layout{grid-template-columns:320px 1fr;gap:22px;padding:24px 28px}
-  .process{position:sticky;top:86px;align-self:start}
-  .process-details summary{display:none}
-  .day-grid{grid-template-columns:repeat(2,1fr)}
-  .msg{max-width:72%}
-  .topbar{padding:18px 28px}
-  .topbar h1{font-size:20px}
-}
-@media (max-width:380px){ .topbar h1{font-size:15px} .logo{width:40px;height:40px} }
-</style>
+<link rel="stylesheet" href="./style.css" />
 </head>
 <body>
 <header class="topbar">
@@ -168,18 +54,21 @@ table.budget th{color:var(--muted);font-weight:600}
 
   <section class="main">
     <div class="chat" id="chatBox"></div>
-    <div class="chips" id="chips">
-      <button class="chip">2 天 1 晚，想看日出云海</button>
-      <button class="chip">长沙自驾，1 天精简打卡观景台</button>
-      <button class="chip">3 天慢游，带老人，住梯田民宿</button>
-    </div>
-    <form class="input-bar" id="inputForm">
-      <input id="input" type="text" placeholder="例如：周末从新化出发，2 天，想看日落和梯田曲线" autocomplete="off" />
-      <button type="submit">发送</button>
-    </form>
     <section class="deliver" id="deliverBox"></section>
   </section>
 </main>
+
+<form class="input-bar" id="inputForm">
+  <div class="chips" id="chips">
+    <button class="chip">2 天 1 晚，想看日出云海</button>
+    <button class="chip">长沙自驾，1 天精简打卡观景台</button>
+    <button class="chip">3 天慢游，带老人，住梯田民宿</button>
+  </div>
+  <div class="input-row">
+    <input id="input" type="text" placeholder="例如：周末从新化出发，2 天，想看日落和梯田曲线" autocomplete="off" />
+    <button type="submit">发送</button>
+  </div>
+</form>
 
 <div class="modal-mask" id="panoModal">
   <div class="modal">
@@ -191,145 +80,6 @@ table.budget th{color:var(--muted);font-weight:600}
   </div>
 </div>
 
-<script>
-const chatBox=document.getElementById('chatBox'), deliverBox=document.getElementById('deliverBox'),
-  planList=document.getElementById('planList'), stepList=document.getElementById('stepList'),
-  modeBadge=document.getElementById('modeBadge'), inputForm=document.getElementById('inputForm'),
-  input=document.getElementById('input'), chips=document.getElementById('chips');
-
-const TOOL_LABELS = { search_attractions:'景点检索', list_foods:'美食查询', list_lodgings:'住宿查询', get_transport:'交通查询', get_ticket_info:'票务政策', get_season_tips:'季节贴士' };
-
-// 高德 Web/JS API Key：在高德开放平台申请「Web端(JS API)」免费 Key 后填入；留空时线路图用 SVG 示意兜底。
-const AMAP_KEY = '';
-const panoModal=document.getElementById('panoModal'), panoTitle=document.getElementById('panoTitle'),
-  panoBody=document.getElementById('panoBody'), panoClose=document.getElementById('panoClose');
-let amapPromise=null;
-
-function esc(str){ return String(str ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function appendMsg(text, role){ const d=document.createElement('div'); d.className=`msg ${role}`; d.textContent=text; chatBox.appendChild(d); chatBox.scrollTop=chatBox.scrollHeight; return d; }
-function resetPanels(){ planList.innerHTML='<li class="muted">正在拆解任务…</li>'; stepList.innerHTML='<li class="muted">等待工具调用…</li>'; deliverBox.innerHTML=''; }
-
-function renderPlan(plan){ if(!plan?.length){ planList.innerHTML='<li class="muted">本次由规则兜底，未产生模型思考过程。</li>'; return; } planList.innerHTML=''; plan.forEach(p=>{ const li=document.createElement('li'); li.className='plan-item'; li.textContent=p.thought; planList.appendChild(li); }); }
-function renderSteps(steps){ if(!steps?.length){ stepList.innerHTML='<li class="muted">兜底模式：直接调用内置知识库编排。</li>'; return; } stepList.innerHTML=''; steps.forEach(s=>{ const li=document.createElement('li'); li.className='step-item'; const label=TOOL_LABELS[s.tool]||s.tool; const args=Object.keys(s.args||{}).length?esc(JSON.stringify(s.args)):'无参数'; li.innerHTML=`<div class="tool">🔧 ${esc(label)}</div><div class="args">参数：${args}</div><div class="summary">${esc(s.summary)}</div>`; stepList.appendChild(li); }); }
-
-function renderDeliver(r){
-  deliverBox.innerHTML='';
-  const head=document.createElement('div'); head.className='trip-head';
-  head.innerHTML=`<div class="kicker">Ziquejie Terrace · AI Itinerary</div><h2>${esc(r.title||'紫鹊界梯田行程')}</h2><p>${esc(r.summary||'')}</p>`; deliverBox.appendChild(head);
-
-  if (r.pois && r.pois.length) {
-    const mapCard=document.createElement('div'); mapCard.className='map-card';
-    mapCard.innerHTML=`<h3>🗺️ 行程线路地图</h3><div class="map-box" id="amapBox"></div>`;
-    deliverBox.appendChild(mapCard);
-    renderMap(r.pois, mapBox.querySelector('#amapBox'));
-
-    const poiCard=document.createElement('div'); poiCard.className='map-card';
-    const rows=r.pois.map((p,i)=>`
-      <div class="poi-row">
-        <div><div class="poi-name">${i+1}. ${esc(p.name)}</div><div class="poi-meta">${typeof p.lng==='number'?`${p.lng.toFixed(4)}, ${p.lat.toFixed(4)}`:'坐标待补'}</div></div>
-        <button class="pano-chip ${p.panoUrl?'':'off'}" data-poi="${i}">${p.panoUrl?'🏞️ VR 全景':'🏞️ 全景待接入'}</button>
-      </div>`).join('');
-    poiCard.innerHTML=`<h3>📍 途经点位 · 实景全景</h3><div class="poi-list">${rows}</div>`;
-    deliverBox.appendChild(poiCard);
-    poiCard.querySelectorAll('.pano-chip').forEach(btn=>btn.addEventListener('click',()=>openPano(r.pois[+btn.dataset.poi])));
-  }
-  (r.itinerary||[]).forEach(day=>{
-    const card=document.createElement('div'); card.className='day-card';
-    card.innerHTML=`<h3>🌾 ${esc(day.day)}</h3><div class="day-grid">
-      <div class="day-cell"><div class="label">上午</div><div class="value">${esc(day.morning)}</div></div>
-      <div class="day-cell"><div class="label">午餐</div><div class="value">${esc(day.noon)}</div></div>
-      <div class="day-cell"><div class="label">下午</div><div class="value">${esc(day.afternoon)}</div></div>
-      <div class="day-cell"><div class="label">傍晚 / 夜晚</div><div class="value">${esc(day.evening)}</div></div>
-      <div class="day-cell"><div class="label">当晚住宿</div><div class="value">${esc(day.lodging)}</div></div>
-      <div class="day-cell"><div class="label">餐饮要点</div><div class="value">${esc(day.food)}</div></div>
-    </div>`;
-    deliverBox.appendChild(card);
-  });
-  if (r.budget?.length){ const b=document.createElement('div'); b.className='budget-card'; const rows=r.budget.map(i=>`<tr><td>${esc(i.item)}</td><td>${esc(i.note)}</td><td>${esc(i.estimate)}</td></tr>`).join(''); b.innerHTML=`<h3>💰 费用构成（估算口径）</h3><div class="table-wrap"><table class="budget"><thead><tr><th>项目</th><th>说明</th><th>估算</th></tr></thead><tbody>${rows}</tbody></table></div>`; deliverBox.appendChild(b); }
-  if (r.tips?.length){ const t=document.createElement('div'); t.className='tips-card'; t.innerHTML=`<h3>🎒 出行贴士</h3><ul>${r.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`; deliverBox.appendChild(t); }
-}
-
-function loadAmap(){
-  if (amapPromise) return amapPromise;
-  amapPromise = new Promise((resolve, reject)=>{
-    if (window.AMap){ resolve(window.AMap); return; }
-    const s=document.createElement('script');
-    s.src=`https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(AMAP_KEY)}`;
-    s.onload=()=>resolve(window.AMap);
-    s.onerror=()=>reject(new Error('高德 SDK 加载失败'));
-    document.head.appendChild(s);
-  });
-  return amapPromise;
-}
-
-function fallbackSvg(pois){
-  const xs=pois.map(p=>p.lng), ys=pois.map(p=>p.lat);
-  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
-  const W=100,H=60,pad=13;
-  const px=l=>maxX===minX?50:pad+(l-minX)/(maxX-minX)*(W-2*pad);
-  const py=t=>maxY===minY?30:pad+(1-(t-minY)/(maxY-minY))*(H-2*pad);
-  const pts=pois.map(p=>[px(p.lng),py(p.lat)]);
-  const line=pts.map((q,i)=>`${i?'L':'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ');
-  const dots=pois.map((p,i)=>`<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="3.2" fill="#2f6b4f"/><text x="${(pts[i][0]+4).toFixed(1)}" y="${(pts[i][1]+3).toFixed(1)}" font-size="5" fill="#1e4a36">${i+1}</text>`).join('');
-  return `<div class="map-fallback"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${line}" fill="none" stroke="#d9a441" stroke-width="1.5"/>${dots}</svg><span>填入高德 Key 后显示真实地理地图，当前为线路示意</span></div>`;
-}
-
-function renderMap(pois, box){
-  if (!box) return;
-  if (!AMAP_KEY){ box.innerHTML = fallbackSvg(pois); return; }
-  loadAmap().then(AMap=>{
-    const center=[pois[0].lng, pois[0].lat];
-    const map=new AMap.Map(box,{ zoom:12, center, viewMode:'2D' });
-    pois.forEach((p,i)=>{ new AMap.Marker({ position:[p.lng,p.lat], title:`${i+1}. ${p.name}`, map }); });
-    if (pois.length>1){ new AMap.Polyline({ path:pois.map(p=>[p.lng,p.lat]), strokeColor:'#2f6b4f', strokeWeight:4, strokeOpacity:.9, map }); }
-    map.setFitView();
-  }).catch(()=>{ box.innerHTML = fallbackSvg(pois); });
-}
-
-function openPano(p){
-  panoTitle.textContent=`${p.name} · 全景实景`;
-  if (p.panoUrl){
-    panoBody.innerHTML=`<iframe src="${esc(p.panoUrl)}" allow="fullscreen" referrerpolicy="no-referrer"></iframe>`;
-  } else {
-    panoBody.innerHTML=`<div class="pano-empty"><div class="big">🏞️</div><div>「${esc(p.name)}」的 720 全景素材尚未接入。</div><div>提供全景图 / 全景视频 / 全景平台链接后，将在此打开实景。</div></div>`;
-  }
-  panoModal.classList.add('open');
-}
-panoClose.addEventListener('click',()=>{ panoModal.classList.remove('open'); panoBody.innerHTML=''; });
-panoModal.addEventListener('click',e=>{ if (e.target===panoModal){ panoModal.classList.remove('open'); panoBody.innerHTML=''; } });
-
-async function submit(message){
-  const text=message.trim(); if(!text) return;
-  appendMsg(text,'user'); resetPanels();
-  const loading=appendMsg('鹊渠正在拆解需求、调用工具并编排行程…','agent loading');
-  let result;
-  try {
-    const resp = await fetch('/api/agent', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ message:text }) });
-    if (!resp.ok) throw new Error(`接口 ${resp.status}`);
-    result = await resp.json();
-  } catch (e) {
-    loading.remove();
-    appendMsg('连接后端失败：'+e.message+'，请稍后重试。','agent');
-    return;
-  }
-  loading.remove();
-  if (result.mode === 'chat') {
-    modeBadge.textContent = '闲聊应答';
-    modeBadge.className = 'badge fallback';
-    deliverBox.innerHTML = '';
-    planList.innerHTML = '<li class="muted">闲聊咨询，未进入行程编排。</li>';
-    stepList.innerHTML = '<li class="muted">未调用知识库检索。</li>';
-    appendMsg(result.reply || '', 'agent');
-    return;
-  }
-  modeBadge.textContent = result.mode==='llm' ? 'DeepSeek 在线' : '规则兜底模式';
-  modeBadge.className = 'badge ' + (result.mode==='llm'?'llm':'fallback');
-  renderPlan(result.plan); renderSteps(result.steps); renderDeliver(result);
-  if (result.agentError) appendMsg('模型接口提示：'+result.agentError+'，已切换本地规则为你编排。','agent');
-}
-
-inputForm.addEventListener('submit', e=>{ e.preventDefault(); submit(input.value); input.value=''; });
-chips.addEventListener('click', e=>{ if(e.target.classList.contains('chip')) submit(e.target.textContent); });
-</script>
+<script src="./app.js"></script>
 </body>
 </html>
