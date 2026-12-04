@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <clipPath id="circle">
+      <circle cx="128" cy="128" r="120" />
+    </clipPath>
+  </defs>
+
+  <!-- 背景 -->
+  <circle cx="128" cy="128" r="120" fill="#f7f3e8" />
+  <g clip-path="url(#circle)">
+    <!-- 梯田层叠弧线 -->
+    <path d="M0 178 Q64 158 128 178 T256 176 V256 H0 Z" fill="#2f6b4f" opacity="0.18" />
+    <path d="M0 200 Q64 180 128 200 T256 198 V256 H0 Z" fill="#2f6b4f" opacity="0.28" />
+    <path d="M0 222 Q64 204 128 222 T256 220 V256 H0 Z" fill="#2f6b4f" opacity="0.4" />
+    <path d="M0 190 Q64 172 128 190 T256 188" stroke="#d9a441" stroke-width="3" fill="none" opacity="0.7" />
+
+    <!-- 水渠（S 形，自喙部蜿蜒至梯田） -->
+    <path d="M128 118 C120 150 150 168 132 200 C120 220 138 232 128 256" stroke="#d9a441" stroke-width="10" fill="none" stroke-linecap="round" />
+    <path d="M128 118 C120 150 150 168 132 200 C120 220 138 232 128 256" stroke="#f2d488" stroke-width="4" fill="none" stroke-linecap="round" />
+
+    <!-- 喜鹊身体 -->
+    <ellipse cx="128" cy="120" rx="42" ry="46" fill="#2f6b4f" />
+    <!-- 白肚皮 -->
+    <ellipse cx="128" cy="134" rx="24" ry="28" fill="#ffffff" />
+    <!-- 头部 -->
+    <circle cx="128" cy="86" r="34" fill="#2f6b4f" />
+    <!-- 冠羽 -->
+    <path d="M116 56 Q122 38 132 54 Q138 36 146 58" stroke="#1e4a36" stroke-width="7" fill="none" stroke-linecap="round" />
+    <!-- 翅膀 -->
+    <path d="M90 110 Q70 130 92 156 Q104 136 104 118 Z" fill="#d9a441" />
+    <path d="M166 110 Q186 130 164 156 Q152 136 152 118 Z" fill="#d9a441" />
+    <!-- 眼睛 -->
+    <circle cx="116" cy="82" r="7" fill="#ffffff" />
+    <circle cx="140" cy="82" r="7" fill="#ffffff" />
+    <circle cx="117" cy="83" r="3.5" fill="#22302a" />
+    <circle cx="139" cy="83" r="3.5" fill="#22302a" />
+    <!-- 腮红 -->
+    <circle cx="108" cy="94" r="5" fill="#e8b4a0" opacity="0.7" />
+    <circle cx="148" cy="94" r="5" fill="#e8b4a0" opacity="0.7" />
+    <!-- 喙 -->
+    <path d="M122 94 L128 104 L134 94 Z" fill="#d9a441" />
+    <!-- 脚 -->
+    <path d="M116 164 L116 176 M140 164 L140 176" stroke="#d9a441" stroke-width="5" stroke-linecap="round" />
+
+    <!-- 水滴 -->
+    <path d="M72 70 C66 80 66 86 72 88 C78 86 78 80 72 70 Z" fill="#7fb7d9" opacity="0.85" />
+    <path d="M184 60 C179 69 179 74 184 76 C189 74 189 69 184 60 Z" fill="#7fb7d9" opacity="0.85" />
+  </g>
+
+  <!-- 外圈描边 -->
+  <circle cx="128" cy="128" r="120" fill="none" stroke="#1e4a36" stroke-width="5" />
+</svg>
