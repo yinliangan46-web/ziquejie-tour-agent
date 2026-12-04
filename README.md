@@ -22,7 +22,7 @@
 
 ```bash
 # 1. 克隆后进入目录
-cd ziquejie-tour-agent
+cd ziquejie-agent
 
 # 2. 配置密钥（复制模板并填入 DeepSeek 密钥）
 cp .env.example .env
@@ -38,7 +38,7 @@ npm start
 ## 三、目录结构
 
 ```
-ziquejie-tour-agent/
+ziquejie-agent/
 ├── server/
 │   ├── index.js      # HTTP 服务：静态托管 + /api/agent 接口
 │   ├── agent.js      # L3 循环：规划 → 工具调用 → 多步交付；规则兜底
@@ -49,6 +49,10 @@ ziquejie-tour-agent/
 │   ├── index.html   # 页面结构
 │   ├── app.js        # 对话、过程面板、行程交付渲染
 │   └── style.css     # 梯田绿 + 金稻主题样式
+├── worker/           # Cloudflare Worker 托管形态（后端 + 静态前端一体）
+│   ├── wrangler.toml
+│   ├── src/worker.js # Worker 入口：/api/agent 智能体循环 + 静态兜底
+│   └── public/index.html
 ├── .env.example      # 环境变量模板（密钥不入库）
 ├── DESIGN.md         # 设计说明书（课程作业提交件）
 └── package.json
@@ -96,5 +100,21 @@ ziquejie-tour-agent/
 
 ## 七、部署
 
+### 方式 A：Node 服务（完整工程）
+
 - 可直接部署到任意支持 Node 18+ 的平台（Vercel / Render / 云主机等），启动命令 `node server/index.js`，端口读取 `PORT` 环境变量。
 - 密钥通过环境变量注入，不要把 `.env` 提交到仓库。
+
+### 方式 B：Cloudflare Worker（当前线上形态）
+
+`worker/` 目录为托管在 Cloudflare Workers 的部署形态：Worker 运行 L3 智能体循环，前端静态资源由 `[assets]` 兜底；DeepSeek 密钥作为 Worker Secret 注入，不进入前端与仓库，访问者打开即可用、无需自行填密钥。
+
+```bash
+cd worker
+# 1. 部署脚本与静态资源
+wrangler deploy
+# 2. 注入密钥（值不会写入代码或仓库）
+wrangler secret put DEEPSEEK_API_KEY
+```
+
+线上地址形如 `https://<worker-name>.<account>.workers.dev`。无密钥或模型接口异常时，Worker 自动回退到本地规则兜底，保证作品可演示。
