@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</title>
+<style>
+:root{
+  --green:#2f6b4f; --green-dark:#1e4a36; --green-soft:#e7f0ea;
+  --gold:#d9a441; --gold-soft:#f7ecd4; --cream:#f7f3e8;
+  --ink:#22302a; --muted:#7a877f; --line:#e4ddcb; --bg:#f2efe6; --card:#fff;
+  --shadow:0 8px 24px rgba(30,74,54,.12); --shadow-sm:0 3px 10px rgba(30,74,54,.08);
+  --radius:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.6}
+button{font-family:inherit}
+
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;color:#fff;background:linear-gradient(120deg,var(--green-dark),var(--green) 70%);box-shadow:var(--shadow-sm)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:46px;height:46px;border-radius:50%;background:var(--cream);border:2px solid rgba(255,255,255,.35);flex:none}
+.brand-text{min-width:0}
+.topbar h1{font-size:17px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12px;opacity:.88;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-right{display:flex;align-items:center;gap:8px;flex:none}
+.badge{font-size:12px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.18);white-space:nowrap}
+.badge.llm{background:var(--gold);color:var(--ink);font-weight:700}
+.badge.fallback{background:#f3c9c9;color:#6b2727}
+
+.layout{display:grid;grid-template-columns:1fr;gap:16px;padding:16px 18px;max-width:1180px;margin:0 auto}
+.main{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+.process{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow-sm)}
+.process-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.process h2{font-size:15px;color:var(--green-dark)}
+.block{margin-bottom:14px}
+.block:last-child{margin-bottom:0}
+.block h3{font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600;letter-spacing:.3px}
+.plan-list,.step-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.muted{color:var(--muted);font-size:13px}
+.plan-item{font-size:13px;background:var(--cream);border-left:3px solid var(--green);padding:8px 10px;border-radius:10px;line-height:1.55}
+.step-item{font-size:13px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.step-item .tool{font-weight:700;color:var(--green-dark)}
+.step-item .args{color:var(--muted);font-size:12px;margin-top:3px;word-break:break-all}
+.step-item .summary{margin-top:5px}
+details.process-details summary{list-style:none;cursor:pointer;font-size:13px;color:var(--green-dark);font-weight:600}
+details.process-details summary::after{content:"▾";float:right;transition:transform .2s}
+details.process-details[open] summary::after{transform:rotate(180deg)}
+
+.chat{display:flex;flex-direction:column;gap:12px}
+.msg{max-width:90%;padding:12px 15px;border-radius:16px;font-size:14px;line-height:1.65;word-break:break-word}
+.msg.user{align-self:flex-end;background:var(--green);color:#fff;border-bottom-right-radius:5px}
+.msg.agent{align-self:flex-start;background:var(--card);box-shadow:var(--shadow-sm);border-bottom-left-radius:5px}
+.msg.loading{color:var(--muted);font-style:italic;background:var(--cream);box-shadow:none}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{font-size:13px;padding:8px 13px;border:1px solid var(--line);background:var(--card);border-radius:999px;cursor:pointer;color:var(--green-dark);white-space:nowrap;flex:none}
+.chip:active{background:var(--cream)}
+
+.input-bar{display:flex;gap:10px}
+.input-bar input{flex:1;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:16px;font-size:15px;outline:none;background:var(--card)}
+.input-bar input:focus{border-color:var(--green)}
+.input-bar button{padding:14px 20px;border:none;border-radius:16px;background:var(--gold);color:var(--ink);font-weight:700;cursor:pointer;flex:none}
+.input-bar button:active{filter:brightness(.95)}
+
+.deliver{display:flex;flex-direction:column;gap:16px}
+.trip-head{background:linear-gradient(120deg,var(--green-dark),var(--green));color:#fff;border-radius:var(--radius);padding:22px 20px;box-shadow:var(--shadow)}
+.trip-head .kicker{font-size:12px;opacity:.85;letter-spacing:1px;text-transform:uppercase}
+.trip-head h2{font-size:20px;margin:6px 0 10px}
+.trip-head p{font-size:14px;opacity:.93;line-height:1.75}
+.day-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:18px}
+.day-card h3{color:var(--green-dark);margin-bottom:12px;font-size:16px;display:flex;align-items:center;gap:8px}
+.day-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.day-cell{background:var(--cream);border-radius:14px;padding:12px 14px}
+.day-cell .label{font-size:12px;color:var(--muted);margin-bottom:4px}
+.day-cell .value{font-size:13.5px;line-height:1.65}
+.budget-card,.tips-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:18px}
+.budget-card h3,.tips-card h3{color:var(--green-dark);margin-bottom:12px;font-size:16px}
+.table-wrap{overflow-x:auto}
+table.budget{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
+table.budget th,table.budget td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.budget th{color:var(--muted);font-weight:600}
+.tips-card ul{padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.6}
+
+@media (min-width:900px){
+  .layout{grid-template-columns:320px 1fr;gap:22px;padding:24px 28px}
+  .process{position:sticky;top:86px;align-self:start}
+  .process-details summary{display:none}
+  .day-grid{grid-template-columns:repeat(2,1fr)}
+  .msg{max-width:72%}
+  .topbar{padding:18px 28px}
+  .topbar h1{font-size:20px}
+}
+@media (max-width:380px){ .topbar h1{font-size:15px} .logo{width:40px;height:40px} }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-label="鹊渠头像">
+      <circle cx="128" cy="128" r="120" fill="#f7f3e8"/>
+      <path d="M0 178 Q64 158 128 178 T256 176 V256 H0 Z" fill="#2f6b4f" opacity="0.18"/>
+      <path d="M0 200 Q64 180 128 200 T256 198 V256 H0 Z" fill="#2f6b4f" opacity="0.28"/>
+      <path d="M0 222 Q64 204 128 222 T256 220 V256 H0 Z" fill="#2f6b4f" opacity="0.4"/>
+      <path d="M128 118 C120 150 150 168 132 200 C120 220 138 232 128 256" stroke="#d9a441" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <ellipse cx="128" cy="120" rx="42" ry="46" fill="#2f6b4f"/>
+      <ellipse cx="128" cy="134" rx="24" ry="28" fill="#fff"/>
+      <circle cx="128" cy="86" r="34" fill="#2f6b4f"/>
+      <path d="M116 56 Q122 38 132 54 Q138 36 146 58" stroke="#1e4a36" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M90 110 Q70 130 92 156 Q104 136 104 118 Z" fill="#d9a441"/>
+      <path d="M166 110 Q186 130 164 156 Q152 136 152 118 Z" fill="#d9a441"/>
+      <circle cx="116" cy="82" r="7" fill="#fff"/><circle cx="140" cy="82" r="7" fill="#fff"/>
+      <circle cx="117" cy="83" r="3.5" fill="#22302a"/><circle cx="139" cy="83" r="3.5" fill="#22302a"/>
+      <path d="M122 94 L128 104 L134 94 Z" fill="#d9a441"/>
+      <circle cx="128" cy="128" r="120" fill="none" stroke="#1e4a36" stroke-width="5"/>
+    </svg>
+    <div class="brand-text">
+      <h1>鹊渠 · 紫鹊界梯田智能体</h1>
+      <p class="sub">鹊衔山渠，导你一程 ｜ L3 自主行程助手</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="badge fallback" id="modeBadge">规则兜底模式</div>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="process">
+    <details class="process-details" open>
+      <summary>工作过程：任务拆解 · 工具调用</summary>
+      <div class="process-head"><h2>鹊渠工作过程</h2></div>
+      <section class="block">
+        <h3>📋 任务拆解</h3>
+        <ul id="planList" class="plan-list"><li class="muted">输入需求后，鹊渠将在此列出拆解出的子任务。</li></ul>
+      </section>
+      <section class="block">
+        <h3>🔧 工具调用</h3>
+        <ul id="stepList" class="step-list"><li class="muted">调用的本地知识库工具与返回摘要将展示在这里。</li></ul>
+      </section>
+    </details>
+  </aside>
+
+  <section class="main">
+    <div class="chat" id="chatBox"></div>
+    <div class="chips" id="chips">
+      <button class="chip">2 天 1 晚，想看日出云海</button>
+      <button class="chip">长沙自驾，1 天精简打卡观景台</button>
+      <button class="chip">3 天慢游，带老人，住梯田民宿</button>
+    </div>
+    <form class="input-bar" id="inputForm">
+      <input id="input" type="text" placeholder="例如：周末从新化出发，2 天，想看日落和梯田曲线" autocomplete="off" />
+      <button type="submit">发送</button>
+    </form>
+    <section class="deliver" id="deliverBox"></section>
+  </section>
+</main>
+
+<script>
+const chatBox=document.getElementById('chatBox'), deliverBox=document.getElementById('deliverBox'),
+  planList=document.getElementById('planList'), stepList=document.getElementById('stepList'),
+  modeBadge=document.getElementById('modeBadge'), inputForm=document.getElementById('inputForm'),
+  input=document.getElementById('input'), chips=document.getElementById('chips');
+
+const TOOL_LABELS = { search_attractions:'景点检索', list_foods:'美食查询', list_lodgings:'住宿查询', get_transport:'交通查询', get_ticket_info:'票务政策', get_season_tips:'季节贴士' };
+
+function esc(str){ return String(str ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function appendMsg(text, role){ const d=document.createElement('div'); d.className=`msg ${role}`; d.textContent=text; chatBox.appendChild(d); chatBox.scrollTop=chatBox.scrollHeight; return d; }
+function resetPanels(){ planList.innerHTML='<li class="muted">正在拆解任务…</li>'; stepList.innerHTML='<li class="muted">等待工具调用…</li>'; deliverBox.innerHTML=''; }
+
+function renderPlan(plan){ if(!plan?.length){ planList.innerHTML='<li class="muted">本次由规则兜底，未产生模型思考过程。</li>'; return; } planList.innerHTML=''; plan.forEach(p=>{ const li=document.createElement('li'); li.className='plan-item'; li.textContent=p.thought; planList.appendChild(li); }); }
+function renderSteps(steps){ if(!steps?.length){ stepList.innerHTML='<li class="muted">兜底模式：直接调用内置知识库编排。</li>'; return; } stepList.innerHTML=''; steps.forEach(s=>{ const li=document.createElement('li'); li.className='step-item'; const label=TOOL_LABELS[s.tool]||s.tool; const args=Object.keys(s.args||{}).length?esc(JSON.stringify(s.args)):'无参数'; li.innerHTML=`<div class="tool">🔧 ${esc(label)}</div><div class="args">参数：${args}</div><div class="summary">${esc(s.summary)}</div>`; stepList.appendChild(li); }); }
+
+function renderDeliver(r){
+  deliverBox.innerHTML='';
+  const head=document.createElement('div'); head.className='trip-head';
+  head.innerHTML=`<div class="kicker">Ziquejie Terrace · AI Itinerary</div><h2>${esc(r.title||'紫鹊界梯田行程')}</h2><p>${esc(r.summary||'')}</p>`; deliverBox.appendChild(head);
+  (r.itinerary||[]).forEach(day=>{
+    const card=document.createElement('div'); card.className='day-card';
+    card.innerHTML=`<h3>🌾 ${esc(day.day)}</h3><div class="day-grid">
+      <div class="day-cell"><div class="label">上午</div><div class="value">${esc(day.morning)}</div></div>
+      <div class="day-cell"><div class="label">午餐</div><div class="value">${esc(day.noon)}</div></div>
+      <div class="day-cell"><div class="label">下午</div><div class="value">${esc(day.afternoon)}</div></div>
+      <div class="day-cell"><div class="label">傍晚 / 夜晚</div><div class="value">${esc(day.evening)}</div></div>
+      <div class="day-cell"><div class="label">当晚住宿</div><div class="value">${esc(day.lodging)}</div></div>
+      <div class="day-cell"><div class="label">餐饮要点</div><div class="value">${esc(day.food)}</div></div>
+    </div>`;
+    deliverBox.appendChild(card);
+  });
+  if (r.budget?.length){ const b=document.createElement('div'); b.className='budget-card'; const rows=r.budget.map(i=>`<tr><td>${esc(i.item)}</td><td>${esc(i.note)}</td><td>${esc(i.estimate)}</td></tr>`).join(''); b.innerHTML=`<h3>💰 费用构成（估算口径）</h3><div class="table-wrap"><table class="budget"><thead><tr><th>项目</th><th>说明</th><th>估算</th></tr></thead><tbody>${rows}</tbody></table></div>`; deliverBox.appendChild(b); }
+  if (r.tips?.length){ const t=document.createElement('div'); t.className='tips-card'; t.innerHTML=`<h3>🎒 出行贴士</h3><ul>${r.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`; deliverBox.appendChild(t); }
+}
+
+async function submit(message){
+  const text=message.trim(); if(!text) return;
+  appendMsg(text,'user'); resetPanels();
+  const loading=appendMsg('鹊渠正在拆解需求、调用工具并编排行程…','agent loading');
+  let result;
+  try {
+    const resp = await fetch('/api/agent', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ message:text }) });
+    if (!resp.ok) throw new Error(`接口 ${resp.status}`);
+    result = await resp.json();
+  } catch (e) {
+    loading.remove();
+    appendMsg('连接后端失败：'+e.message+'，请稍后重试。','agent');
+    return;
+  }
+  loading.remove();
+  modeBadge.textContent = result.mode==='llm' ? 'DeepSeek 在线' : '规则兜底模式';
+  modeBadge.className = 'badge ' + (result.mode==='llm'?'llm':'fallback');
+  renderPlan(result.plan); renderSteps(result.steps); renderDeliver(result);
+  if (result.agentError) appendMsg('模型接口提示：'+result.agentError+'，已切换本地规则为你编排。','agent');
+}
+
+inputForm.addEventListener('submit', e=>{ e.preventDefault(); submit(input.value); input.value=''; });
+chips.addEventListener('click', e=>{ if(e.target.classList.contains('chip')) submit(e.target.textContent); });
+</script>
+</body>
+</html>
