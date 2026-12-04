@@ -88,7 +88,7 @@ async function chat(messages, tools, env) {
       headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${key}` },
       body: JSON.stringify(body)
     });
-    if (!resp.ok) { const text = await resp.text().catch(()=> ''); return { ok:false, error:`模型接口 ${resp.status}：${text.slice(0,200)}`, status:resp.status };
+    if (!resp.ok) { const text = await resp.text().catch(()=> ''); return { ok:false, error:`模型接口 ${resp.status}：${text.slice(0,200)}`, status:resp.status }; }
     const json = await resp.json();
     const msg = json.choices && json.choices[0] && json.choices[0].message;
     if (!msg) return { ok:false, error:'模型返回结构异常' };
@@ -133,7 +133,7 @@ function fallbackPlan(userInput) {
       { item:'交通', note:'自驾油费过路费；高铁至新化南站后拼车人均约 30 元', estimate:'按出发地与出行方式估算' }
     ],
     tips: DB.generalTips,
-    pois: DB.attractions.slice(0, 6).map(a => ({ name:a.name, lng:a.lng, lat:a.lat, panoUrl:a.panoUrl })),
+    pois: DB.attractions.slice(0, 6).map(a => ({ name:a.name, lng:a.lng, lat:a.lat, panoUrl:a.panoUrl, img:a.img, category:a.category, bestTime:a.bestTime, tags:a.tags, desc:a.desc, tip:a.tip })),
     foods: DB.foods,
     lodgings: DB.lodgings,
     transports: DB.transport
@@ -190,7 +190,7 @@ async function runAgent(userInput, env) {
           for (const a of exec.data.attractions) {
             if (a.lng && a.lat && !seenPoi.has(a.name)) {
               seenPoi.add(a.name);
-              pois.push({ name:a.name, lng:a.lng, lat:a.lat, panoUrl:a.panoUrl || '' });
+              pois.push({ name:a.name, lng:a.lng, lat:a.lat, panoUrl:a.panoUrl || '', img:a.img || '', category:a.category, bestTime:a.bestTime, tags:a.tags, desc:a.desc, tip:a.tip });
             }
           }
         }
