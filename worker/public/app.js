@@ -1,0 +1,154 @@
+const chatBox=document.getElementById('chatBox'), deliverBox=document.getElementById('deliverBox'),
+  planList=document.getElementById('planList'), stepList=document.getElementById('stepList'),
+  modeBadge=document.getElementById('modeBadge'), inputForm=document.getElementById('inputForm'),
+  input=document.getElementById('input'), chips=document.getElementById('chips');
+
+const TOOL_LABELS = { search_attractions:'景点检索', list_foods:'美食查询', list_lodgings:'住宿查询', get_transport:'交通查询', get_ticket_info:'票务政策', get_season_tips:'季节贴士' };
+
+// 高德 Web/JS API Key：在高德开放平台申请「Web端(JS API)」免费 Key 后填入；留空时线路图用 SVG 示意兜底。
+const AMAP_KEY = 'd95841a01fcd90ee1ed4469c47f3c857';
+// 若该 Key 在高德控制台开启了「安全密钥(jscode)」，把安全密钥填到这里；没有则留空。
+const AMAP_SC = '';
+const panoModal=document.getElementById('panoModal'), panoTitle=document.getElementById('panoTitle'),
+  panoBody=document.getElementById('panoBody'), panoClose=document.getElementById('panoClose');
+let amapPromise=null;
+
+function esc(str){ return String(str ?? '').replace(/[&<>"]'/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function appendMsg(text, role){ const d=document.createElement('div'); d.className=`msg ${role}`; d.textContent=text; chatBox.appendChild(d); chatBox.scrollTop=chatBox.scrollHeight; return d; }
+function resetPanels(){ planList.innerHTML='<li class="muted">正在拆解任务…</li>'; stepList.innerHTML='<li class="muted">等待工具调用…</li>'; deliverBox.innerHTML=''; }
+
+function renderPlan(plan){ if(!plan?.length){ planList.innerHTML='<li class="muted">本次由规则兜底，未产生模型思考过程。</li>'; return; } planList.innerHTML=''; plan.forEach(p=>{ const li=document.createElement('li'); li.className='plan-item'; li.textContent=p.thought; planList.appendChild(li); }); }
+function renderSteps(steps){ if(!steps?.length){ stepList.innerHTML='<li class="muted">兜底模式：直接调用内置知识库编排。</li>'; return; } stepList.innerHTML=''; steps.forEach(s=>{ const li=document.createElement('li'); li.className='step-item'; const label=TOOL_LABELS[s.tool]||s.tool; const args=Object.keys(s.args||{}).length?esc(JSON.stringify(s.args)):'无参数'; li.innerHTML=`<div class="tool">🔧 ${esc(label)}</div><div class="args">参数：${args}</div><div class="summary">${esc(s.summary)}</div>`; stepList.appendChild(li); }); }
+
+function renderDeliver(r){
+  deliverBox.innerHTML='';
+  const head=document.createElement('div'); head.className='trip-head';
+  head.innerHTML=`<div class="kicker">Ziquejie Terrace · AI Itinerary</div><h2>${esc(r.title||'紫鹊界梯田行程')}</h2><p>${esc(r.summary||'')}</p>`; deliverBox.appendChild(head);
+
+  if (r.pois && r.pois.length) {
+    const mapCard=document.createElement('div'); mapCard.className='map-card';
+    mapCard.innerHTML=`<h3>🗺️ 行程线路地图</h3><div class="map-box" id="amapBox"></div>`;
+    deliverBox.appendChild(mapCard);
+    renderMap(r.pois, mapCard.querySelector('#amapBox'));
+
+    const poiCard=document.createElement('div'); poiCard.className='map-card';
+    const rows=r.pois.map((p,i)=>`
+      <div class="poi-row">
+        <div><div class="poi-name">${i+1}. ${esc(p.name)}</div><div class="poi-meta">${typeof p.lng==='number'?`${p.lng.toFixed(4)}, ${p.lat.toFixed(4)}`:'坐标待补'}</div></div>
+        <button class="pano-chip ${p.panoUrl?'':'off'}" data-poi="${i}">${p.panoUrl?'🏞️ 芊云全景':'🏞️ 全景待接入'}</button>
+      </div>`).join('');
+    poiCard.innerHTML=`<h3>📍 途经点位 · 实景全景</h3><div class="poi-list">${rows}</div>`;
+    deliverBox.appendChild(poiCard);
+    poiCard.querySelectorAll('.pano-chip').forEach(btn=>btn.addEventListener('click',()=>openPano(r.pois[+btn.dataset.poi])));
+  }
+  (r.itinerary||[]).forEach(day=>{
+    const nodes=[
+      {icon:'🌅', label:'上午', value:day.morning},
+      {icon:'🍚', label:'午餐', value:day.noon},
+      {icon:'🏞️', label:'下午', value:day.afternoon},
+      {icon:'🌇', label:'傍晚 / 夜晚', value:day.evening},
+      {icon:'🏨', label:'当晚住宿', value:day.lodging},
+      {icon:'🍜', label:'餐饮要点', value:day.food}
+    ].filter(n=>n.value && String(n.value).trim());
+    const card=document.createElement('div'); card.className='day-card';
+    const nodesHtml=nodes.map((n,i)=>`
+      <div class="tl-node">
+        <div class="tl-dot">${n.icon}</div>
+        <div class="tl-body">
+          <div class="tl-label">${esc(n.label)}${i===0?'<span class="tl-tag">行程起点</span>':''}</div>
+          <div class="tl-value">${esc(n.value)}</div>
+        </div>
+      </div>`).join('');
+    card.innerHTML=`<h3>🌾 ${esc(day.day)}</h3><div class="timeline">${nodesHtml}</div>`;
+    deliverBox.appendChild(card);
+  });
+  if (r.budget?.length){ const b=document.createElement('div'); b.className='budget-card'; const rows=r.budget.map(i=>`<tr><td>${esc(i.item)}</td><td>${esc(i.note)}</td><td>${esc(i.estimate)}</td></tr>`).join(''); b.innerHTML=`<h3>💰 费用构成（估算口径）</h3><div class="table-wrap"><table class="budget"><thead><tr><th>项目</th><th>说明</th><th>估算</th></tr></thead><tbody>${rows}</tbody></table></div>`; deliverBox.appendChild(b); }
+  if (r.tips?.length){ const t=document.createElement('div'); t.className='tips-card'; t.innerHTML=`<h3>🎒 出行贴士</h3><ul>${r.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`; deliverBox.appendChild(t); }
+}
+
+function loadAmap(){
+  if (amapPromise) return amapPromise;
+  amapPromise = new Promise((resolve, reject)=>{
+    if (window.AMap){ resolve(window.AMap); return; }
+    if (AMAP_SC) window._AMapSecurityConfig = { securityJsCode: AMAP_SC };
+    const s=document.createElement('script');
+    const timer=setTimeout(()=>{ s.remove(); reject(new Error('地图加载超时')); }, 5000);
+    s.src=`https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(AMAP_KEY)}`;
+    s.onload=()=>{ clearTimeout(timer); resolve(window.AMap); };
+    s.onerror=()=>{ clearTimeout(timer); reject(new Error('高德 SDK 加载失败')); };
+    document.head.appendChild(s);
+  });
+  return amapPromise;
+}
+
+function fallbackSvg(pois){
+  const xs=pois.map(p=>p.lng), ys=pois.map(p=>p.lat);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const W=100,H=60,pad=13;
+  const px=l=>maxX===minX?50:pad+(l-minX)/(maxX-minX)*(W-2*pad);
+  const py=t=>maxY===minY?30:pad+(1-(t-minY)/(maxY-minY))*(H-2*pad);
+  const pts=pois.map(p=>[px(p.lng),py(p.lat)]);
+  const line=pts.map((q,i)=>`${i?'L':'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ');
+  const dots=pois.map((p,i)=>`<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="3.2" fill="#2f6b4f"/><text x="${(pts[i][0]+4).toFixed(1)}" y="${(pts[i][1]+3).toFixed(1)}" font-size="5" fill="#1e4a36">${i+1}</text>`).join('');
+  return `<div class="map-fallback"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${line}" fill="none" stroke="#d9a441" stroke-width="1.5"/>${dots}</svg><span>线路示意图（高德地图未就绪时展示）</span></div>`;
+}
+
+function renderMap(pois, box){
+  if (!box) return;
+  if (!AMAP_KEY){ box.innerHTML = fallbackSvg(pois); return; }
+  box.innerHTML = '<div class="map-fallback"><span>地图加载中…</span></div>';
+  loadAmap().then(AMap=>{
+    try {
+      const center=[pois[0].lng, pois[0].lat];
+      const map=new AMap.Map(box,{ zoom:12, center, viewMode:'2D' });
+      pois.forEach((p,i)=>{ new AMap.Marker({ position:[p.lng,p.lat], title:`${i+1}. ${p.name}`, map }); });
+      if (pois.length>1){ new AMap.Polyline({ path:pois.map(p=>[p.lng,p.lat]), strokeColor:'#2f6b4f', strokeWeight:4, strokeOpacity:.9, map }); }
+      map.setFitView();
+    } catch (err) { box.innerHTML = fallbackSvg(pois); }
+  }).catch(()=>{ box.innerHTML = fallbackSvg(pois); });
+}
+
+function openPano(p){
+  panoTitle.textContent=`${p.name} · 芊云全景`;
+  if (p.panoUrl){
+    panoBody.innerHTML=`<iframe src="${esc(p.panoUrl)}" allow="fullscreen" referrerpolicy="no-referrer"></iframe>`;
+  } else {
+    panoBody.innerHTML=`<div class="pano-empty"><div class="big">🏞️</div><div>「${esc(p.name)}」的芊云全景尚未接入。</div><div>把该点位的芊云全景作品链接填入后，将在此打开 720 实景。</div></div>`;
+  }
+  panoModal.classList.add('open');
+}
+panoClose.addEventListener('click',()=>{ panoModal.classList.remove('open'); panoBody.innerHTML=''; });
+panoModal.addEventListener('click',e=>{ if (e.target===panoModal){ panoModal.classList.remove('open'); panoBody.innerHTML=''; } });
+
+async function submit(message){
+  const text=message.trim(); if(!text) return;
+  appendMsg(text,'user'); resetPanels();
+  const loading=appendMsg('鹊渠正在拆解需求、调用工具并编排行程…','agent loading');
+  let result;
+  try {
+    const resp = await fetch('/api/agent', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ message:text }) });
+    if (!resp.ok) throw new Error(`接口 ${resp.status}`);
+    result = await resp.json();
+  } catch (e) {
+    loading.remove();
+    appendMsg('连接后端失败：'+e.message+'，请稍后重试。','agent');
+    return;
+  }
+  loading.remove();
+  if (result.mode === 'chat') {
+    modeBadge.textContent = '闲聊应答';
+    modeBadge.className = 'badge fallback';
+    deliverBox.innerHTML = '';
+    planList.innerHTML = '<li class="muted">闲聊咨询，未进入行程编排。</li>';
+    stepList.innerHTML = '<li class="muted">未调用知识库检索。</li>';
+    appendMsg(result.reply || '', 'agent');
+    return;
+  }
+  modeBadge.textContent = result.mode==='llm' ? 'DeepSeek 在线' : '规则兜底模式';
+  modeBadge.className = 'badge ' + (result.mode==='llm'?'llm':'fallback');
+  renderPlan(result.plan); renderSteps(result.steps); renderDeliver(result);
+  if (result.agentError) appendMsg('模型接口提示：'+result.agentError+'，已切换本地规则为你编排。','agent');
+}
+
+inputForm.addEventListener('submit', e=>{ e.preventDefault(); submit(input.value); input.value=''; });
+chips.addEventListener('click', e=>{ if(e.target.classList.contains('chip')) submit(e.target.textContent); });
