@@ -233,7 +233,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'POST' && url.pathname === '/api/agent') return handleAgent(request, env);
-    if (request.method === 'GET') return env.ASSETS.fetch(request);
+    if (request.method === 'GET') {
+      if (env.ASSETS) return env.ASSETS.fetch(request);
+      return new Response('静态资源尚未挂载到运行时', { status:502, headers:{ 'Content-Type':'text/plain; charset=utf-8' } });
+    }
     return new Response('Method Not Allowed', { status:405 });
   }
 };
