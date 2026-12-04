@@ -88,7 +88,7 @@ async function chat(messages, tools, env) {
       headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${key}` },
       body: JSON.stringify(body)
     });
-    if (!resp.ok) { const text = await resp.text().catch(()=> ''); return { ok:false, error:`模型接口 ${resp.status}：${text.slice(0,200)}`, status:resp.status }; }
+    if (!resp.ok) { const text = await resp.text().catch(()=> ''); return { ok:false, error:`模型接口 ${resp.status}：${text.slice(0,200)}`, status:resp.status };
     const json = await resp.json();
     const msg = json.choices && json.choices[0] && json.choices[0].message;
     if (!msg) return { ok:false, error:'模型返回结构异常' };
@@ -133,7 +133,10 @@ function fallbackPlan(userInput) {
       { item:'交通', note:'自驾油费过路费；高铁至新化南站后拼车人均约 30 元', estimate:'按出发地与出行方式估算' }
     ],
     tips: DB.generalTips,
-    pois: DB.attractions.slice(0, 6).map(a => ({ name:a.name, lng:a.lng, lat:a.lat, panoUrl:a.panoUrl }))
+    pois: DB.attractions.slice(0, 6).map(a => ({ name:a.name, lng:a.lng, lat:a.lat, panoUrl:a.panoUrl })),
+    foods: DB.foods,
+    lodgings: DB.lodgings,
+    transports: DB.transport
   };
 }
 
@@ -168,6 +171,7 @@ async function runAgent(userInput, env) {
 
   const messages = [ { role:'system', content:SYSTEM_PROMPT }, { role:'user', content:userInput } ];
   const steps = [], plan = [], pois = [];
+  let foods = [], lodgings = [], transports = [];
   const seenPoi = new Set();
   let finalPayload = null, lastContent = '';
 
@@ -190,6 +194,9 @@ async function runAgent(userInput, env) {
             }
           }
         }
+        if (call.name === 'list_foods' && Array.isArray(exec.data.foods)) foods = exec.data.foods;
+        if (call.name === 'list_lodgings' && Array.isArray(exec.data.lodgings)) lodgings = exec.data.lodgings;
+        if (call.name === 'get_transport' && Array.isArray(exec.data.transport)) transports = exec.data.transport;
         messages.push({ role:'tool', tool_call_id:call.id, content:JSON.stringify(exec.data).slice(0,4000) });
       }
       continue;
@@ -202,7 +209,11 @@ async function runAgent(userInput, env) {
     finalPayload = fallbackPlan(userInput);
     finalPayload.summary = (lastContent || finalPayload.summary) + '（注：模型未按契约返回结构化结果，已按规则整理）';
   }
-  return { mode:'llm', plan, steps, answer:finalPayload.summary || lastContent, ...finalPayload, pois: pois.length ? pois : (finalPayload.pois || []) };
+  return { mode:'llm', plan, steps, answer:finalPayload.summary || lastContent, ...finalPayload,
+    pois: pois.length ? pois : (finalPayload.pois || []),
+    foods: foods.length ? foods : (finalPayload.foods || []),
+    lodgings: lodgings.length ? lodgings : (finalPayload.lodgings || []),
+    transports: transports.length ? transports : (finalPayload.transports || []) };
 }
 
 async function handleAgent(request, env) {
