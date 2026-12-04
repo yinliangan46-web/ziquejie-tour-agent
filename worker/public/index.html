@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</title>
-<link rel="stylesheet" href="./style.css?v=2" />
+<link rel="stylesheet" href="./style.css?v=3" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
@@ -81,6 +81,16 @@
   </div>
 </div>
 
-<script src="./app.js?v=2"></script>
+<div class="modal-mask" id="detailModal">
+  <div class="modal detail-modal">
+    <div class="modal-head">
+      <h3 id="detailTitle">详情</h3>
+      <button class="modal-close" id="detailClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body detail-body" id="detailBody"></div>
+  </div>
+</div>
+
+<script src="./app.js?v=3"></script>
 </body>
 </html>
