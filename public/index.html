@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>紫鹊界梯田 · AI 自主行程智能体</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🌾</span>
+      <div>
+        <h1>紫鹊界梯田 · AI 自主行程智能体</h1>
+        <p class="sub">L3 自主智能体：自主拆解 · 调用工具 · 多步交付完整行程</p>
+      </div>
+    </div>
+    <div class="badge" id="modeBadge">未连接</div>
+  </header>
+
+  <main class="layout">
+    <!-- 过程面板：规划 + 工具调用 -->
+    <aside class="process" id="processPanel">
+      <h2>智能体工作过程</h2>
+      <section class="block">
+        <h3>📋 任务拆解</h3>
+        <ul id="planList" class="plan-list"><li class="muted">输入需求后，智能体将在此列出拆解出的子任务。</li></ul>
+      </section>
+      <section class="block">
+        <h3>🔧 工具调用</h3>
+        <ul id="stepList" class="step-list"><li class="muted">调用的本地知识库工具与返回摘要将展示在这里。</li></ul>
+      </section>
+    </aside>
+
+    <!-- 主区：对话 + 交付 -->
+    <section class="main">
+      <div class="chat" id="chatBox"></div>
+
+      <div class="chips" id="chips">
+        <button class="chip">帮我规划 2 天 1 晚的紫鹊界行程，想看日出云海</button>
+        <button class="chip">从长沙自驾，1 天精简打卡哪些观景台？</button>
+        <button class="chip">3 天慢游，带老人，想住推窗见梯田的民宿</button>
+      </div>
+
+      <form class="input-bar" id="inputForm">
+        <input id="input" type="text" placeholder="例如：周末从新化出发，2 天，想看日落和梯田曲线，不吃辣" autocomplete="off" />
+        <button type="submit">发送</button>
+      </form>
+
+      <section class="deliver" id="deliverBox"></section>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
