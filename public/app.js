@@ -128,7 +128,7 @@ async function submit(message) {
   if (!text) return;
   appendMsg(text, 'user');
   resetPanels();
-  const loading = appendMsg('智能体正在拆解需求、调用工具并编排行程…', 'agent loading');
+  const loading = appendMsg('鹊渠正在拆解需求、调用工具并编排行程…', 'agent loading');
 
   try {
     const resp = await fetch('/api/agent', {
