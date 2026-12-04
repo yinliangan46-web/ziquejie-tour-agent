@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</title>
-<link rel="stylesheet" href="./style.css?v=3" />
+<link rel="stylesheet" href="./style.css?v=4" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
@@ -54,6 +54,29 @@
   </aside>
 
   <section class="main">
+    <div class="welcome" id="welcome">
+      <div class="welcome-kicker">鹊衔山渠，导你一程</div>
+      <h2 class="welcome-title">鹊渠，帮你安排这一程</h2>
+      <p class="welcome-sub">说出出行天数、出发地和想看的风景，鹊渠结合本地知识库为你串成顺路行程。</p>
+      <div class="welcome-cards">
+        <button class="wcard" data-q="2 天 1 晚，想看日出云海">
+          <span class="wcard-ic">🌅</span>
+          <span class="wcard-body"><span class="wcard-main">追一场梯田日出云海</span><span class="wcard-sub">2 天 1 晚 · 近日出机位</span></span>
+        </button>
+        <button class="wcard" data-q="下午到傍晚，想看日落和梯田曲线">
+          <span class="wcard-ic">🌇</span>
+          <span class="wcard-body"><span class="wcard-main">傍晚拍梯田曲线日落</span><span class="wcard-sub">顺光机位 · 八卦冲 / 九龙坡</span></span>
+        </button>
+        <button class="wcard" data-q="3 天慢游，带老人，住梯田民宿">
+          <span class="wcard-ic">🏡</span>
+          <span class="wcard-body"><span class="wcard-main">古村慢游 · 住梯田民宿</span><span class="wcard-sub">节奏舒缓 · 适合长辈同行</span></span>
+        </button>
+        <button class="wcard" data-q="长沙自驾，1 天精简打卡观景台">
+          <span class="wcard-ic">🚗</span>
+          <span class="wcard-body"><span class="wcard-main">长沙自驾一日打卡</span><span class="wcard-sub">精简观景台环线</span></span>
+        </button>
+      </div>
+    </div>
     <div class="chat" id="chatBox"></div>
     <section class="deliver" id="deliverBox"></section>
   </section>
@@ -91,6 +114,6 @@
   </div>
 </div>
 
-<script src="./app.js?v=3"></script>
+<script src="./app.js?v=4"></script>
 </body>
 </html>
