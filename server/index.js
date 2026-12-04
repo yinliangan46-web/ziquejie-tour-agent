@@ -87,6 +87,6 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`紫鹊界梯田智能体已启动：http://localhost:${PORT}`);
+  console.log(`鹊渠（紫鹊界梯田智能体）已启动：http://localhost:${PORT}`);
   console.log(`大模型接口：${process.env.DEEPSEEK_API_KEY ? '已配置密钥' : '未配置密钥（本地兜底模式）'}`);
 });
