@@ -79,7 +79,7 @@ function pick(list, keyword, tag) {
 
 const handlers = {
   search_attractions(args) { const list = pick(DB.attractions, args.keyword, args.tag); return { count: list.length, attractions: list }; },
-  list_foods() { return { foods: DB.foods }; },
+  list_foods() { return { foods: DB.foods } },
   list_lodgings(args) { let list = DB.lodgings; if (args.preference) { const p = args.preference; const f = list.filter(x => x.tags.some(t => t.includes(p) || p.includes(t)) || x.area.includes(p)); if (f.length) list = f; } return { lodgings: list }; },
   get_transport(args) { let list = DB.transport; if (args.origin) list = list.map(t => ({ ...t, from: args.origin })); return { transport: list }; },
   get_ticket_info() { return DB.ticket; },
@@ -188,7 +188,33 @@ function fallbackPlan(userInput) {
   };
 }
 
+/* ==================== 意图分流：闲聊直答，需求才进入行程编排 ==================== */
+const CHAT_PATTERNS = [
+  /^(你好|您好|hi|hello|hey|嗨|在吗|在不在)/i,
+  /(你是谁|介绍一下你|你能做什么|你会什么|有什么功能|谢谢|感谢|再见|拜拜|叫什么名字|多大了)/
+];
+const TRIP_PATTERNS = [
+  /(\d+\s*天|几天|行程|路线|线路|攻略|住宿|民宿|酒店|吃什么|美食|怎么去|交通|自驾|高铁|日出|云海|观景台|古村|古道|玩|游览|门票|季节|几月|几天几晚)/
+];
+
+function classifyIntent(text) {
+  const t = (text || '').trim();
+  if (TRIP_PATTERNS.some(re => re.test(t))) return 'trip';
+  if (CHAT_PATTERNS.some(re => re.test(t))) return 'chat';
+  return 'trip';
+}
+
+function chatReply() {
+  return {
+    mode: 'chat',
+    reply: '你好，我是鹊渠，紫鹊界梯田的 AI 行程向导。你可以告诉我出行天数、出发地、同行人和偏好（比如想看日出云海、住推窗见梯田的民宿、不吃辣、带老人等），我会先检索本地知识库中的景点、美食、住宿与交通，再为你编排一份完整行程单。'
+  };
+}
+
 async function runAgent(userInput, env) {
+  // 闲聊 / 身份咨询：直接应答，不强行套行程线路
+  if (classifyIntent(userInput) === 'chat') return { mode:'chat', ...chatReply() };
+
   if (!env.DEEPSEEK_API_KEY) return { mode:'fallback', ...fallbackPlan(userInput) };
 
   const messages = [ { role:'system', content:SYSTEM_PROMPT }, { role:'user', content:userInput } ];
