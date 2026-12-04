@@ -7,7 +7,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.6}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.6}
 button{font-family:inherit}
 
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;color:#fff;background:linear-gradient(120deg,var(--green-dark),var(--green) 70%);box-shadow:var(--shadow-sm)}
@@ -38,7 +38,7 @@ button{font-family:inherit}
 .step-item .args{color:var(--muted);font-size:12px;margin-top:3px;word-break:break-all}
 .step-item .summary{margin-top:5px}
 details.process-details summary{list-style:none;cursor:pointer;font-size:13px;color:var(--green-dark);font-weight:600}
-details.process-details summary::after{content:"▾";float:right;transition:transform .2s}
+details.process-details summary::after{content:'▾';float:right;transition:transform .2s}
 details.process-details[open] summary::after{transform:rotate(180deg)}
 
 .chat{display:flex;flex-direction:column;gap:12px}
@@ -70,7 +70,7 @@ details.process-details[open] summary::after{transform:rotate(180deg)}
 .day-cell .label{font-size:12px;color:var(--muted);margin-bottom:4px}
 .day-cell .value{font-size:13.5px;line-height:1.65}
 .timeline{position:relative;display:flex;flex-direction:column;gap:14px;padding-left:6px}
-.timeline::before{content:"";position:absolute;left:13px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.timeline::before{content:'';position:absolute;left:13px;top:6px;bottom:6px;width:2px;background:var(--line)}
 .tl-node{position:relative;display:flex;gap:14px}
 .tl-dot{flex:none;width:28px;height:28px;border-radius:50%;background:var(--green-soft);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:13px;z-index:1}
 .tl-body{flex:1;min-width:0;background:var(--cream);border-radius:14px;padding:12px 14px}
@@ -211,4 +211,21 @@ table.budget th{color:var(--muted);font-weight:600}
   .food-grid{grid-template-columns:1fr}
   .thumb-sm{width:52px;height:52px}
   .detail-grid{grid-template-columns:1fr}
+}
+
+/* ===== 首页欢迎区与快捷推荐卡 ===== */
+.welcome{display:flex;flex-direction:column;gap:13px;padding:6px 2px 18px}
+.welcome.hidden{display:none}
+.welcome-kicker{font-size:12px;letter-spacing:2.5px;color:var(--green);font-weight:700}
+.welcome-title{font-size:26px;font-weight:800;color:var(--ink);letter-spacing:.5px;line-height:1.25}
+.welcome-sub{font-size:13.5px;color:var(--muted);line-height:1.7;max-width:520px}
+.welcome-cards{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.wcard{display:flex;align-items:center;gap:14px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px 16px;text-align:left;cursor:pointer;font-family:inherit;box-shadow:var(--shadow-sm);transition:transform .15s,box-shadow .15s}
+.wcard:active{transform:scale(.98);box-shadow:var(--shadow)}
+.wcard-ic{flex:none;width:46px;height:46px;border-radius:15px;background:var(--green-soft);display:flex;align-items:center;justify-content:center;font-size:23px}
+.wcard-body{display:flex;flex-direction:column;gap:3px;min-width:0}
+.wcard-main{font-size:15.5px;font-weight:700;color:var(--green-dark)}
+.wcard-sub{font-size:12.5px;color:var(--muted)}
+@media (min-width:900px){
+  .welcome-cards{max-width:560px}
 }
