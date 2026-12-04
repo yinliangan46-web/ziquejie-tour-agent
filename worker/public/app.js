@@ -5,13 +5,10 @@ const chatBox=document.getElementById('chatBox'), deliverBox=document.getElement
 
 const TOOL_LABELS = { search_attractions:'景点检索', list_foods:'美食查询', list_lodgings:'住宿查询', get_transport:'交通查询', get_ticket_info:'票务政策', get_season_tips:'季节贴士' };
 
-// 高德 Web/JS API Key：在高德开放平台申请「Web端(JS API)」免费 Key 后填入；留空时线路图用 SVG 示意兜底。
-const AMAP_KEY = 'd95841a01fcd90ee1ed4469c47f3c857';
-// 若该 Key 在高德控制台开启了「安全密钥(jscode)」，把安全密钥填到这里；没有则留空。
-const AMAP_SC = '';
+// 地图底座：Leaflet + 高德免鉴权栅格瓦片，无需 JS API Key，避免白名单/安全密钥鉴权失败导致空图。
 const panoModal=document.getElementById('panoModal'), panoTitle=document.getElementById('panoTitle'),
   panoBody=document.getElementById('panoBody'), panoClose=document.getElementById('panoClose');
-let amapPromise=null;
+let leafletPromise=null;
 
 function esc(str){ return String(str ?? '')
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -68,19 +65,27 @@ function renderDeliver(r){
   if (r.tips?.length){ const t=document.createElement('div'); t.className='tips-card'; t.innerHTML=`<h3>🎒 出行贴士</h3><ul>${r.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`; deliverBox.appendChild(t); }
 }
 
-function loadAmap(){
-  if (amapPromise) return amapPromise;
-  amapPromise = new Promise((resolve, reject)=>{
-    if (window.AMap){ resolve(window.AMap); return; }
-    if (AMAP_SC) window._AMapSecurityConfig = { securityJsCode: AMAP_SC };
-    const s=document.createElement('script');
-    const timer=setTimeout(()=>{ s.remove(); reject(new Error('地图加载超时')); }, 5000);
-    s.src=`https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(AMAP_KEY)}`;
-    s.onload=()=>{ clearTimeout(timer); resolve(window.AMap); };
-    s.onerror=()=>{ clearTimeout(timer); reject(new Error('高德 SDK 加载失败')); };
-    document.head.appendChild(s);
+function loadLeaflet(){
+  if (leafletPromise) return leafletPromise;
+  leafletPromise = new Promise((resolve, reject)=>{
+    if (window.L){ resolve(window.L); return; }
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+    ];
+    let idx = 0;
+    const tryNext = ()=>{
+      if (idx >= urls.length){ reject(new Error('Leaflet 加载失败')); return; }
+      const s=document.createElement('script');
+      const timer=setTimeout(()=>{ s.remove(); idx++; tryNext(); }, 6000);
+      s.src=urls[idx];
+      s.onload=()=>{ clearTimeout(timer); if (window.L) resolve(window.L); else { idx++; tryNext(); } };
+      s.onerror=()=>{ clearTimeout(timer); s.remove(); idx++; tryNext(); };
+      document.head.appendChild(s);
+    };
+    tryNext();
   });
-  return amapPromise;
+  return leafletPromise;
 }
 
 function fallbackSvg(pois){
@@ -92,22 +97,28 @@ function fallbackSvg(pois){
   const pts=pois.map(p=>[px(p.lng),py(p.lat)]);
   const line=pts.map((q,i)=>`${i?'L':'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ');
   const dots=pois.map((p,i)=>`<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="3.2" fill="#2f6b4f"/><text x="${(pts[i][0]+4).toFixed(1)}" y="${(pts[i][1]+3).toFixed(1)}" font-size="5" fill="#1e4a36">${i+1}</text>`).join('');
-  return `<div class="map-fallback"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${line}" fill="none" stroke="#d9a441" stroke-width="1.5"/>${dots}</svg><span>线路示意图（高德地图未就绪时展示）</span></div>`;
+  return `<div class="map-fallback"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${line}" fill="none" stroke="#d9a441" stroke-width="1.5"/>${dots}</svg><span>线路示意图（地图未就绪时展示）</span></div>`;
 }
 
 function renderMap(pois, box){
   if (!box) return;
-  if (!AMAP_KEY){ box.innerHTML = fallbackSvg(pois); return; }
-  box.innerHTML = '<div class="map-fallback"><span>地图加载中…</span></div>';
-  loadAmap().then(AMap=>{
+  // 先画离线线路示意兜底，保证任何情况下地图区都不空；真实地图成功渲染后再覆盖。
+  box.innerHTML = fallbackSvg(pois);
+  loadLeaflet().then(L=>{
     try {
-      const center=[pois[0].lng, pois[0].lat];
-      const map=new AMap.Map(box,{ zoom:12, center, viewMode:'2D' });
-      pois.forEach((p,i)=>{ new AMap.Marker({ position:[p.lng,p.lat], title:`${i+1}. ${p.name}`, map }); });
-      if (pois.length>1){ new AMap.Polyline({ path:pois.map(p=>[p.lng,p.lat]), strokeColor:'#2f6b4f', strokeWeight:4, strokeOpacity:.9, map }); }
-      map.setFitView();
+      box.innerHTML = '';
+      const latlngs = pois.map(p=>[p.lat, p.lng]);
+      const map = L.map(box, { zoomControl:true, attributionControl:false }).setView(latlngs[0], 13);
+      L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
+        { subdomains:['1','2','3','4'], maxZoom:17 }).addTo(map);
+      pois.forEach((p,i)=>{
+        const icon = L.divIcon({ className:'leaf-dot-wrap', html:`<div class="leaf-dot">${i+1}</div>`, iconSize:[28,28], iconAnchor:[14,14] });
+        L.marker([p.lat, p.lng], { icon, title:`${i+1}. ${p.name}` }).addTo(map);
+      });
+      if (pois.length>1) L.polyline(latlngs, { color:'#2f6b4f', weight:4, opacity:.9 }).addTo(map);
+      map.fitBounds(latlngs, { padding:[20,20], maxZoom:14 });
     } catch (err) { box.innerHTML = fallbackSvg(pois); }
-  }).catch(()=>{ box.innerHTML = fallbackSvg(pois); });
+  }).catch(()=>{ /* Leaflet 加载失败，保留已渲染的线路示意 */ });
 }
 
 function openPano(p){
