@@ -12,4 +12,13 @@
     welcome.classList.add('hidden');
     if (typeof window.submit === 'function') window.submit(q);
   });
+
+  // 主行动按钮：聚焦输入框，引导用户输入需求
+  var cta = document.getElementById('welcomeCta');
+  if (cta) {
+    cta.addEventListener('click', function () {
+      var input = document.getElementById('input');
+      if (input) { input.focus(); input.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    });
+  }
 })();
