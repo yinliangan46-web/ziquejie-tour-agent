@@ -1,7 +1,7 @@
 {
   "name": "ziquejie-tour-agent",
   "version": "1.0.0",
-  "description": "紫鹊界梯田 L3 自主行程智能体（智慧旅游课程设计实践）",
+  "description": "鹊渠：紫鹊界梯田 L3 自主行程智能体（智慧旅游课程设计实践）",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js"
