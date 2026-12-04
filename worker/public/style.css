@@ -146,3 +146,47 @@ table.budget th{color:var(--muted);font-weight:600}
 .book-title{font-size:14.5px;font-weight:700;color:var(--green-dark)}
 .book-sub{font-size:12px;color:var(--muted);margin-top:4px}
 .tips-list{padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.6}
+
+/* ===== 缩略图与占位 ===== */
+.thumb-ph{object-fit:cover;border-radius:12px;background:var(--cream);flex:none}
+.thumb-sm{width:60px;height:60px}
+.thumb-food{width:100%;height:118px;border-radius:14px 14px 0 0}
+.thumb-ph span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:22px;color:var(--muted)}
+
+/* ===== 图文媒体行（景点 / 住宿） ===== */
+.media-list{display:flex;flex-direction:column;gap:12px}
+.media-row{display:flex;align-items:center;gap:13px;width:100%;border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:#fff;text-align:left;cursor:pointer;font-family:inherit}
+.media-row:active{background:var(--cream)}
+.media-row-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.media-row-name{font-size:15px;font-weight:700;color:var(--green-dark)}
+.media-row-meta{font-size:12.5px;color:var(--muted);line-height:1.5}
+.media-row-arrow{font-size:12.5px;color:var(--green);flex:none;white-space:nowrap}
+
+/* ===== 美食图卡 ===== */
+.food-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.food-card{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;text-align:left;cursor:pointer;font-family:inherit;padding:0}
+.food-card:active{background:var(--cream)}
+.food-name{font-size:14.5px;font-weight:700;color:var(--ink);padding:0 13px}
+.food-price{font-size:12px;color:var(--muted);padding:0 13px 13px}
+
+/* ===== 行程时段大卡片 ===== */
+.day-group{margin-bottom:8px}
+.slot-card{background:var(--cream);border-radius:16px;padding:15px 16px;margin:10px 0;border-left:3px solid var(--green)}
+.slot-head{margin-bottom:6px}
+.slot-label{font-size:15px;font-weight:800;color:var(--green-dark);letter-spacing:.3px}
+.slot-value{font-size:14.5px;line-height:1.75;color:var(--ink)}
+
+/* ===== 详情弹窗 ===== */
+.detail-body{padding:0;display:flex;flex-direction:column}
+.detail-hero{width:100%;aspect-ratio:16/9;overflow:hidden;background:var(--cream)}
+.detail-hero img{width:100%;height:100%;object-fit:cover;display:block}
+.detail-hero.no-img{display:none}
+.detail-badges{display:flex;flex-wrap:wrap;gap:8px;padding:14px 18px 0}
+.detail-desc{font-size:14.5px;line-height:1.8;padding:12px 18px 0;color:var(--ink)}
+.detail-row{font-size:13.5px;color:var(--muted);padding:6px 18px 0;line-height:1.6}
+.detail-body .pano-chip{margin:14px 18px 18px}
+
+@media (max-width:380px){
+  .food-grid{grid-template-columns:1fr}
+  .thumb-sm{width:52px;height:52px}
+}
