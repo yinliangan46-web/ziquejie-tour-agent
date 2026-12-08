@@ -1,0 +1,1389 @@
+const chatBox=document.getElementById('chatBox'), deliverBox=document.getElementById('deliverBox'), infoBox=document.getElementById('infoBox'),
+  planList=document.getElementById('planList'), stepList=document.getElementById('stepList'),
+  modeBadge=document.getElementById('modeBadge'), inputForm=document.getElementById('inputForm'),
+  input=document.getElementById('input'), chips=document.getElementById('chips'),
+  voiceBtn=document.getElementById('voiceBtn'), photoBtn=document.getElementById('photoBtn'),
+  photoFile=document.getElementById('photoFile');
+
+// 多语 interface 文案（i18n.js 先加载，window.t 可用；兜底返回原 key）
+const TT=(k)=> (typeof window.t==='function' ? window.t(k) : k);
+
+// 多轮对话上下文：保留最近若干轮 user/assistant 文本，随请求回传后端承接追问
+const history = [];
+const HISTORY_LIMIT = 6;
+
+const TOOL_LABELS = { search_attractions:'景点检索', list_foods:'美食查询', list_lodgings:'住宿查询', get_transport:'交通查询', get_ticket_info:'票务政策', get_season_tips:'季节贴士', get_overview:'概况资料' };
+
+// 点位类型配色（分层着色用）
+const CATEGORY_COLORS = { '观景台':'#2f6b4f', '古村':'#d9a441', '古道':'#7a6a4f', '周边':'#6b7fb5' };
+function categoryColor(cat){ return CATEGORY_COLORS[cat] || '#2f6b4f'; }
+
+// 接口地址：Worker 同源（workers.dev / 自定义域）走相对路径；仅 GitHub Pages 静态托管回连 Worker 公网
+const API_URL = location.hostname.endsWith('github.io') ? 'https://quequ-ziquejie.yinliangan46.workers.dev/api/agent' : '/api/agent';
+const IDENTIFY_URL = location.hostname.endsWith('github.io') ? 'https://quequ-ziquejie.yinliangan46.workers.dev/api/identify' : '/api/identify';
+// 静态素材：Worker 同源直出；Pages 环境回连 Worker 取图
+const ASSET_BASE = location.hostname.endsWith('github.io') ? 'https://quequ-ziquejie.yinliangan46.workers.dev' : '';
+function assetUrl(src){
+  if(!src) return src;
+  if(src.indexOf('http')===0) return src;
+  var p = src.startsWith('./') ? src.slice(2) : src;
+  if(p.charAt(0)!=='/') p = '/'+p;
+  return ASSET_BASE + p;
+}
+
+// 收藏点位（本地持久化）
+const FAV_KEY='quequ_fav';
+const favs=new Set(JSON.parse(localStorage.getItem(FAV_KEY)||'[]'));
+function saveFavs(){ try{ localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); }catch(e){} }
+
+// 出行偏好（本地记忆，随请求回传后端，优先参考）
+const PREF_KEY='quequ_pref';
+function loadPrefs(){ try{ return JSON.parse(localStorage.getItem(PREF_KEY)||'{}'); }catch(e){ return {}; } }
+function savePrefs(p){ try{ localStorage.setItem(PREF_KEY, JSON.stringify(p)); }catch(e){} }
+const SID_KEY='quequ_sid';
+function getSessionId(){
+  try{
+    let sid=localStorage.getItem(SID_KEY);
+    if(!sid){ sid='s_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); localStorage.setItem(SID_KEY,sid); }
+    return sid;
+  }catch(e){ return ''; }
+}
+function readPrefs(){
+  const fields=[['companion','prefCompanion'],['month','prefMonth'],['budget','prefBudget']];
+  const p={};
+  fields.forEach(([k,id])=>{ const el=document.getElementById(id); if(el && el.value.trim()) p[k]=el.value.trim(); });
+  return p;
+}
+
+// 全景双版本应用（谷地版 / 落日观景台版），首页统一入口选择后新标签打开
+const PANORAMAS=[
+  { id:'valley', icon:'🌾', url:'https://4mneex4ezrgn2.doubao.link/app/app_17kcp7rabem' },
+  { id:'sunset', icon:'🌇', url:'https://4mneex4ezrgn2.doubao.link/app/app_17kcs6456cp' }
+];
+window.PANORAMAS=PANORAMAS;
+const detailModal=document.getElementById('detailModal'), detailTitle=document.getElementById('detailTitle'),
+  detailBody=document.getElementById('detailBody'), detailClose=document.getElementById('detailClose');
+const stampEntry=document.getElementById('stampEntry'), stampModal=document.getElementById('stampModal'),
+  stampClose=document.getElementById('stampClose'), stampGrid=document.getElementById('stampGrid'),
+  stampCount=document.getElementById('stampCount'), stampBarFill=document.getElementById('stampBarFill'),
+  stampAllDone=document.getElementById('stampAllDone'), stampShare=document.getElementById('stampShare');
+const shotEntry=document.getElementById('shotEntry'), shotModal=document.getElementById('shotModal'),
+  shotClose=document.getElementById('shotClose'), shotMeta=document.getElementById('shotMeta'),
+  shotPalette=document.getElementById('shotPalette'), shotSpots=document.getElementById('shotSpots'),
+  shotOutfitText=document.getElementById('shotOutfitText'), shotLightText=document.getElementById('shotLightText');
+const postcardModal=document.getElementById('postcardModal'), postcardClose=document.getElementById('postcardClose'),
+  pcBg=document.getElementById('pcBg'), pcCode=document.getElementById('pcCode'), pcMsg=document.getElementById('pcMsg'),
+  pcStampDate=document.getElementById('pcStampDate'), pcCopy=document.getElementById('pcCopy'), pcSave=document.getElementById('pcSave');
+const audienceModal=document.getElementById('audienceModal'), audienceClose=document.getElementById('audienceClose'),
+  audienceList=document.getElementById('audienceList');
+const STAMP_URL = location.hostname.endsWith('github.io') ? 'https://quequ-ziquejie.yinliangan46.workers.dev/api/spots' : '/api/spots';
+let stampSpots=[];
+let audiencePlansCache=[];
+let leafletPromise=null;
+
+function esc(str){ return String(str ?? '')
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+// 内容多语：英文界面下按 id 取 en-data.js 英译；日韩界面静态条目回退中文，模型正文跟随提问语言
+function curLang(){ const l=localStorage.getItem('quequ_lang'); return ['zh','en','ja','ko'].includes(l)?l:'zh'; }
+function groupOf(kind){ return kind==='food'?'foods':kind==='lodging'?'lodgings':kind==='surround'?'surroundings':'attractions'; }
+const CONTENT_DATA={en:'EN_DATA',ja:'JA_DATA',ko:'KO_DATA'};
+const CONTENT_SUF={en:'En',ja:'Ja',ko:'Ko'};
+function enRow(group,id){ return (window.EN_DATA && window.EN_DATA[group] && window.EN_DATA[group][id]) || {}; }
+function contentRow(group,id){ const lang=curLang(); const w=CONTENT_DATA[lang]; if(!w||!window[w]) return {}; return (window[w][group]&&window[w][group][id])||{}; }
+function pick(item,field,group){
+  if(!item) return '';
+  const lang=curLang();
+  if(CONTENT_SUF[lang]){ const r=contentRow(group,item.id); return r[field+CONTENT_SUF[lang]] || item[field] || ''; }
+  return item[field] || '';
+}
+function nameOf(item){
+  if(!item) return '';
+  const g=item.category==='周边'?'surroundings':(item.kind==='food'?'foods':item.kind==='lodging'?'lodgings':'attractions');
+  return pick(item,'name',g);
+}
+
+// 行内样式：加粗 / 斜体 / 行内代码（入参已转义）
+function mdInline(s){
+  return s
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g,'<em>$1</em>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>');
+}
+// 轻量 Markdown：标题 / 列表 / 表格 / 分隔线 / 段落分层渲染
+function mdTableCells(row){
+  return row.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(s=>mdInline(esc(s.trim())));
+}
+function isSepRow(row){ return row.includes('-') && /^\|?[\s:|-]+\|?$/.test(row); }
+
+function renderMarkdown(md){
+  const lines=String(md??'').split(/\r?\n/);
+  let html='', listTag=null, inP=false;
+  const closeList=()=>{ if(listTag){html+='</'+listTag+'>'; listTag=null;} };
+  const closeP=()=>{ if(inP){html+='</p>'; inP=false;} };
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i].trim();
+    if(!line){ closeList(); closeP(); continue; }
+
+    // 表格块：连续以 | 开头的行
+    if(line.startsWith('|')){
+      const block=[];
+      while(i<lines.length && lines[i].trim().startsWith('|')){ block.push(lines[i].trim()); i++; }
+      i--;
+      if(block.length>=2){
+        closeList(); closeP();
+        const head=mdTableCells(block[0]);
+        let bodyStart=1;
+        if(isSepRow(block[1])) bodyStart=2;
+        let t='<div class="md-table-wrap"><table class="md-table"><thead><tr>';
+        head.forEach(h=>t+=`<th>${h}</th>`);
+        t+='</tr></thead><tbody>';
+        for(let k=bodyStart;k<block.length;k++){
+          const c=mdTableCells(block[k]);
+          t+='<tr>'; c.forEach(x=>t+=`<td>${x}</td>`); t+='</tr>';
+        }
+        t+='</tbody></table></div>';
+        html+=t;
+      }
+      continue;
+    }
+
+    if(/^---+$/.test(line)){ closeList(); closeP(); html+='<hr class="md-hr"/>'; continue; }
+    let m;
+    if((m=line.match(/^(#{1,4})\s+(.*)/))){
+      closeList(); closeP();
+      const lvl=m[1].length;
+      const cls=lvl===1?'md-h1':lvl===2?'md-h2':'md-h3';
+      html+=`<div class="${cls}">${mdInline(esc(m[2]))}</div>`;
+      continue;
+    }
+    if((m=line.match(/^[-•]\s+(.*)/))){
+      closeP();
+      if(listTag!=='ul'){ closeList(); html+='<ul class="md-ul">'; listTag='ul'; }
+      html+=`<li>${mdInline(esc(m[1]))}</li>`;
+      continue;
+    }
+    if((m=line.match(/^\d+\s*[.、)]\s+(.*)/))){
+      closeP();
+      if(listTag!=='ol'){ closeList(); html+='<ol class="md-ol">'; listTag='ol'; }
+      html+=`<li>${mdInline(esc(m[1]))}</li>`;
+      continue;
+    }
+    closeList();
+    if(!inP){ html+='<p class="md-p">'; inP=true; } else { html+='<br/>'; }
+    html+=mdInline(esc(line));
+  }
+  closeList(); closeP();
+  return html;
+}
+
+function plainText(md){
+  return String(md??'').replace(/```[\s\S]*?```/g,' ').replace(/[#>*`|-]/g,'').replace(/\s+/g,' ').trim();
+}
+function speak(text){
+  if(!('speechSynthesis' in window)){ toast('当前浏览器不支持朗读'); return; }
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang = ({ zh:'zh-CN', en:'en-US', ja:'ja-JP', ko:'ko-KR' })[curLang()] || 'zh-CN';
+  u.rate=parseFloat(localStorage.getItem('quequ_rate')||'1'); u.pitch=1;
+  window.speechSynthesis.speak(u);
+  return u;
+}
+function appendMsg(text, role){
+  const d=document.createElement('div'); d.className=`msg ${role}`;
+  if(role.includes('loading') || role==='user' || role.includes('error') || !text){ d.textContent=text; }
+  else {
+    d.innerHTML=renderMarkdown(text);
+    // 朗读按钮：TTS 在多数手机浏览器也可用，弥补麦克风不可用
+    const btn=document.createElement('button'); btn.className='speak-btn'; btn.textContent=TT('listen');
+    let utter=null;
+    btn.addEventListener('click',()=>{
+      if(btn.classList.contains('speaking')){
+        window.speechSynthesis.cancel(); btn.classList.remove('speaking'); btn.textContent=TT('listen'); return;
+      }
+      utter=speak(plainText(text));
+      if(utter){ utter.onend=()=>{ btn.classList.remove('speaking'); btn.textContent=TT('listen'); }; }
+      btn.classList.add('speaking'); btn.textContent=TT('stop');
+    });
+    d.appendChild(btn);
+  }
+  chatBox.appendChild(d); chatBox.scrollTop=chatBox.scrollHeight;
+  return d;
+}
+// 主动追问引导：回答末尾挂一组可点的下一步问题
+function renderSuggests(list){
+  chatBox.querySelectorAll('.suggest-row').forEach(el=>el.remove());
+  if(!list || !list.length) return;
+  const row=document.createElement('div'); row.className='suggest-row';
+  list.forEach(q=>{
+    const b=document.createElement('button'); b.className='suggest-chip'; b.textContent=q;
+    b.addEventListener('click',()=>submit(q));
+    row.appendChild(b);
+  });
+  chatBox.appendChild(row); chatBox.scrollTop=chatBox.scrollHeight;
+}
+function resetPanels(){ const pp=document.getElementById('processPanel'); if(pp) pp.hidden=false; planList.innerHTML='<li class="muted">正在拆解任务…</li>'; stepList.innerHTML='<li class="muted">等待工具调用…</li>'; if(infoBox) infoBox.innerHTML=''; }
+
+function looksLikeJson(t){ return /"\s*(title|itinerary|summary|morning|noon)\s*"\s*:/.test(t); }
+function renderPlan(plan){
+  if(!plan?.length){ planList.innerHTML='<li class="muted">本次由规则兜底，未产生模型思考过程。</li>'; return; }
+  planList.innerHTML='';
+  plan.forEach(p=>{
+    const thought=(p.thought||'').trim();
+    if(!thought || looksLikeJson(thought)) return;
+    const li=document.createElement('li'); li.className='plan-item'; li.textContent=thought; planList.appendChild(li);
+  });
+  if(!planList.children.length) planList.innerHTML='<li class="muted">本次由规则兜底，未产生模型思考过程。</li>';
+}
+function renderSteps(steps){
+  if(!steps?.length){ stepList.innerHTML='<li class="muted">兜底模式：直接调用内置知识库编排。</li>'; return; }
+  stepList.innerHTML='';
+  steps.forEach(s=>{
+    const li=document.createElement('li'); li.className='step-item';
+    const label=TOOL_LABELS[s.tool]||s.tool;
+    const args=Object.keys(s.args||{}).length?esc(JSON.stringify(s.args)):'无参数';
+    const refs=(s.refs||[]).slice(0,6).map(r=>`<span class="ref-chip" title="${esc(r.id)}">📄 ${esc(r.name)}</span>`).join('');
+    li.innerHTML=`<div class="tool">🔧 ${esc(label)}</div><div class="args">参数：${args}</div><div class="summary">${esc(s.summary)}</div>${refs?`<div class="ref-list">${refs}</div>`:''}`;
+    stepList.appendChild(li);
+  });
+}
+
+// 季节自适应：按当前月份给欢迎区与主题色打标（不替换知识库配图）
+function applySeason(){
+  const w=document.getElementById('welcome'); if(!w) return;
+  const m=new Date().getMonth()+1;
+  let season='year';
+  if(m>=3&&m<=6) season='spring';
+  else if(m>=7&&m<=8) season='summer';
+  else if(m>=9&&m<=10) season='autumn';
+  w.classList.add('season-'+season);
+  // 英文界面下保留 i18n 注入的 kicker，不被中文季节标签覆盖
+  if(localStorage.getItem('quequ_lang')==='en') return;
+  const label={ spring:'灌水镜面期 · 春', summer:'浓绿山乡 · 夏', autumn:'金黄秋收期 · 秋', year:'晨雾梯田 · 冬' }[season];
+  const kicker=w.querySelector('.welcome-kicker'); if(kicker) kicker.textContent=label+' ｜ 鹊衔山渠，导你一程';
+}
+applySeason();
+
+// 实时天气：Open-Meteo 免密钥格点预报，失败静默降级，不影响主流程
+const WEATHER_LAT=27.69, WEATHER_LNG=110.96;
+let liveWeather=null;
+const WMO_TEXT={0:'晴',1:'大部晴',2:'多云',3:'阴',45:'雾',48:'雾凇',51:'毛毛雨',53:'毛毛雨',55:'毛毛雨',61:'小雨',63:'中雨',65:'大雨',71:'小雪',73:'中雪',75:'大雪',80:'阵雨',81:'阵雨',82:'强阵雨',95:'雷雨',96:'雷雨夹冰雹',99:'雷雨夹冰雹'};
+const WMO_ICON={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',71:'🌨️',73:'🌨️',75:'❄️',80:'🌦️',81:'🌧️',82:'⛈️',95:'⛈️',96:'⛈️',99:'⛈️'};
+function dressTip(t, code){
+  if(code>=51&&code<=99) return '带雨具，穿防滑鞋';
+  if(t>=28) return '穿短袖，注意防晒补水';
+  if(t>=18) return '长袖或薄外套';
+  if(t>=10) return '备一件外套，山间早晚偏凉';
+  return '厚外套保暖，注意防风';
+}
+async function loadWeather(){
+  const bar=document.getElementById('weatherBar'); if(!bar) return;
+  try{
+    const url=`https://api.open-meteo.com/v1/forecast?latitude=${WEATHER_LAT}&longitude=${WEATHER_LNG}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=3`;
+    const r=await fetch(url); if(!r.ok) return;
+    const j=await r.json();
+    const c=j.current, d=j.daily;
+    const code=c.weather_code, t=Math.round(c.temperature_2m);
+    liveWeather={ code, t, icon:WMO_ICON[code]||'🌤️', text:WMO_TEXT[code]||'多云' };
+    const icon=liveWeather.icon, text=liveWeather.text;
+    const days=(d?.time||[]).slice(0,3).map((day,i)=>{
+      const dc=d.weather_code[i];
+      return `<span class="w-day">${['今','明','后'][i]} ${WMO_ICON[dc]||''} ${Math.round(d.temperature_2m_min[i])}°/${Math.round(d.temperature_2m_max[i])}°</span>`;
+    }).join('');
+    bar.innerHTML=`<div class="w-now">${icon} <b>${t}°</b> ${text} · 体感 ${Math.round(c.apparent_temperature)}° · 风 ${Math.round(c.wind_speed_10m)}km/h</div><div class="w-days">${days}</div><div class="w-tip">🧥 ${dressTip(t,code)}</div>`;
+    bar.hidden=false;
+  }catch(e){ /* 天气不可用则隐藏 */ }
+}
+loadWeather();
+
+function sectionCard(icon, title, innerHtml){
+  const card=document.createElement('div'); card.className='section-card';
+  card.innerHTML=`<h3 class="section-title">${icon} ${esc(title)}</h3>${innerHtml||''}`;
+  return card;
+}
+function tagChips(tags){ return (tags||[]).map(t=>`<span class="item-badge">${esc(t)}</span>`).join(''); }
+function imgOrFallback(src, alt, cls){
+  if(!src) return `<div class="thumb-ph ${cls||''}"><span>🖼️</span></div>`;
+  return `<img class="thumb-ph ${cls||''}" src="${esc(assetUrl(src))}" alt="${esc(alt||'')}" onerror="this.outerHTML='<div class=&quot;thumb-ph ${cls||''}&quot;><span>🖼️</span></div>'">`;
+}
+
+/* ---------- 通用详情弹窗 ---------- */
+function openDetail(kind, item){
+  if(!item) return;
+  const group=groupOf(kind);
+  const dName=pick(item,'name',group), dDesc=pick(item,'desc',group), dGuide=pick(item,'guide',group);
+  const lang=curLang();
+  const KIND_LABEL={
+    zh:{poi:'景点',food:'美食',lodging:'住宿',surround:'周边'},
+    en:{poi:'Attraction',food:'Food',lodging:'Stay',surround:'Nearby'},
+    ja:{poi:'展望台',food:'料理',lodging:'宿泊',surround:'周辺'},
+    ko:{poi:'전망대',food:'음식',lodging:'숙박',surround:'주변'}
+  };
+  const KL=KIND_LABEL[lang]||KIND_LABEL.zh;
+  const kindLabel=KL[kind==='poi'?'poi':kind==='food'?'food':kind==='lodging'?'lodging':'surround'];
+  const guideHead={zh:'现场讲解词',en:'Guide',ja:'現地解説',ko:'현장 해설'}[lang]||'现场讲解词';
+  const coordNote={zh:'（GCJ-02 近似落位）',en:' (GCJ-02 approx.)',ja:'（GCJ-02 概略位置）',ko:'（GCJ-02 근사 위치）'}[lang]||'';
+  detailTitle.textContent = dName || ({zh:'详情',en:'Detail',ja:'詳細',ko:'상세'}[lang]||'详情');
+  let html = '';
+
+  // 顶部大图 + 渐变遮罩 + 标题压图
+  if(item.img){
+    html += `<div class="detail-hero">
+      <img src="${esc(assetUrl(item.img))}" alt="${esc(dName)}" onerror="this.parentElement.classList.add('no-img')">
+      <div class="hero-shade"></div>
+      <div class="hero-title"><span class="hero-kind">${kindLabel}</span><h2>${esc(dName)}</h2></div>
+    </div>`;
+  }
+
+  html += `<div class="detail-sheet">`;
+  if(!item.img){
+    html += `<div class="detail-head"><span class="hero-kind">${kindLabel}</span><h2>${esc(dName)}</h2></div>`;
+  }
+
+  // 信息分栏网格
+  const cells=[];
+  if(kind==='poi'){
+    if(item.category) cells.push(['🏷️',TT('cellType'),item.category]);
+    if(item.bestTime) cells.push(['⏰',TT('cellTime'),item.bestTime]);
+    if(typeof item.lng==='number') cells.push(['📍',TT('cellCoord'),`${item.lng.toFixed(4)}, ${item.lat.toFixed(4)}${coordNote}`]);
+  } else if(kind==='food'){
+    if(item.price) cells.push(['💰',TT('cellPer'),item.price]);
+  } else if(kind==='lodging'){
+    if(item.level) cells.push(['🏨',TT('cellType'),item.level]);
+    if(item.price) cells.push(['💰',TT('cellPrice'),item.price]);
+    if(item.area) cells.push(['📍',TT('cellArea'),item.area]);
+  } else if(kind==='surround'){
+    if(item.category) cells.push(['🏷️',TT('cellType'),item.category]);
+    if(item.bestTime) cells.push(['⏰',TT('cellTime'),item.bestTime]);
+    if(item.distance) cells.push(['🚗',TT('cellDist'),item.distance]);
+    if(item.together) cells.push(['🔗',TT('cellTogether'),item.together]);
+    if(typeof item.lng==='number') cells.push(['📍',TT('cellCoord'),`${item.lng.toFixed(4)}, ${item.lat.toFixed(4)}${coordNote}`]);
+  }
+  if(cells.length){
+    html += `<div class="detail-grid">${cells.map(c=>`<div class="grid-cell"><div class="cell-ic">${c[0]}</div><div class="cell-meta"><div class="cell-label">${c[1]}</div><div class="cell-value">${esc(c[2])}</div></div></div>`).join('')}</div>`;
+  }
+
+  // 标签云
+  if(item.tags && item.tags.length){
+    html += `<div class="detail-badges">${item.tags.map(t=>`<span class="item-badge">${esc(t)}</span>`).join('')}</div>`;
+  }
+
+  // 描述段落
+  if(dDesc) html += `<p class="detail-desc">${esc(dDesc)}</p>`;
+
+  // 讲解词块（可朗读）
+  if(dGuide){
+    html += `<div class="detail-guide"><div class="guide-head"><span class="guide-ic">📖</span><span>${guideHead}</span><button class="guide-speak" id="guideSpeak">${TT('listen')}</button></div><p>${esc(dGuide)}</p></div>`;
+  }
+
+  // 贴士高亮块
+  if((kind==='poi'||kind==='surround') && item.tip) html += `<div class="detail-tip"><span class="tip-ic">💡</span><div>${esc(item.tip)}</div></div>`;
+
+  if(item.id) html += `<button class="pano-chip detail-action" id="favBtn">${favs.has(item.id)?TT('faved'):TT('fav')}</button>`;
+
+  html += `</div>`;
+  detailBody.innerHTML = html;
+  const favBtn=document.getElementById('favBtn');
+  if(favBtn) favBtn.addEventListener('click',()=>{
+    if(favs.has(item.id)){ favs.delete(item.id); favBtn.textContent=TT('fav'); }
+    else { favs.add(item.id); favBtn.textContent=TT('faved'); toast('已加入收藏'); }
+    saveFavs(); refreshStamps();
+  });
+  const guideSpeak=document.getElementById('guideSpeak');
+  if(guideSpeak) guideSpeak.addEventListener('click',()=>{
+    if(guideSpeak.classList.contains('speaking')){ window.speechSynthesis.cancel(); guideSpeak.classList.remove('speaking'); guideSpeak.textContent=TT('listen'); return; }
+    const ut=speak(dGuide||dDesc||'');
+    if(ut){ ut.onend=()=>{ guideSpeak.classList.remove('speaking'); guideSpeak.textContent=TT('listen'); }; }
+    guideSpeak.classList.add('speaking'); guideSpeak.textContent=TT('stop');
+  });
+  detailModal.classList.add('open');
+}
+function closeDetail(){ detailModal.classList.remove('open'); detailBody.innerHTML=''; }
+detailClose.addEventListener('click', closeDetail);
+detailModal.addEventListener('click', e=>{ if(e.target===detailModal) closeDetail(); });
+
+// 电子集章册：收藏点位即盖章；网格墙渲染已集 / 未集态，进度条与打卡清单复制
+async function ensureStampSpots(){
+  if(stampSpots.length) return stampSpots;
+  try{ const r=await fetch(STAMP_URL); if(r.ok){ const j=await r.json(); stampSpots=j.spots||[]; } }
+  catch(e){ stampSpots=[]; }
+  return stampSpots;
+}
+function renderStamps(){
+  if(!stampGrid) return;
+  const total=stampSpots.length||1;
+  const got=stampSpots.filter(s=>favs.has(s.id)).length;
+  stampCount.textContent=`${got}/${stampSpots.length||0}`;
+  const heroNum=document.getElementById('stampHeroCount'); if(heroNum) heroNum.textContent=got;
+  stampBarFill.style.width=Math.round(got/total*100)+'%';
+  stampAllDone.hidden=got!==stampSpots.length||stampSpots.length===0;
+  stampGrid.innerHTML='';
+  stampSpots.forEach((s,i)=>{
+    const on=favs.has(s.id);
+    const no=String(i+1).padStart(2,'0');
+    const b=document.createElement('button');
+    b.className='stamp '+(on?'on':'off');
+    b.innerHTML=`
+      <span class="stamp-top"><span class="stamp-no">NO.${no}</span><span class="stamp-state">${on?'✓ '+TT('faved'):TT('stampOff')}</span></span>
+      <span class="stamp-ring">${on?`<img src="${esc(assetUrl(s.img))}" alt="">`:'<span class="stamp-q">?</span>'}</span>
+      <span class="stamp-name">${esc(nameOf(s))}</span>
+      <span class="stamp-barcode" aria-hidden="true"></span>`;
+    b.addEventListener('click',()=>openDetail(s.kind==='surround'?'surround':'poi', s));
+    stampGrid.appendChild(b);
+  });
+}
+async function openStamp(){ await ensureStampSpots(); renderStamps(); stampModal.classList.add('open'); }
+function closeStamp(){ stampModal.classList.remove('open'); }
+async function shareStamps(){
+  const got=stampSpots.filter(s=>favs.has(s.id)).map(s=>nameOf(s));
+  const list=got.length?got.join('、'):'（还没打卡，先去逛逛吧）';
+  const text=`我在紫鹊界梯田集章 ${got.length}/${stampSpots.length||12}：${list}`;
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast(TT('stampShareDone'));
+}
+if(stampEntry) stampEntry.addEventListener('click', openStamp);
+if(stampClose) stampClose.addEventListener('click', closeStamp);
+if(stampModal) stampModal.addEventListener('click', e=>{ if(e.target===stampModal) closeStamp(); });
+if(stampShare) stampShare.addEventListener('click', shareStamps);
+function refreshStamps(){ if(stampModal && stampModal.classList.contains('open')) renderStamps(); }
+
+// 人群方案卡片：交付流与二级弹窗复用同一套卡片构造
+function buildAudCard(a, poiMap, planHandler){
+  poiMap = poiMap||{};
+  const ar=contentRow('audience',a.id);
+  const label=pick(a,'label','audience');
+  const fitFor=pick(a,'fitFor','audience');
+  const pace=pick(a,'pace','audience');
+  const cautions=pick(a,'cautions','audience');
+  const suf=CONTENT_SUF[curLang()];
+  const routeLocal=(ar&&ar['route'+suf])||[];
+  const isLocal=!!suf;
+  const routeHtml=(a.route||[]).map((n,i)=>{
+    const rn=isLocal?(routeLocal[i]||n):n;
+    let zhName=n.name, localName=(routeLocal[i]&&routeLocal[i].name)||n.name;
+    const linked=n.poiId?poiMap[n.poiId]:null;
+    if(linked){
+      zhName=linked.name||zhName;
+      const g=linked.category==='周边'?'surroundings':'attractions';
+      const lr=contentRow(g,n.poiId);
+      localName=(lr&&lr['name'+suf])||localName;
+    }
+    const displayName=isLocal?localName:zhName;
+    return `<div class="route-node">
+      <span class="route-slot">${esc(rn.slot)}</span>
+      <span class="route-name">${esc(displayName)}</span>
+      <span class="route-note">${esc(n.note||'')}</span>
+    </div>`;
+  }).join('');
+  const card=document.createElement('div'); card.className='aud-card';
+  card.innerHTML=`
+    <div class="aud-head"><span class="aud-label">${esc(label)}</span>${a.bestDays?`<span class="aud-days">⏱ ${esc(a.bestDays)}</span>`:''}</div>
+    ${fitFor?`<div class="aud-fit">${TT('audFit')}：${esc(fitFor)}</div>`:''}
+    ${pace?`<div class="aud-pace">${TT('audPace')}：${esc(pace)}</div>`:''}
+    ${cautions?`<div class="aud-note">⚠ ${TT('audNote')}：${esc(cautions)}</div>`:''}
+    ${routeHtml?`<div class="aud-route" hidden>${routeHtml}</div>`:''}
+    <div class="aud-actions">
+      ${routeHtml?`<button class="aud-route-btn" type="button">${TT('route')}</button>`:''}
+      <button class="aud-plan-btn" type="button">${TT('planForMe')}</button>
+    </div>`;
+  const routeBox=card.querySelector('.aud-route');
+  const routeBtn=card.querySelector('.aud-route-btn');
+  if(routeBtn && routeBox) routeBtn.addEventListener('click',()=>{
+    routeBox.hidden=!routeBox.hidden;
+    routeBtn.textContent=routeBox.hidden?TT('route'):TT('routeClose');
+  });
+  card.querySelector('.aud-plan-btn').addEventListener('click',()=>{
+    const q=`我属于「${label}」：${fitFor||''}，请按这个人群和节奏安排行程`;
+    if(typeof planHandler==='function') planHandler(q); else submit(q);
+  });
+  return card;
+}
+
+async function ensureAudiencePlans(){
+  if(audiencePlansCache.length) return audiencePlansCache;
+  try{ const r=await fetch(STAMP_URL); if(r.ok){ const j=await r.json(); audiencePlansCache=j.audiencePlans||[]; } }
+  catch(e){ audiencePlansCache=[]; }
+  return audiencePlansCache;
+}
+
+function renderAudienceList(){
+  if(!audienceList) return;
+  audienceList.innerHTML='';
+  const poiMap={}; stampSpots.forEach(p=>poiMap[p.id]=p);
+  audiencePlansCache.forEach(a=>{
+    audienceList.appendChild(buildAudCard(a, poiMap, (q)=>{
+      closeAudienceModal();
+      const w=document.getElementById('welcome'); if(w) w.classList.add('hidden');
+      submit(q);
+    }));
+  });
+}
+
+async function openAudienceModal(){
+  await ensureAudiencePlans();
+  await ensureStampSpots();
+  renderAudienceList();
+  if(audienceModal) audienceModal.classList.add('open');
+}
+function closeAudienceModal(){ if(audienceModal) audienceModal.classList.remove('open'); }
+if(audienceClose) audienceClose.addEventListener('click', closeAudienceModal);
+if(audienceModal) audienceModal.addEventListener('click', e=>{ if(e.target===audienceModal) closeAudienceModal(); });
+window.openAudienceModal=openAudienceModal;
+
+// 此刻出片卡：时段可选 + 结合实时天气（晴/阴/雾/雨）动态修正机位与光线，复用点位清单
+const SHOT_SLOTS={
+  morning:{ ids:['yajizhai','laomadang','qinren'], slot:'slotMorning', light:'lightMorning' },
+  forenoon:{ ids:['changshi','yaorenchong','zhenglong'], slot:'slotForenoon', light:'lightForenoon' },
+  afternoon:{ ids:['yaorenchong','baguachong','yueyashan'], slot:'slotAfternoon', light:'lightAfternoon' },
+  sunset:{ ids:['baguachong','jiulongpo','zhenglong'], slot:'slotSunset', light:'lightSunset' },
+  night:{ ids:['yajizhai','laomadang'], slot:'slotNight', light:'lightNight' }
+};
+const SEASONS={
+  spring:{ label:'seasonSpring', colors:['#7ba86b','#cfe3c4','#f7f3e8'] },
+  summer:{ label:'seasonSummer', colors:['#4e8c63','#9cc7a0','#e7f0ea'] },
+  autumn:{ label:'seasonAutumn', colors:['#d9a441','#e8c98a','#f7ecd4'] },
+  winter:{ label:'seasonWinter', colors:['#9aa5a0','#d3d8d4','#f2efe6'] }
+};
+function weatherKind(code){
+  if(code==null) return 'unknown';
+  if([0,1,2].includes(code)) return 'clear';
+  if(code===3) return 'overcast';
+  if([45,48].includes(code)) return 'fog';
+  if(code>=51&&code<=99) return 'rain';
+  return 'clear';
+}
+// 不同天气下优先机位（覆盖时段默认）：雾天追云海、阴天走人文微距、雨天檐下古村
+const SHOT_WEATHER_SPOTS={
+  fog:['yajizhai','laomadang','qinren'],
+  overcast:['zhenglong','yaorenchong','changshi'],
+  rain:['zhenglong','qinren','baguachong']
+};
+const SHOT_SLOT_KEYS=['morning','forenoon','afternoon','sunset','night'];
+let shotSlotPref='auto';
+function currentSlot(h){ if(h>=5&&h<8)return'morning'; if(h>=8&&h<11)return'forenoon'; if(h>=11&&h<16)return'afternoon'; if(h>=16&&h<19)return'sunset'; return'night'; }
+function currentSeason(m){ if(m>=3&&m<=5)return'spring'; if(m>=6&&m<=8)return'summer'; if(m>=9&&m<=11)return'autumn'; return'winter'; }
+function renderShotSlotBar(){
+  const bar=document.getElementById('shotSlotBar'); if(!bar) return;
+  const keys=[['auto','slotAuto'],...SHOT_SLOT_KEYS.map(k=>[k,SHOT_SLOTS[k].slot])];
+  bar.innerHTML=keys.map(([k,label])=>`<button class="shot-slot-btn ${shotSlotPref===k?'active':''}" data-slot="${k}">${TT(label)}</button>`).join('');
+  bar.querySelectorAll('.shot-slot-btn').forEach(b=>b.addEventListener('click',()=>{ shotSlotPref=b.dataset.slot; renderShot(); }));
+}
+function renderShot(){
+  renderShotSlotBar();
+  const now=new Date();
+  const slotKey=shotSlotPref==='auto'?currentSlot(now.getHours()):shotSlotPref;
+  const slot=SHOT_SLOTS[slotKey], sea=SEASONS[currentSeason(now.getMonth()+1)];
+  const wk=weatherKind(liveWeather?liveWeather.code:null);
+  const spotIds=(SHOT_WEATHER_SPOTS[wk]||slot.ids);
+  const wSuffix=(wk==='overcast'||wk==='fog'||wk==='rain')?TT('w'+wk[0].toUpperCase()+wk.slice(1)):'';
+  const wChip=liveWeather?`<span class="shot-chip weather">${liveWeather.icon} ${esc(liveWeather.text)}</span>`:'';
+  shotMeta.innerHTML=`<span class="shot-chip">${TT(slot.slot)}</span><span class="shot-chip">${TT(sea.label)}</span>${wChip}`;
+  shotPalette.innerHTML=sea.colors.map(c=>`<span class="swatch" style="background:${c}"></span>`).join('');
+  const byId={}; stampSpots.forEach(s=>byId[s.id]=s);
+  const list=spotIds.map(id=>byId[id]).filter(Boolean);
+  shotSpots.innerHTML='';
+  list.forEach(s=>{
+    const b=document.createElement('button'); b.className='shot-spot';
+    b.innerHTML=`<img src="${esc(assetUrl(s.img))}" alt=""><span class="shot-spot-body"><span class="shot-spot-name">${esc(nameOf(s))}</span><span class="shot-spot-time">${esc(s.bestTime||'')}</span></span>`;
+    b.addEventListener('click',()=>openDetail(s.kind==='surround'?'surround':'poi',s));
+    shotSpots.appendChild(b);
+  });
+  shotOutfitText.textContent=TT('outfitTip')+(wk==='rain'?' '+TT('wRain'):'');
+  shotLightText.textContent=TT(slot.light)+(wSuffix?' '+wSuffix:'');
+}
+async function openShot(){ await ensureStampSpots(); renderShot(); shotModal.classList.add('open'); }
+function closeShot(){ shotModal.classList.remove('open'); }
+if(shotEntry) shotEntry.addEventListener('click', openShot);
+if(shotClose) shotClose.addEventListener('click', closeShot);
+if(shotModal) shotModal.addEventListener('click', e=>{ if(e.target===shotModal) closeShot(); });
+
+function deriveEasy(r){
+  return {
+    ...r,
+    title:(r.title||'行程')+' · 轻松版',
+    summary:'节奏舒缓的轻松方案：每日只保留 1—2 个核心点位，不赶路，适合长辈同行或想慢游的安排。',
+    pois:(r.pois||[]).slice(0,2),
+    itinerary:(r.itinerary||[]).map(d=>({ ...d, evening:'节奏舒缓，傍晚尽早回民宿休息。' }))
+  };
+}
+
+function posterText(R){
+  const lines=[R.title||'紫鹊界梯田行程', R.summary||''];
+  (R.itinerary||[]).forEach(d=>{
+    lines.push(d.day);
+    if(d.morning) lines.push('  上午：'+d.morning);
+    if(d.noon) lines.push('  午餐：'+d.noon);
+    if(d.afternoon) lines.push('  下午：'+d.afternoon);
+    if(d.lodging) lines.push('  住宿：'+d.lodging);
+  });
+  (R.tips||[]).forEach(t=>lines.push('· '+t));
+  return lines.join('\n');
+}
+
+function copyText(text){
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).catch(()=>fallbackCopy(text)); }
+  else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+}
+function downloadIcs(R){
+  const d=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  const dt=`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T090000`;
+  const desc=String(R.summary||'').replace(/[;,]/g,' ').replace(/\n/g,'\\n');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//quequ//ziquejie//CN','BEGIN:VEVENT',
+    `UID:${Date.now()}@quequ.local`,`DTSTART:${dt}`,`SUMMARY:${String(R.title||'紫鹊界梯田行程').replace(/[;,]/g,' ')}`,
+    `DESCRIPTION:${desc}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ziquejie.ics';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+  toast('已导出日历文件，出行日期可在日历里再调整');
+}
+// 海报背景：按行程主题匹配实景图，兜底取首个点位图 / 梯田主图
+function posterBg(R){
+  const q=((R.title||'')+(R.summary||'')).trim();
+  let file='';
+  if(/日出|云海|晨雾|清晨|晨/.test(q)) file='sunrise.jpg';
+  else if(/日落|夕阳|傍晚|黄昏|暮色/.test(q)) file='sunset.jpg';
+  else if(/秋|金黄|稻熟|秋收/.test(q)) file='autumn.jpg';
+  else if(/古村|村落|民居/.test(q)) file='village.jpg';
+  const primary=(R.pois&&R.pois[0]&&R.pois[0].img)||'';
+  if(file) return assetUrl('./assets/scenic/'+file);
+  if(primary) return /^https?:/.test(primary)?primary:assetUrl(primary);
+  return assetUrl('./assets/scenic/terrace.jpg');
+}
+function ellipsis(s,n){ s=String(s||'').replace(/\s+/g,' ').trim(); return s.length>n? s.slice(0,n)+'…' : s; }
+function renderPoster(R){
+  const card=sectionCard('🖼️',TT('poster'),'');
+  const bg=posterBg(R);
+  const pois=R.pois||[];
+  const days=R.itinerary||[];
+  const lodgings=R.lodgings||[];
+  const transports=R.transports||[];
+  const dayCount=days.length||1;
+  const nights=Math.max(0,dayCount-1);
+  const subTags=pois.slice(0,3).map(nameOf).filter(Boolean).join(' · ') || '日出云海 · 梯田观景 · 轻徒步路线';
+  // 点位名核心词（去掉“观景台/观景/梯田/古村/民宿”等后缀），用于在当天行程长句里归类点位
+  const coreName=n=>String(n||'').replace(/(观景台|观景台|观景|梯田|古村|村落|民宿|山庄|景区)$/g,'').trim();
+  const placeByDay=days.map(d=>{
+    const text=[d.morning,d.noon,d.afternoon,d.evening].filter(Boolean).join(' ');
+    const hit=pois.map(p=>nameOf(p)).filter(n=>n && (text.includes(n) || (coreName(n).length>=2 && text.includes(coreName(n)))));
+    return [...new Set(hit)];
+  });
+  // 未被任一天匹配到的点位，按顺序兜底补到各天，避免地点遗漏
+  const assigned=new Set(placeByDay.flat());
+  const rest=pois.map(nameOf).filter(n=>n&&!assigned.has(n));
+  rest.forEach((n,i)=>{ if(placeByDay.length) placeByDay[i%placeByDay.length].push(n); });
+  placeByDay.forEach(arr=>{ const u=[...new Set(arr)]; arr.length=0; arr.push(...u); });
+  const dayBlocks=days.map((d,i)=>{
+    const places=placeByDay[i]||[];
+    const line=places.length?places.map(esc).join(' ｜ '):esc(ellipsis(d.morning||d.afternoon||'',24));
+    return `<div class="pv-day">
+      <div class="pv-day-tag">${esc(d.day)}</div>
+      <div class="pv-day-places">${line}</div>
+    </div>`;
+  }).join('');
+  const shots=pois.slice(0,4).map(p=>`
+    <div class="pv-shot">
+      ${imgOrFallback(p.img,nameOf(p),'pv-shot-img')}
+      <div class="pv-shot-name">${esc(nameOf(p))}</div>
+    </div>`).join('');
+  const lodging=lodgings[0];
+  const transport=transports[0];
+  card.insertAdjacentHTML('beforeend',`
+    <div class="poster pv-poster" id="posterCanvas">
+      <div class="pv-hero">
+        <img class="pv-bg" src="${esc(bg)}" alt="" crossorigin="anonymous" />
+        <div class="pv-veil"></div>
+        <div class="pv-hero-inner">
+          <div class="pv-title-row">
+            <h1 class="pv-title">紫鹊界梯田<br><span class="pv-days">${dayCount} 天 ${nights} 夜</span></h1>
+            <div class="pv-en">ZIQUEJIE TERRACE<br>TRAVEL GUIDE</div>
+          </div>
+          <div class="pv-sub">${esc(subTags)}</div>
+          <div class="pv-hero-meta">
+            <span><b>${pois.length}</b> ${TT('metaPoi')}</span>
+            <span><b>${(R.foods||[]).length}</b> ${TT('metaFood')}</span>
+            <span><b>${lodgings.length}</b> ${TT('metaStay')}</span>
+          </div>
+        </div>
+      </div>
+      <div class="pv-body">
+        ${dayBlocks?`<section class="pv-sec">
+          <div class="pv-sec-head"><span class="pv-no">1</span><h3 class="pv-sec-title">怎么玩</h3></div>
+          <div class="pv-days">${dayBlocks}</div>
+        </section>`:''}
+        ${shots?`<section class="pv-sec">
+          <div class="pv-sec-head"><span class="pv-no">2</span><h3 class="pv-sec-title">拍什么</h3></div>
+          <div class="pv-shots">${shots}</div>
+        </section>`:''}
+        ${lodging?`<section class="pv-sec">
+          <div class="pv-sec-head"><span class="pv-no">3</span><h3 class="pv-sec-title">住哪里</h3></div>
+          <div class="pv-info">
+            <div class="pv-info-main">${esc(pick(lodging,'name','lodgings'))}</div>
+            <div class="pv-info-sub">${esc(pick(lodging,'desc','lodgings')||lodging.price||'')}</div>
+          </div>
+        </section>`:''}
+        ${transport?`<section class="pv-sec">
+          <div class="pv-sec-head"><span class="pv-no">4</span><h3 class="pv-sec-title">怎么走</h3></div>
+          <div class="pv-info">
+            <div class="pv-info-main">${esc(transport.mode||'')}</div>
+            <div class="pv-info-sub">${esc(transport.detail||'')}</div>
+          </div>
+        </section>`:''}
+        <div class="pv-foot">最佳时间：清晨看云海，傍晚拍梯田日落</div>
+      </div>
+    </div>
+    <div class="pv-themes">
+      <button class="pv-theme active" data-theme="magazine">${TT('themeMagazine')}</button>
+      <button class="pv-theme" data-theme="cool">${TT('themeCool')}</button>
+    </div>
+    <div class="poster-actions">
+      <button class="share-btn" id="posterCopy">${TT('copyText')}</button>
+      <button class="share-btn" id="posterImg">${TT('saveImg')}</button>
+      <button class="share-btn" id="postcardBtn">${TT('postcard')}</button>
+    </div>`);
+  const copy=card.querySelector('#posterCopy');
+  if(copy) copy.addEventListener('click',()=>{
+    const text=posterText(R);
+    copyText(text); copy.textContent='✓ 已复制'; setTimeout(()=>copy.textContent='📋 复制行程文案',1800);
+  });
+  const img=card.querySelector('#posterImg');
+  if(img) img.addEventListener('click',exportPosterImg);
+  const themes=card.querySelectorAll('.pv-theme');
+  const canvas=card.querySelector('#posterCanvas');
+  themes.forEach(btn=>btn.addEventListener('click',()=>{
+    themes.forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+    const th=btn.dataset.theme;
+    if(canvas) canvas.classList.remove('theme-cool');
+    if(th!=='magazine' && canvas) canvas.classList.add('theme-'+th);
+  }));
+  const pc=card.querySelector('#postcardBtn');
+  if(pc) pc.addEventListener('click',()=>openPostcard(R));
+  return card;
+}
+
+async function exportPosterImg(){
+  const node=document.getElementById('posterCanvas'); if(!node) return;
+  if(!window.html2canvas){ toast('图片组件加载中，请稍后再试'); return; }
+  toast('正在生成长图…');
+  try{
+    const bg=node.querySelector('.pv-bg')||node.querySelector('.poster-bg');
+    if(bg && !bg.complete){ await new Promise(res=>{ bg.onload=res; bg.onerror=res; setTimeout(res,1600); }); }
+    const canvas=await html2canvas(node,{backgroundColor:node.classList.contains('theme-cool')?'#16211b':'#f7f3e8',scale:2,useCORS:true,logging:false});
+    const blob=await new Promise(res=>canvas.toBlob(res,'image/png'));
+    if(!blob){ toast('长图生成失败，可直接截图海报'); return; }
+    const file=new File([blob],'ziquejie-poster.png',{type:'image/png'});
+    const isMobile=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    // 移动端：优先唤起系统分享/保存面板（可存到照片、转发微信等）
+    if(isMobile && navigator.share && navigator.canShare){
+      try{
+        if(navigator.canShare({files:[file]})){
+          await navigator.share({files:[file],title:'紫鹊界梯田行程长图'});
+          return;
+        }
+      }catch(err){ /* 用户取消或不支持文件分享，落到预览长按 */ }
+    }
+    // 桌面端：直接下载为本地图片
+    if(!isMobile){
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url; a.download='ziquejie-poster.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(url),2000);
+      return;
+    }
+    // 移动端不支持文件分享：弹全屏预览，长按图片保存到相册
+    const dataUrl=canvas.toDataURL('image/png');
+    const previewModal=document.getElementById('imgPreviewModal');
+    const previewImg=document.getElementById('imgPreviewImg');
+    const previewTitle=document.getElementById('imgPreviewTitle');
+    previewImg.src=dataUrl;
+    previewTitle.textContent=TT('saveImg')||'长图预览';
+    previewModal.classList.add('open');
+  }catch(e){ toast('长图生成失败，可直接截图海报'); }
+}
+
+// 暗号明信片：实景背景 + 口令 + 邮戳日期，可复制口令或导出图片
+function postcardCode(R){
+  const spot=nameOf((R.pois||[])[0])||'梯田';
+  const d=new Date();
+  const md=(d.getMonth()+1).toString().padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  const seg=spot.replace(/(观景台|观景|梯田|古村|村落|民宿|山庄|森林公园|国家)$/g,'').slice(0,2)||'QJ';
+  return 'ZQJ-'+md+'-'+seg;
+}
+function openPostcard(R){
+  if(!postcardModal) return;
+  const code=postcardCode(R);
+  if(pcBg) pcBg.src=posterBg(R);
+  if(pcCode) pcCode.textContent=code;
+  if(pcMsg) pcMsg.textContent=TT('postcardMsg');
+  const d=new Date();
+  if(pcStampDate) pcStampDate.textContent=d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
+  postcardModal.classList.add('open');
+  if(pcCopy) pcCopy.onclick=()=>{ copyText(code); pcCopy.textContent='✓ '+TT('postcardCopy'); setTimeout(()=>pcCopy.textContent=TT('postcardCopy'),1800); };
+  if(pcSave) pcSave.onclick=exportPostcardImg;
+}
+function closePostcard(){ if(postcardModal) postcardModal.classList.remove('open'); }
+async function exportPostcardImg(){
+  const node=document.getElementById('postcardCanvas'); if(!node) return;
+  if(!window.html2canvas){ toast('图片组件加载中，请稍后再试'); return; }
+  toast('正在生成明信片…');
+  try{
+    const bg=node.querySelector('.pc-bg');
+    if(bg && !bg.complete){ await new Promise(res=>{ bg.onload=res; bg.onerror=res; setTimeout(res,1600); }); }
+    const canvas=await html2canvas(node,{backgroundColor:'#16211b',scale:2,useCORS:true,logging:false});
+    const blob=await new Promise(res=>canvas.toBlob(res,'image/png'));
+    if(!blob){ toast('明信片生成失败，可直接截图'); return; }
+    const file=new File([blob],'ziquejie-postcard.png',{type:'image/png'});
+    const isMobile=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if(isMobile && navigator.share && navigator.canShare){
+      try{ if(navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'紫鹊界明信片'}); return; } }catch(e){}
+    }
+    if(!isMobile){
+      const url=URL.createObjectURL(blob); const a=document.createElement('a');
+      a.href=url; a.download='ziquejie-postcard.png'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(url),2000); return;
+    }
+    const dataUrl=canvas.toDataURL('image/png');
+    const pm=document.getElementById('imgPreviewModal'), pi=document.getElementById('imgPreviewImg'), pt=document.getElementById('imgPreviewTitle');
+    pi.src=dataUrl; pt.textContent=TT('postcardSave'); pm.classList.add('open');
+  }catch(e){ toast('明信片生成失败，可直接截图'); }
+}
+if(postcardClose) postcardClose.addEventListener('click', closePostcard);
+if(postcardModal) postcardModal.addEventListener('click', e=>{ if(e.target===postcardModal) closePostcard(); });
+
+// 通用信息板块：人群方案 / 预算分档 / 出行须知 / FAQ，问答与行程交付后均可渲染
+function renderInfoPanels(R){
+  if(infoBox) infoBox.innerHTML='';
+  // 周边联动景点（独立于梯田线路地图）
+  if (R.surroundings?.length){
+    const rows=R.surroundings.map((s,i)=>`
+      <button class="media-row" data-kind="surround" data-i="${i}">
+        ${imgOrFallback(s.img, pick(s,'name','surroundings'), 'thumb-sm')}
+        <span class="media-row-body">
+          <span class="media-row-name">${esc(pick(s,'name','surroundings'))}</span>
+          <span class="media-row-meta">${esc(s.distance||'')}</span>
+        </span>
+        <span class="media-row-arrow">${TT('detailArrow')}</span>
+      </button>`).join('');
+    const card=sectionCard('🧭',TT('nearby'),`<div class="media-list">${rows}</div>`);
+    card.querySelectorAll('.media-row').forEach(btn=>btn.addEventListener('click',()=>openDetail('surround', R.surroundings[+btn.dataset.i])));
+    infoBox.appendChild(card);
+  }
+  // 交通安排（问答轮同样回传），卡片下附火车票 / 机票购票入口
+  if (R.transports?.length){
+    const rows=R.transports.map(t=>`<div class="tx-row"><div class="tx-head"><span class="tx-arrow">➜</span><span class="tx-title">${esc(t.mode)}</span>${t.fit?`<span class="tx-badge">${esc(t.fit)}</span>`:''}</div>${t.detail?`<div class="tx-desc">${esc(t.detail)}</div>`:''}${t.note?`<div class="tx-note">${esc(t.note)}</div>`:''}</div>`).join('');
+    const links=[
+      {title:'12306 火车票', sub:'高铁 / 动车购票', url:'https://www.12306.cn/index/'},
+      {title:'机票查询', sub:'往返航班预订', url:'https://flights.ctrip.com/'}
+    ];
+    const linkHtml=`<div class="book-grid">${links.map(b=>`<a class="book-card" href="${esc(b.url)}" target="_blank" rel="noopener"><div class="book-title">${esc(b.title)}</div><div class="book-sub">${esc(b.sub)}</div></a>`).join('')}</div>`;
+    infoBox.appendChild(sectionCard('✈️',TT('transport'),`<div class="tx-list">${rows}</div>${linkHtml}`));
+  }
+  // 两档预算总览
+  if (R.budgetGuide){
+    const g=R.budgetGuide;
+    const lv=(g.levels||[]).map(l=>`
+      <div class="budget-level">
+        <div class="bl-head"><span class="bl-scale">${esc(l.scale)}</span><span class="bl-price">${esc(l.perPerson)}</span></div>
+        <div class="bl-desc">${esc(l.desc)}</div>
+      </div>`).join('');
+    infoBox.appendChild(sectionCard('💰',TT('budget'),`<div class="budget-guide">${lv}<p class="guide-note">${esc(g.note||'')}</p></div>`));
+  }
+  // 出行须知已并入 FAQ 与通用贴士，不再单独出卡，避免同一安全 / 票务信息多处重复
+
+  // FAQ 折叠问答
+  if (R.faq?.length){
+    const items=R.faq.map(f=>`
+      <details class="faq-item"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('');
+    infoBox.appendChild(sectionCard('❓',TT('faq'),`<div class="faq-list">${items}</div>`));
+  }
+}
+
+function renderDeliver(r){
+  lastResult=r;
+  const R = planMode==='easy' ? deriveEasy(r) : r;
+  deliverBox.innerHTML='';
+  const head=document.createElement('div'); head.className='trip-head';
+  head.innerHTML=`<div class="kicker">Ziquejie Terrace · AI Itinerary</div><h2>${esc(R.title||'紫鹊界梯田行程')}</h2><p>${esc(R.summary||'')}</p>
+    <div class="trip-actions">
+      <div class="plan-tabs">
+        <button class="${planMode==='full'?'active':''}" data-mode="full">${TT('fullPlan')}</button>
+        <button class="${planMode==='easy'?'active':''}" data-mode="easy">${TT('easyPlan')}</button>
+      </div>
+      <button class="poster-btn" id="posterBtn">🖼️ ${TT('poster')}</button>
+      <button class="poster-btn" id="shareBtn">${TT('share')}</button>
+      <button class="poster-btn" id="icsBtn">${TT('calendar')}</button>
+    </div>`;
+  deliverBox.appendChild(head);
+
+  head.querySelectorAll('.plan-tabs button').forEach(b=>b.addEventListener('click',()=>{ planMode=b.dataset.mode; renderDeliver(lastResult); }));
+  const posterHolder=document.createElement('div'); posterHolder.id='posterHolder';
+  head.querySelector('#posterBtn').addEventListener('click',()=>{
+    if(posterHolder.children.length){ posterHolder.innerHTML=''; return; }
+    posterHolder.appendChild(renderPoster(R));
+  });
+  head.querySelector('#shareBtn').addEventListener('click',()=>{
+    const text=posterText(R);
+    copyText(text);
+    toast('行程口令已复制，可粘贴分享');
+  });
+  head.querySelector('#icsBtn').addEventListener('click',()=>downloadIcs(R));
+  deliverBox.appendChild(posterHolder);
+
+  if (R.quality && Array.isArray(R.quality.warnings) && R.quality.warnings.length) {
+    const warnHtml = `<div class="group-list">${R.quality.warnings.map(w=>`<div class="tx-row">⚠️ ${esc(w)}</div>`).join('')}</div>`;
+    deliverBox.appendChild(sectionCard('🧭', '行程自检提示', warnHtml));
+  }
+
+  if (R.pois && R.pois.length) {
+    const mapCard=document.createElement('div'); mapCard.className='section-card';
+    mapCard.innerHTML=`<h3 class="section-title">🗺️ ${TT('map')}</h3><div class="map-box" id="amapBox"></div>`;
+    deliverBox.appendChild(mapCard);
+    renderMap(R.pois, mapCard.querySelector('#amapBox'));
+
+    const poiCard=sectionCard('📍',TT('poiList'),'');
+    const rows=R.pois.map((p,i)=>`
+      <button class="poi-card" data-kind="poi" data-i="${i}" data-poi-i="${i}">
+        ${imgOrFallback(p.img, pick(p,'name','attractions'), 'thumb-poi')}
+        <span class="poi-body">
+          <span class="poi-name">${i+1}. ${esc(pick(p,'name','attractions'))}<span class="row-fav">${favs.has(p.id)?'♥':'♡'}</span></span>
+          <span class="poi-meta">${p.bestTime?esc(p.bestTime):(typeof p.lng==='number'?'坐标已收录':'坐标待补')}</span>
+        </span>
+      </button>`).join('');
+    poiCard.insertAdjacentHTML('beforeend',`<div class="poi-grid">${rows}</div>`);
+    poiCard.querySelectorAll('.poi-card').forEach(btn=>btn.addEventListener('click',()=>{ flyToPoi(+btn.dataset.i); openDetail('poi', R.pois[+btn.dataset.i]); }));
+    deliverBox.appendChild(poiCard);
+  }
+
+  // 景点节点：每天只留上午 / 下午 / 傍晚三行，午餐与餐饮合并进底部信息条
+  if (R.itinerary && R.itinerary.length) {
+    const dayGroups=R.itinerary.map(day=>{
+      const slots=[
+        {label:'上午', value:day.morning, time:'am', glyph:'晨'},
+        {label:'下午', value:day.afternoon, time:'pm', glyph:'午'},
+        {label:'傍晚', value:day.evening, time:'dusk', glyph:'暮'}
+      ].filter(n=>n.value && String(n.value).trim());
+      const rows=slots.map(n=>`
+        <div class="tl-node tl-${n.time}">
+          <div class="tl-dot">${n.glyph}</div>
+          <div class="tl-body"><div class="tl-label">${esc(n.label)}</div><div class="tl-value">${esc(n.value)}</div></div>
+        </div>`).join('');
+      const facts=[
+        day.lodging?`<span><b>住</b>${esc(day.lodging)}</span>`:'',
+        (day.noon||day.food)?`<span><b>食</b>${esc([day.noon,day.food].filter(Boolean).join(' · '))}</span>`:''
+      ].join('');
+      return `<div class="day-block"><div class="day-head">${esc(day.day)}</div><div class="timeline">${rows}</div>${facts?`<div class="day-meta">${facts}</div>`:''}</div>`;
+    }).join('');
+    const tlCard=sectionCard('🗺️',TT('timeline'),
+      `<div class="day-tools"><button class="speak-btn" id="tripListen">${TT('listenTrip')}</button><span>点任意一行可展开全文</span></div><div class="group-list">${dayGroups}</div>`);
+    const tripBtn=tlCard.querySelector('#tripListen');
+    let tripUtter=null;
+    const tripText=[R.title||'',R.summary||'',...R.itinerary.map(d=>{
+      const seg=[String(d.day||'')];
+      if(d.morning)seg.push('上午：'+d.morning);
+      if(d.noon)seg.push('午餐：'+d.noon);
+      if(d.afternoon)seg.push('下午：'+d.afternoon);
+      if(d.evening)seg.push('傍晚：'+d.evening);
+      if(d.lodging)seg.push('住宿：'+d.lodging);
+      if(d.food)seg.push('餐饮：'+d.food);
+      return seg.join('，');
+    })].filter(Boolean).join('。');
+    tripBtn.addEventListener('click',()=>{
+      if(tripBtn.classList.contains('speaking')){
+        window.speechSynthesis.cancel(); tripBtn.classList.remove('speaking'); tripBtn.textContent=TT('listenTrip'); return;
+      }
+      tripUtter=speak(tripText);
+      if(tripUtter){ tripUtter.onend=()=>{ tripBtn.classList.remove('speaking'); tripBtn.textContent=TT('listenTrip'); }; }
+      tripBtn.classList.add('speaking'); tripBtn.textContent=TT('stop');
+    });
+    deliverBox.appendChild(tlCard);
+    // 长句默认单行省略，点击展开；短句不加手势提示
+    tlCard.querySelectorAll('.tl-node').forEach(node=>{
+      const val=node.querySelector('.tl-value');
+      if(!val) return;
+      if(val.scrollHeight>val.clientHeight+4){
+        val.classList.add('clampable');
+        node.addEventListener('click',()=>val.classList.toggle('open'));
+      }
+    });
+  }
+
+  // 美食推荐（带图卡片，可点开详情）
+  if (R.foods && R.foods.length) {
+    const cards=R.foods.map((f,i)=>`
+      <button class="food-card" data-kind="food" data-i="${i}">
+        ${imgOrFallback(f.img, pick(f,'name','foods'), 'thumb-food-sm')}
+        <span class="food-body">
+          <span class="food-name">${esc(pick(f,'name','foods'))}</span>
+          <span class="food-desc">${esc(pick(f,'desc','foods')||'')}</span>
+          <span class="food-price">${esc(f.price||'')}</span>
+        </span>
+      </button>`).join('');
+    const card=sectionCard('🍚',TT('food'),`<div class="food-grid">${cards}</div>`);
+    card.querySelectorAll('.food-card').forEach(btn=>btn.addEventListener('click',()=>openDetail('food', R.foods[+btn.dataset.i])));
+    deliverBox.appendChild(card);
+  }
+
+  // 交通统一由辅助板块的交通卡承载（含火车票 / 机票入口），行程页不再重复渲染
+
+  // 住宿推荐（带图卡片，可点开详情）
+  if (R.lodgings && R.lodgings.length) {
+    const rows=R.lodgings.map((l,i)=>`
+      <button class="stay-card" data-kind="lodging" data-i="${i}">
+        ${imgOrFallback(l.img, pick(l,'name','lodgings'), 'thumb-stay')}
+        <span class="stay-body">
+          <span class="stay-top"><span class="stay-name">${esc(pick(l,'name','lodgings'))}</span>${l.price?`<span class="stay-price">${esc(l.price)}</span>`:''}</span>
+          ${l.area?`<span class="stay-meta">📍 ${esc(l.area)}${l.level?` · ${esc(l.level)}`:''}</span>`:''}
+          ${pick(l,'desc','lodgings')?`<span class="stay-desc">${esc(pick(l,'desc','lodgings'))}</span>`:''}
+        </span>
+      </button>`).join('');
+    const card=sectionCard('🏨',TT('lodging'),`<div class="stay-list">${rows}</div>`);
+    card.querySelectorAll('.stay-card').forEach(btn=>btn.addEventListener('click',()=>openDetail('lodging', R.lodgings[+btn.dataset.i])));
+    deliverBox.appendChild(card);
+  }
+
+  // 预订入口
+  const bookLinks=[
+    {title:'携程机票', sub:'查出发地至新化 / 娄底航班', url:'https://flights.ctrip.com/'},
+    {title:'12306 火车票', sub:'查至新化南 / 娄底高铁动车', url:'https://www.12306.cn/index/'},
+    {title:'携程景点门票', sub:'检索紫鹊界梯田门票与预约', url:'https://you.ctrip.com/sight/'},
+    {title:'携程酒店', sub:'检索新化 / 紫鹊界周边住宿', url:'https://hotels.ctrip.com/'}
+  ];
+  const bookHtml=`<div class="book-grid">${bookLinks.map(b=>`<a class="book-card" href="${esc(b.url)}" target="_blank" rel="noopener"><div class="book-title">${esc(b.title)}</div><div class="book-sub">${esc(b.sub)}</div></a>`).join('')}</div>`;
+  deliverBox.appendChild(sectionCard('🔗',TT('book'),bookHtml));
+
+  // 预算统一由辅助板块的结构化预算卡（budgetGuide）承载，行程页不再重复渲染模型生成的费用表，避免金额口径重复或编造
+  if (R.tips?.length){
+    const t=sectionCard('🎒',TT('tips'),`<ul class="tips-list">${R.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
+    deliverBox.appendChild(t);
+  }
+
+  if (R.seasonTips && R.seasonTips.length){
+    const rows=R.seasonTips.map(s=>`<div class="tx-row"><b>${esc(s.month)}</b> · ${esc(s.label)}<div class="guide-note">${esc(s.desc)}</div></div>`).join('');
+    deliverBox.appendChild(sectionCard('🌾',TT('season'),`<div class="group-list">${rows}</div>`));
+  }
+
+  renderInfoPanels(R);
+}
+
+function loadLeaflet(){
+  if (leafletPromise) return leafletPromise;
+  leafletPromise = new Promise((resolve, reject)=>{
+    if (window.L){ resolve(window.L); return; }
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+    ];
+    let idx = 0;
+    const tryNext = ()=>{
+      if (idx >= urls.length){ reject(new Error('Leaflet 加载失败')); return; }
+      const s=document.createElement('script');
+      const timer=setTimeout(()=>{ s.remove(); idx++; tryNext(); }, 6000);
+      s.src=urls[idx];
+      s.onload=()=>{ clearTimeout(timer); if (window.L) resolve(window.L); else { idx++; tryNext(); } };
+      s.onerror=()=>{ clearTimeout(timer); s.remove(); idx++; tryNext(); };
+      document.head.appendChild(s);
+    };
+    tryNext();
+  });
+  return leafletPromise;
+}
+
+function fallbackSvg(pois){
+  const xs=pois.map(p=>p.lng), ys=pois.map(p=>p.lat);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const W=100,H=60,pad=13;
+  const px=l=>maxX===minX?50:pad+(l-minX)/(maxX-minX)*(W-2*pad);
+  const py=t=>maxY===minY?30:pad+(1-(t-minY)/(maxY-minY))*(H-2*pad);
+  const pts=pois.map(p=>[px(p.lng),py(p.lat)]);
+  const line=pts.map((q,i)=>`${i?'L':'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ');
+  const dots=pois.map((p,i)=>`<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="3.2" fill="#2f6b4f"/><text x="${(pts[i][0]+4).toFixed(1)}" y="${(pts[i][1]+3).toFixed(1)}" font-size="5" fill="#1e4a36">${i+1}</text>`).join('');
+  return `<div class="map-fallback"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${line}" fill="none" stroke="#d9a441" stroke-width="1.5"/>${dots}</svg><span>线路示意图（地图未就绪时展示）</span></div>`;
+}
+
+let activeMap=null, activeMarkers=[], activePois=[];
+let lastResult=null, planMode='full';
+
+function flyToPoi(i){
+  if(!activeMap || !activeMarkers[i]) return;
+  const m=activeMarkers[i];
+  activeMap.flyTo(m.getLatLng(), 14, { duration:.6 });
+  m.openPopup();
+  highlightPoiRow(i);
+}
+function highlightPoiRow(i){
+  document.querySelectorAll('[data-poi-i]').forEach(el=>el.classList.toggle('active', +el.dataset.poiI===i));
+}
+
+function renderMap(pois, box){
+  if (!box) return;
+  activePois=pois; activeMarkers=[];
+  box.innerHTML = fallbackSvg(pois);
+  loadLeaflet().then(L=>{
+    try {
+      const latlngs = pois.map(p=>[p.lat, p.lng]);
+      const map = L.map(box, { zoomControl:true, attributionControl:false, minZoom:10, maxZoom:16, zoomSnap:0.5, zoomDelta:0.5 });
+      activeMap=map;
+      map.setView(latlngs[0], 13);
+
+      // 口径角标：坐标为近似落位，路网仅作线路示意
+      const badge=document.createElement('div'); badge.className='map-badge'; badge.textContent='路网示意 · GCJ-02 近似坐标'; box.appendChild(badge);
+
+      // 多瓦片源依次兜底：高德路网（GCJ-02）→ 腾讯路网 → OSM；某源瓦片报错超阈值即切下一个
+      const sources = [
+        { name:'高德路网', url:'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', sub:['1','2','3','4'] },
+        { name:'腾讯路网', url:'https://rt{s}.map.gtimg.com/tile?z={z}&x={x}&y={y}&styleid=1&scene=0&version=347', sub:['0','1','2','3'] },
+        { name:'OpenStreetMap', url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', sub:['a','b','c'] }
+      ];
+      let ready = false, activeLayer = null, failCount = 0;
+      const markReady = ()=>{ ready = true; };
+
+      const attachSource = (idx)=>{
+        if (idx >= sources.length) { badge.textContent='离线线路示意（瓦片暂不可用）'; return; }
+        const src = sources[idx];
+        const layer = L.tileLayer(src.url, { subdomains:src.sub, maxZoom:16, crossOrigin:false });
+        failCount = 0;
+        layer.on('tileerror', ()=>{
+          failCount += 1;
+          if (failCount >= 4 && activeLayer) { layer.remove(); attachSource(idx+1); }
+        });
+        layer.on('tileload', markReady);
+        layer.addTo(map);
+        activeLayer = layer;
+        badge.textContent = '路网示意 · 基底：'+src.name+' · GCJ-02 近似坐标';
+      };
+      attachSource(0);
+
+      map.on('load', markReady);
+      map.on('resize', ()=>map.invalidateSize());
+
+      pois.forEach((p,i)=>{
+        const color=categoryColor(p.category);
+        const icon = L.divIcon({ className:'leaf-dot-wrap', html:`<div class="leaf-dot" style="border-color:${color};color:${color}">${i+1}</div>`, iconSize:[28,28], iconAnchor:[14,14] });
+        const marker = L.marker([p.lat, p.lng], { icon, title:`${i+1}. ${nameOf(p)}` }).addTo(map);
+        activeMarkers.push(marker);
+        const popHtml = `<div class="map-pop">
+          <div class="map-pop-name">${i+1}. ${esc(nameOf(p))}</div>
+          ${p.bestTime?`<div class="map-pop-meta">⏰ ${esc(p.bestTime)}</div>`:''}
+          <button class="map-pop-btn" data-i="${i}">${TT('mapPopDetail')}</button>
+        </div>`;
+        marker.bindPopup(popHtml, { closeButton:true, offset:[0,-10] });
+        marker.on('click', ()=>{ marker.openPopup(); highlightPoiRow(i); });
+      });
+      // 弹窗内「查看详情」按钮：打开景点详情弹窗
+      map.on('popupopen', (e)=>{
+        const btn = e.popup.getElement().querySelector('.map-pop-btn');
+        if (btn) btn.addEventListener('click', ()=>openDetail('poi', pois[+btn.dataset.i]));
+      });
+      // 分段线路：相邻点位逐段连线，绿/金交替，区分行进顺序
+      if (pois.length>1) {
+        latlngs.forEach((ll,i)=>{
+          if(i===0) return;
+          L.polyline([latlngs[i-1], ll], { color: i%2 ? '#2f6b4f' : '#d9a441', weight:4, opacity:.9 }).addTo(map);
+        });
+      }
+      map.fitBounds(latlngs, { padding:[20,20], maxZoom:14 });
+
+      // 容器可能在布局未完成时初始化，延时校正尺寸，避免放大后瓦片错位/空白
+      setTimeout(()=>{ map.invalidateSize(); }, 200);
+      // 6 秒内仍未取到任何瓦片，才回退离线线路示意
+      setTimeout(()=>{ if(!ready){ box.innerHTML = fallbackSvg(pois); badge.textContent='离线线路示意（瓦片暂不可用）'; } }, 6000);
+    } catch (err) { box.innerHTML = fallbackSvg(pois); }
+  }).catch(()=>{ /* Leaflet 加载失败，保留已渲染的线路示意 */ });
+}
+
+const imgPreviewModal=document.getElementById('imgPreviewModal'), imgPreviewClose=document.getElementById('imgPreviewClose');
+imgPreviewClose.addEventListener('click',()=>{ imgPreviewModal.classList.remove('open'); });
+imgPreviewModal.addEventListener('click',e=>{ if (e.target===imgPreviewModal){ imgPreviewModal.classList.remove('open'); } });
+
+async function callApi(payload, timeoutMs=25000){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(), timeoutMs);
+  try{
+    const resp=await fetch(API_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload), signal:ctrl.signal });
+    if(!resp.ok) throw new Error(`接口 ${resp.status}`);
+    return await resp.json();
+  } finally { clearTimeout(timer); }
+}
+
+async function submit(message){
+  const text=message.trim(); if(!text) return;
+  appendMsg(text,'user'); resetPanels();
+  const loading=appendMsg('鹊渠正在拆解需求、调用工具并编排行程…','agent loading');
+  const payload={ message:text, history:[...history], prefs:readPrefs(), sessionId:getSessionId() };
+  let result, lastErr=null;
+  // 慢响应/弱网下自动重试一次，避免偶发 Network request failed 直接失败
+  for(let attempt=0; attempt<2; attempt++){
+    try { result=await callApi(payload); break; }
+    catch(e){ lastErr=e; if(attempt===0){ loading.textContent='网络抖动，正在重试…'; await new Promise(r=>setTimeout(r,1200)); } }
+  }
+  if(!result){
+    loading.remove();
+    const reason=lastErr && lastErr.name==='AbortError' ? '响应超时' : (lastErr&&lastErr.message||'网络错误');
+    appendMsg('连接后端失败：'+reason+'。请检查网络后重试，或换个提问方式。','agent error');
+    return;
+  }
+  loading.remove();
+  // 写入多轮上下文（限制轮数），供下一轮追问承接
+  history.push({ role:'user', content:text });
+  const replyText = result.mode==='chat' ? (result.reply||'') : (result.answer || result.summary || '');
+  if (replyText) history.push({ role:'assistant', content:replyText });
+  if (history.length > HISTORY_LIMIT*2) history.splice(0, history.length - HISTORY_LIMIT*2);
+
+  if (result.mode === 'chat') {
+    modeBadge.textContent = TT('badgeChat');
+    modeBadge.className = 'badge fallback';
+    planList.innerHTML = '<li class="muted">闲聊咨询，未进入行程编排。</li>';
+    stepList.innerHTML = '<li class="muted">未调用知识库检索。</li>';
+    appendMsg(result.reply || '', 'agent');
+    renderSuggests(result.suggests);
+    return;
+  }
+  if (result.mode === 'qa') {
+    modeBadge.textContent = TT('badgeQa');
+    modeBadge.className = 'badge llm';
+    renderPlan(result.plan); renderSteps(result.steps);
+    appendMsg(result.answer || '（未返回内容）', 'agent');
+    renderSuggests(result.suggests);
+    renderInfoPanels(result);
+    return;
+  }
+  modeBadge.textContent = result.mode==='llm' ? TT('badgeLlm') : TT('badgeFallback');
+  modeBadge.className = 'badge ' + (result.mode==='llm'?'llm':'fallback');
+  renderPlan(result.plan); renderSteps(result.steps); renderDeliver(result);
+  renderSuggests(result.suggests);
+  if (result.agentError) appendMsg('模型接口提示：'+result.agentError+'，已切换本地规则为你编排。','agent');
+}
+
+// 轻量提示条：语音不可用 / 识别失败时给可见反馈，不再静默
+function toast(msg){
+  let t=document.getElementById('toastTip');
+  if(!t){ t=document.createElement('div'); t.id='toastTip'; t.className='toast-tip'; document.body.appendChild(t); }
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._timer); t._timer=setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// 语音输入：仅在支持 Web Speech 的安卓/桌面浏览器启用；iOS 浏览器不支持，直接隐藏按钮
+(function initVoice(){
+  if(!voiceBtn) return;
+  const ua=navigator.userAgent||'';
+  const isIOS=/iPhone|iPad|iPod/i.test(ua);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(isIOS || !SR){ voiceBtn.style.display='none'; return; }
+  let rec=null, listening=false, denied=0;
+  try{ rec=new SR(); }catch(e){ voiceBtn.style.display='none'; return; }
+  rec.lang='zh-CN'; rec.interimResults=false; rec.maxAlternatives=1;
+  voiceBtn.addEventListener('click', ()=>{
+    if(listening){ try{ rec.stop(); }catch(e){} return; }
+    try{ rec.start(); }
+    catch(e){ toast('语音启动失败，请手动输入文字'); }
+  });
+  rec.onstart=()=>{ listening=true; voiceBtn.classList.add('listening'); toast('正在听，请说普通话…'); };
+  rec.onend=()=>{ listening=false; voiceBtn.classList.remove('listening'); };
+  rec.onerror=(ev)=>{
+    listening=false; voiceBtn.classList.remove('listening');
+    const code=ev&&ev.error;
+    if(code==='not-allowed'||code==='service-not-allowed'){
+      denied++;
+      if(denied>=2){ voiceBtn.style.display='none'; toast('语音不可用，已切换为手动输入'); return; }
+      toast('麦克风权限被拒：点地址栏左侧锁形图标，把麦克风设为允许');
+    }
+    else if(code==='no-speech') toast('没听清，请再试一次');
+    else toast('当前浏览器语音不可用，请手动输入');
+  };
+  rec.onresult=(e)=>{ const t=e.results[0][0].transcript; if(t){ input.value=t; input.focus(); } };
+})();
+
+window.submit = submit;
+inputForm.addEventListener('submit', e=>{ e.preventDefault(); submit(input.value); input.value=''; });
+chips.addEventListener('click', e=>{ var c=e.target.closest('.chip'); if(c) submit(c.getAttribute('data-q')||c.textContent); });
+
+// 拍照识景：压缩到长边 1024 后上传识别；命中点位可点开详情，未命中回退手动选景
+function fileToDataURL(file){
+  return new Promise((resolve,reject)=>{
+    const img=new Image(); const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const MAX=1024; let w=img.width, h=img.height;
+      if(Math.max(w,h)>MAX){ const s=MAX/Math.max(w,h); w=Math.round(w*s); h=Math.round(h*s); }
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg',0.8));
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); reject(new Error('img')); };
+    img.src=url;
+  });
+}
+async function handlePhoto(file){
+  if(!file) return;
+  const loading=appendMsg(TT('photoAnalyzing'),'agent loading');
+  let dataURL;
+  try{ dataURL=await fileToDataURL(file); }
+  catch(e){ loading.remove(); appendMsg(TT('photoFail'),'agent error'); return; }
+  try{
+    const resp=await fetch(IDENTIFY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:dataURL})});
+    const j=await resp.json(); loading.remove();
+    const matches=j.matches||[];
+    if(matches.length){
+      const wrap=appendMsg(TT('photoMatch'),'agent');
+      matches.forEach(m=>{
+        const kind=m.category==='周边'?'surround':'poi';
+        const b=document.createElement('button'); b.className='suggest-chip photo-match';
+        b.textContent=`${nameOf(m)}${m.bestTime?' · '+m.bestTime:''}`;
+        b.addEventListener('click',()=>openDetail(kind,m));
+        wrap.appendChild(b);
+      });
+      if(j.description){ const p=document.createElement('p'); p.className='muted'; p.textContent=j.description; wrap.appendChild(p); }
+    } else {
+      appendMsg(j.message||TT('photoFail'),'agent');
+    }
+  }catch(e){ loading.remove(); appendMsg(TT('photoFail'),'agent error'); }
+}
+if(photoBtn&&photoFile){
+  photoBtn.addEventListener('click',()=>photoFile.click());
+  photoFile.addEventListener('change',e=>{ handlePhoto(e.target.files[0]); photoFile.value=''; });
+}
+
+// 显示设置：字号 / 深浅主题 / 朗读语速，本地持久化
+(function initSettings(){
+  const btn=document.getElementById('settingBtn'), panel=document.getElementById('settingPanel');
+  if(!btn||!panel) return;
+  const syncSeg=(id,key,val)=>{ const seg=document.getElementById(id); if(!seg) return;
+    seg.querySelectorAll('button').forEach(b=>b.classList.toggle('active', b.dataset[key]===val)); };
+  const apply=()=>{
+    const font=localStorage.getItem('quequ_font')||'md';
+    const theme=localStorage.getItem('quequ_theme')||'light';
+    const rate=localStorage.getItem('quequ_rate')||'1';
+    document.body.dataset.font=font; document.body.dataset.theme=theme;
+    document.documentElement.style.setProperty('--fs', ({sm:'13.5px',md:'15px',lg:'17.5px'})[font]||'15px');
+    syncSeg('fontSeg','font',font); syncSeg('themeSeg','theme',theme); syncSeg('rateSeg','rate',rate);
+    // 回填偏好输入
+    const pref=loadPrefs();
+    [['companion','prefCompanion'],['month','prefMonth'],['budget','prefBudget']].forEach(([k,id])=>{
+      const el=document.getElementById(id); if(el) el.value=pref[k]||'';
+    });
+  };
+  btn.addEventListener('click', e=>{ e.stopPropagation(); panel.hidden=!panel.hidden; });
+  document.addEventListener('click', e=>{ if(!panel.hidden && !panel.contains(e.target) && e.target!==btn) panel.hidden=true; });
+  const bind=(id,key,store)=>{ const seg=document.getElementById(id); if(!seg) return;
+    seg.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
+      localStorage.setItem(store, b.dataset[key]); apply(); }); };
+  bind('fontSeg','font','quequ_font'); bind('themeSeg','theme','quequ_theme');
+  const rateSeg=document.getElementById('rateSeg');
+  if(rateSeg) rateSeg.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
+    localStorage.setItem('quequ_rate', b.dataset.rate); apply(); });
+  // 偏好输入：本地保存，随下次对话回传
+  [['companion','prefCompanion'],['month','prefMonth'],['budget','prefBudget']].forEach(([k,id])=>{
+    const el=document.getElementById(id);
+    if(el) el.addEventListener('change',()=>{ const p=loadPrefs(); p[k]=el.value.trim(); savePrefs(p); });
+  });
+  apply();
+})();
