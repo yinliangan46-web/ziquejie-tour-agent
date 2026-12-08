@@ -1,8 +1,9 @@
-/* 鹊渠 · 景区导览图（真实地图 + 手绘标记） */
+/* 鹊渠 · 景区导览图（高德地图 + 手绘标记，Leaflet / 离线图兜底） */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var map = null, layers = null, meLayer = null, activeKey = 'all', currentSheet = null, resizeBound = false;
+  var AMAP_KEY = '5aa1d635cf377d397c88f86d917b0a90';
+  var engine = null, map = null, amapOverlays = [], leafletLayers = null, meOverlays = [], currentSheet = null, resizeBound = false, activeKey = 'all';
   var COLORS = { sunrise: '#b08a45', sunset: '#9c3b2c', village: '#2c5342', surround: '#6b756d' };
   var KIND_BY_ID = {
     yajizhai: 'sunrise', laomadang: 'sunrise', changshi: 'sunrise',
@@ -34,6 +35,27 @@
   function visibleSpots() {
     return (stampSpots || []).filter(function (s) { return activeKey === 'all' || kindOf(s) === activeKey; });
   }
+  /* ---------------- 地图加载 ---------------- */  var amapPromise = null;
+  function loadAMap() {
+    if (window.AMap && window.AMap.Map) return Promise.resolve(window.AMap);
+    if (amapPromise) return amapPromise;
+    amapPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://webapi.amap.com/maps?v=2.0&key=' + AMAP_KEY;
+      s.onload = function () {
+        if (window.AMap && window.AMap.Map) resolve(window.AMap);
+        else reject(new Error('AMap 未就绪'));
+      };
+      s.onerror = function () { reject(new Error('AMap 脚本加载失败')); };
+      document.head.appendChild(s);
+      setTimeout(function () {
+        if (window.AMap && window.AMap.Map) resolve(window.AMap);
+        else reject(new Error('AMap 加载超时'));
+      }, 12000);
+    });
+    return amapPromise;
+  }
 
   function tileSources() {
     return [
@@ -43,14 +65,62 @@
     ];
   }
 
-  function attachTiles(L) {
+  function setBadge(text) {
+    var badge = $('guideBadge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.className = 'guide-badge';
+      badge.id = 'guideBadge';
+      $('guideMap').parentNode.appendChild(badge);
+    }
+    badge.textContent = text;
+  }
+
+  function addZoomCtl() {
+    if ($('guideZoom')) return;
+    var box = document.createElement('div');
+    box.className = 'guide-zoom';
+    box.id = 'guideZoom';
+    box.innerHTML = '<button type="button" data-z="in" aria-label="放大">+</button><button type="button" data-z="out" aria-label="缩小">−</button>';
+    $('guideMap').parentNode.appendChild(box);
+    box.querySelector('[data-z="in"]').addEventListener('click', function () { map && map.zoomIn(); });
+    box.querySelector('[data-z="out"]').addEventListener('click', function () { map && map.zoomOut(); });
+  }
+
+  function initAMap(AMap) {
+    engine = 'amap';
+    map = new AMap.Map('guideMap', {
+      zoom: 13,
+      center: [110.959, 27.6935],
+      zooms: [8, 17],
+      viewMode: '2D',
+      mapStyle: 'amap://styles/whitesmoke',
+      showLabel: true
+    });
+    map.on('click', function () { closeSheet(); });
+    setBadge('© 高德地图 · 导览示意');
+    addZoomCtl();
+    if (!resizeBound) {
+      resizeBound = true;
+      window.addEventListener('resize', function () {
+        if (map && $('guideModal') && $('guideModal').classList.contains('open')) {
+          if (engine === 'amap') map.resize(); else map.invalidateSize();
+        }
+      });
+    }
+  }
+
+  function initLeaflet(L) {
+    engine = 'leaflet';
+    var box = $('guideMap');
+    box.innerHTML = '';
+    map = L.map('guideMap', { zoomControl: false, attributionControl: false, minZoom: 8, maxZoom: 17, zoomSnap: 0.5, zoomDelta: 0.5 });
+    map.setView([27.6935, 110.959], 13);
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    // 瓦片源依次兜底
     var sources = tileSources(), idx = 0, active = null, fails = 0;
-    var badge = document.createElement('div');
-    badge.className = 'guide-badge';
-    badge.textContent = '路网示意 · 正在加载';
-    $('guideMap').appendChild(badge);
     function next() {
-      if (idx >= sources.length) { badge.textContent = '离线线路示意 · 瓦片暂不可用'; return; }
+      if (idx >= sources.length) { setBadge('离线线路示意 · 瓦片暂不可用'); return; }
       var src = sources[idx];
       var layer = L.tileLayer(src.url, { subdomains: src.sub, maxZoom: 17, crossOrigin: false });
       fails = 0;
@@ -58,73 +128,102 @@
         fails += 1;
         if (fails >= 4 && active) { layer.remove(); active = null; idx += 1; next(); }
       });
-      layer.on('tileload', function () { badge.textContent = '© ' + src.name + ' · 导览示意'; });
+      layer.on('tileload', function () { setBadge('© ' + src.name + ' · 导览示意'); });
       layer.addTo(map); active = layer;
-      badge.textContent = '路网示意 · ' + src.name;
+      setBadge('路网示意 · ' + src.name);
     }
     next();
-  }
-
-  async function initMap() {
-    var L = await loadLeaflet();
-    map = L.map('guideMap', { zoomControl: false, attributionControl: false, minZoom: 8, maxZoom: 17, zoomSnap: 0.5, zoomDelta: 0.5 });
-    map.setView([27.6935, 110.959], 13);
-    L.control.zoom({ position: 'topright' }).addTo(map);
-    attachTiles(L);
-    layers = L.layerGroup().addTo(map);
+    leafletLayers = L.layerGroup().addTo(map);
     map.on('click', function () { closeSheet(); });
     map.on('zoomend moveend', function () { setTimeout(declutterLabels, 60); });
     if (!resizeBound) {
       resizeBound = true;
       window.addEventListener('resize', function () {
-        if (map && $('guideModal') && $('guideModal').classList.contains('open')) { map.invalidateSize(); }
+        if (map && $('guideModal') && $('guideModal').classList.contains('open')) map.invalidateSize();
       });
     }
-    return L;
   }
 
-  function iconFor(L, s, num, active) {
-    var k = kindOf(s);
-    return L.divIcon({
-      className: 'gd-icon',
-      html: '<div class="gd-marker kind-' + k + (active ? ' active' : '') + '">' +
-        '<span class="gd-dot"><span>' + String(num).padStart(2, '0') + '</span></span>' +
-        '<span class="gd-name">' + shortName(s) + '</span></div>',
-      iconSize: [92, 62],
-      iconAnchor: [46, 20]
-    });
-  }
-
-  function renderChips() {
-    var chips = $('guideFilters');
-    if (!chips) return;
-    chips.innerHTML = CHIPS.map(function (c) {
-      return '<button class="guide-chip ' + (c[0] === activeKey ? 'active' : '') + '" data-k="' + c[0] + '">' + c[1] + '</button>';
-    }).join('');
-    chips.querySelectorAll('.guide-chip').forEach(function (b) {
-      b.addEventListener('click', function () {
-        activeKey = b.dataset.k;
-        if (map && layers) renderGuide(); else fallbackMap();
-      });
-    });
-  }
-
-  function renderOffmap() {
-    var box = $('guideOffmap');
-    if (!box) {
-      box = document.createElement('button');
-      box.className = 'guide-offmap';
-      box.id = 'guideOffmap';
-      $('guideMap').parentNode.appendChild(box);
+  async function initMap() {
+    try {
+      var AMap = await loadAMap();
+      initAMap(AMap);
+      return;
+    } catch (e) {
+      console.warn('[guide] 高德地图不可用，改用 Leaflet', e);
     }
-    var off = visibleSpots().filter(function (s) { return !hasCoord(s); })[0];
-    if (!off) { box.style.display = 'none'; box.onclick = null; return; }
-    box.style.display = 'inline-flex';
-    box.innerHTML = '<span>' + shortName(off) + '</span><em>图外 · 吉庆镇</em>';
-    box.onclick = function () {
-      var i = (stampSpots || []).indexOf(off) + 1;
-      openSheet(off, { getElement: function () { return null; } }, i);
-    };
+    var L = await loadLeaflet();
+    initLeaflet(L);
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function clearOverlays() {
+    if (engine === 'amap') {
+      if (map && amapOverlays.length) map.remove(amapOverlays);
+      amapOverlays = [];
+    } else if (leafletLayers) {
+      leafletLayers.clearLayers();
+    }
+  }
+
+  function drawRoute(spots, color) {
+    if (spots.length < 2) return;
+    if (engine === 'amap') {
+      var path = spots.map(function (s) { return [s.lng, s.lat]; });
+      amapOverlays.push(new window.AMap.Polyline({ path: path, strokeColor: '#f7f4ec', strokeWeight: 7, strokeOpacity: 0.55, lineJoin: 'round', map: map }));
+      amapOverlays.push(new window.AMap.Polyline({ path: path, strokeColor: color, strokeWeight: 3, strokeOpacity: 0.95, strokeStyle: 'dashed', strokeDasharray: [7, 9], lineJoin: 'round', map: map }));
+    } else {
+      var pts = spots.map(function (s) { return [s.lat, s.lng]; });
+      window.L.polyline(pts, { color: '#f7f4ec', weight: 7, opacity: 0.55 }).addTo(leafletLayers);
+      window.L.polyline(pts, { color: color, weight: 3, opacity: 0.95, dashArray: '7 9', lineCap: 'round' }).addTo(leafletLayers);
+    }
+  }
+
+  function markerEl(s, num) {
+    var el = document.createElement('div');
+    el.className = 'gd-marker kind-' + kindOf(s);
+    el.innerHTML =
+      '<span class="gd-dot"><span>' + String(num).padStart(2, '0') + '</span></span>' +
+      '<span class="gd-name">' + shortName(s) + '</span>';
+    return el;
+  }
+
+  function addSpotMarker(s, num) {
+    if (engine === 'amap') {
+      var wrap = document.createElement('div');
+      wrap.className = 'gd-icon-wrap';
+      wrap.appendChild(markerEl(s, num));
+      var mk = new window.AMap.Marker({
+        position: [s.lng, s.lat],
+        content: wrap,
+        offset: new window.AMap.Pixel(-46, -20),
+        zIndex: 200,
+        extData: { id: s.id }
+      });
+      mk.on('click', function () { openSheet(s, wrap.querySelector('.gd-marker'), num); });
+      mk.setMap(map);
+      amapOverlays.push(mk);
+      s.__mk = mk;
+    } else {
+      var L = window.L;
+      var marker = L.marker([s.lat, s.lng], {
+        icon: L.divIcon({
+          className: 'gd-icon',
+          html: '<div class="gd-marker kind-' + kindOf(s) + '">' +
+            '<span class="gd-dot"><span>' + String(num).padStart(2, '0') + '</span></span>' +
+            '<span class="gd-name">' + shortName(s) + '</span></div>',
+          iconSize: [92, 62],
+          iconAnchor: [46, 20]
+        }),
+        riseOnHover: true,
+        zIndexOffset: 200
+      }).addTo(leafletLayers);
+      marker.on('click', function () {
+        var host = marker.getElement();
+        openSheet(s, host ? host.querySelector('.gd-marker') : null, num);
+      });
+      s.__mk = marker;
+    }
   }
 
   // 标记名互相压住、或压住别的编号时自动隐藏；放大或选中后名字会回来
@@ -150,57 +249,87 @@
     });
   }
 
-  function fitTo(list, singleZoom) {    if (!map || !list.length) return;
-    var pts = list.filter(hasCoord).map(function (s) { return [s.lat, s.lng]; });
-    if (!pts.length) return;
+  function renderChips() {
+    var chips = $('guideFilters');
+    if (!chips) return;
+    chips.innerHTML = CHIPS.map(function (c) {
+      return '<button class="guide-chip ' + (c[0] === activeKey ? 'active' : '') + '" data-k="' + c[0] + '">' + c[1] + '</button>';
+    }).join('');
+    chips.querySelectorAll('.guide-chip').forEach(function (b) {
+      b.addEventListener('click', function () {
+        activeKey = b.dataset.k;
+        if (map) renderGuide(); else fallbackMap();
+      });
+    });
+  }
+
+  function renderOffmap() {
+    var box = $('guideOffmap');
+    if (!box) {
+      box = document.createElement('button');
+      box.className = 'guide-offmap';
+      box.id = 'guideOffmap';
+      $('guideMap').parentNode.appendChild(box);
+    }
+    var off = visibleSpots().filter(function (s) { return !hasCoord(s); })[0];
+    if (!off) { box.style.display = 'none'; box.onclick = null; return; }
+    box.style.display = 'inline-flex';
+    box.innerHTML = '<span>' + shortName(off) + '</span><em>图外 · 吉庆镇</em>';
+    box.onclick = function () {
+      var i = (stampSpots || []).indexOf(off) + 1;
+      openSheet(off, null, i);
+    };
+  }
+
+  function fitToSpots(list) {
+    if (!map || !list.length) return;
+    var valid = list.filter(hasCoord);
+    if (!valid.length) return;
     var pad = window.innerWidth < 640 ? 26 : 64;
-    if (pts.length === 1) map.setView(pts[0], singleZoom || 14);
-    else map.fitBounds(pts, { padding: [pad, pad], maxZoom: 14 });
+    if (engine === 'amap') {
+      if (valid.length === 1) { map.setZoomAndCenter(14, [valid[0].lng, valid[0].lat]); return; }
+      var ovs = valid.map(function (s) { return s.__mk; }).filter(Boolean);
+      if (ovs.length) map.setFitView(ovs, false, [pad, pad, pad, pad], 14);
+    } else {
+      var pts = valid.map(function (s) { return [s.lat, s.lng]; });
+      if (pts.length === 1) map.setView(pts[0], 14);
+      else map.fitBounds(pts, { padding: [pad, pad], maxZoom: 14 });
+    }
   }
 
   function renderGuide() {
-    if (!map || !layers) return;
-    var L = window.L;
-    if (!L) return;
-    layers.clearLayers();
+    if (!map) return;
+    clearOverlays();
     closeSheet();
     renderChips();
     renderOffmap();
     var visible = visibleSpots();
 
-    // 路线：先画在标记下面（周边线只在周边筛选中出现，避免跨图长线）
+    // 路线先画，压在标记下面
     ROUTES.forEach(function (r) {
       if (activeKey !== 'all' && activeKey !== r.key) return;
-      var pts = r.ids.map(byId).filter(hasCoord).map(function (s) { return [s.lat, s.lng]; });
-      if (pts.length < 2) return;
-      L.polyline(pts, { color: '#f7f4ec', weight: 7, opacity: 0.55 }).addTo(layers);
-      L.polyline(pts, { color: COLORS[r.key], weight: 3, opacity: 0.95, dashArray: '7 9', lineCap: 'round' }).addTo(layers);
+      var pts = r.ids.map(byId).filter(hasCoord);
+      drawRoute(pts, COLORS[r.key]);
     });
 
     visible.filter(hasCoord).forEach(function (s) {
       var num = (stampSpots || []).indexOf(s) + 1;
-      var marker = L.marker([s.lat, s.lng], { icon: iconFor(L, s, num, false), riseOnHover: true, zIndexOffset: 200 })
-        .addTo(layers);
-      marker.on('click', function () { openSheet(s, marker, num); });
-      s.__marker = marker;
+      addSpotMarker(s, num);
     });
 
     // 全部时只框选核心景区，避免被几十公里外的周边点位拉远
     var fitList = activeKey === 'all'
       ? visible.filter(function (s) { return kindOf(s) !== 'surround'; })
       : visible;
-    if (fitList.length) fitTo(fitList, 13);
+    fitToSpots(fitList);
     setTimeout(declutterLabels, 340);
   }
 
-  function openSheet(s, marker, num) {
-    var L = window.L;
+  /* ---------------- 点位卡 ---------------- */
+  function openSheet(s, el, num) {
     currentSheet = s;
-    document.querySelectorAll('.gd-marker').forEach(function (el) { el.classList.remove('active'); });
-    if (marker && marker.getElement) {
-      var el = marker.getElement();
-      if (el) { var m = el.querySelector('.gd-marker'); if (m) m.classList.add('active'); }
-    }
+    document.querySelectorAll('#guideMap .gd-marker').forEach(function (n) { n.classList.remove('active'); });
+    if (el) el.classList.add('active');
     var k = kindOf(s);
     var sheet = $('guideSheet');
     if (!sheet) return;
@@ -238,11 +367,15 @@
     currentSheet = null;
     var sheet = $('guideSheet');
     if (sheet) sheet.classList.remove('open');
-    document.querySelectorAll('.gd-marker').forEach(function (el) { el.classList.remove('active'); });
+    document.querySelectorAll('#guideMap .gd-marker').forEach(function (el) { el.classList.remove('active'); });
   }
 
+  /* ---------------- 离线示意 ---------------- */
   function fallbackMap() {
     var box = $('guideMap');
+    engine = null;
+    var z = $('guideZoom');
+    if (z) z.style.display = 'none';
     renderChips();
     renderOffmap();
     if (!(stampSpots || []).length) {
@@ -255,48 +388,74 @@
     var lngs = list.map(function (s) { return s.lng; }), lats = list.map(function (s) { return s.lat; });
     var minLng = Math.min.apply(null, lngs), maxLng = Math.max.apply(null, lngs);
     var minLat = Math.min.apply(null, lats), maxLat = Math.max.apply(null, lats);
-    list.forEach(function (s, i) {
+    list.forEach(function (s) {
       var b = document.createElement('button');
       b.className = 'gd-marker kind-' + kindOf(s);
       b.style.left = (6 + (s.lng - minLng) / (maxLng - minLng || 1) * 84) + '%';
       b.style.top = (8 + (maxLat - s.lat) / (maxLat - minLat || 1) * 76) + '%';
       b.innerHTML = '<span class="gd-dot"><span>' + String((stampSpots || []).indexOf(s) + 1).padStart(2, '0') + '</span></span><span class="gd-name">' + shortName(s) + '</span>';
-      b.addEventListener('click', function () { openSheet(s, { getElement: function () { return null; } }, (stampSpots || []).indexOf(s) + 1); });
+      b.addEventListener('click', function () { openSheet(s, null, (stampSpots || []).indexOf(s) + 1); });
       canvas.appendChild(b);
     });
   }
 
+  /* ---------------- 定位 ---------------- */
   function locateMe() {
     if (!navigator.geolocation) { toast('当前浏览器不支持定位'); return; }
-    if (!map || !window.L) { toast('地图还没准备好'); return; }
+    if (!map) { toast('地图还没准备好'); return; }
     navigator.geolocation.getCurrentPosition(function (pos) {
-      var L = window.L;
-      if (meLayer) meLayer.remove();
       var lat = pos.coords.latitude, lng = pos.coords.longitude;
-      var icon = L.divIcon({ className: 'gd-icon', html: '<div class="gd-me"><i></i><span>你在这里</span></div>', iconSize: [60, 40], iconAnchor: [30, 20] });
-      meLayer = L.layerGroup([
-        L.circle([lat, lng], { radius: Math.min(800, pos.coords.accuracy || 400), color: '#2c6fa8', fillColor: '#2c6fa8', fillOpacity: 0.12, weight: 1 }).addTo(map),
-        L.marker([lat, lng], { icon: icon, zIndexOffset: 600 }).addTo(map)
-      ]).addTo(map);
-      map.setView([lat, lng], 14);
+      if (map && meOverlays.length) { if (engine === 'amap') map.remove(meOverlays); meOverlays = []; }
+      if (engine === 'amap') {
+        var AMap = window.AMap;
+        var wrap = document.createElement('div');
+        wrap.className = 'gd-me';
+        wrap.innerHTML = '<i></i><span>你在这里</span>';
+        var circ = new AMap.Circle({
+          center: [lng, lat], radius: Math.min(800, pos.coords.accuracy || 400),
+          strokeColor: '#2c6fa8', strokeWeight: 1, fillColor: '#2c6fa8', fillOpacity: 0.12, map: map
+        });
+        var mk = new AMap.Marker({ position: [lng, lat], content: wrap, offset: new AMap.Pixel(-30, -20), zIndex: 600, map: map });
+        meOverlays = [circ, mk];
+        map.setZoomAndCenter(14, [lng, lat]);
+      } else {
+        var L = window.L;
+        if (meOverlays.length) meOverlays.forEach(function (o) { o.remove(); });
+        meOverlays = [
+          L.circle([lat, lng], { radius: Math.min(800, pos.coords.accuracy || 400), color: '#2c6fa8', fillColor: '#2c6fa8', fillOpacity: 0.12, weight: 1 }).addTo(map),
+          L.marker([lat, lng], {
+            icon: L.divIcon({ className: 'gd-icon', html: '<div class="gd-me"><i></i><span>你在这里</span></div>', iconSize: [60, 40], iconAnchor: [30, 20] }),
+            zIndexOffset: 600
+          }).addTo(map)
+        ];
+        map.setView([lat, lng], 14);
+      }
     }, function () { toast('定位失败，请检查浏览器权限'); }, { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 });
   }
 
+  /* ---------------- 开关 ---------------- */
   function openGuide() {
     var modal = $('guideModal');
     modal.classList.add('open');
     ensureStampSpots().then(function () {
       if (!map) {
         initMap().then(function () {
-          map.invalidateSize();
+          if (engine === 'amap') map.resize(); else map.invalidateSize();
           renderGuide();
-          setTimeout(function () { if (map) { map.invalidateSize(); renderGuide(); } }, 160);
+          setTimeout(function () {
+            if (!map) return;
+            if (engine === 'amap') map.resize(); else map.invalidateSize();
+            renderGuide();
+          }, 180);
         }).catch(function (e) {
           console.warn('[guide] 地图初始化失败，改用离线示意', e);
           fallbackMap();
         });
       } else {
-        setTimeout(function () { map.invalidateSize(); renderGuide(); }, 80);
+        setTimeout(function () {
+          if (engine === 'amap') map.resize(); else map.invalidateSize();
+          renderGuide();
+        }, 80);
       }
     });
   }
