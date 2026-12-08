@@ -458,119 +458,365 @@
     g.closePath();
   }
 
-  function buildPoster(R, kind) {
-    var W = 1080, H = kind === 'long' ? 1920 : 1440;
-    var c = document.createElement('canvas'); c.width = W; c.height = H;
-    var g = c.getContext('2d');
-    g.fillStyle = '#f7f4ec'; g.fillRect(0, 0, W, H);
-    var headH = kind === 'long' ? 470 : 410;
-    var grad = g.createLinearGradient(0, 0, W, headH);
-    grad.addColorStop(0, '#16382b'); grad.addColorStop(1, '#2c5342');
-    g.fillStyle = grad; g.fillRect(0, 0, W, headH);
-    g.save(); g.beginPath(); g.rect(0, 0, W, headH); g.clip();
-    g.strokeStyle = 'rgba(247,244,236,.06)'; g.lineWidth = 2;
-    for (var i = 0; i < 15; i++) {
-      g.beginPath(); g.ellipse(W * 0.86, headH * 0.78, 110 + i * 46, 60 + i * 24, -0.28, 0, Math.PI * 2); g.stroke();
+  /* ================= v67 拾迹式长图 ================= */
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function loadPosterImg(src) {
+    return new Promise(function (res) {
+      if (!src) return res(null);
+      var im = new Image();
+      im.onload = function () { res(im); };
+      im.onerror = function () { res(null); };
+      im.src = assetUrl(src);
+    });
+  }
+  function coverDraw(g, img, x, y, w, h) {
+    if (!img || !img.width) return false;
+    var r = Math.max(w / img.width, h / img.height);
+    var dw = img.width * r, dh = img.height * r;
+    g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    return true;
+  }
+  function posterBar(g, x, y, w, h, seed) {
+    g.fillStyle = '#3a3f38';
+    var bx = x;
+    for (var i = 0; i < 40 && bx < x + w; i++) {
+      var bw = (i * 7 + seed) % 3 + 1.4;
+      g.fillRect(bx, y, bw, h);
+      bx += bw + 3;
+    }
+  }
+  function secHead(g, y, no, cn, en) {
+    g.textAlign = 'left';
+    g.fillStyle = '#b08a45'; g.font = '600 20px ' + MONO; g.fillText(no, 72, y);
+    g.fillStyle = '#16382b'; g.font = '700 38px ' + SERIF; g.fillText(cn, 132, y + 3);
+    g.fillStyle = '#9a917c'; g.font = '400 15px ' + MONO; g.textAlign = 'right'; g.fillText(en, 1008, y - 2);
+    g.textAlign = 'left';
+    g.strokeStyle = '#d8d0bc'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(72, y + 22); g.lineTo(1008, y + 22); g.stroke();
+  }
+  function distKm(a, b) {
+    if (typeof a.lng !== 'number' || typeof b.lng !== 'number') return 0;
+    var R = 6371, toRad = Math.PI / 180;
+    var dLat = (b.lat - a.lat) * toRad, dLng = (b.lng - a.lng) * toRad;
+    var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * toRad) * Math.cos(b.lat * toRad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+  }
+  function routeKm(pois) {
+    var total = 0;
+    for (var i = 1; i < pois.length; i++) total += distKm(pois[i - 1], pois[i]);
+    return total ? Math.max(1, Math.round(total * 1.35)) : 0;
+  }
+  function sunTimes() {
+    var t = [[7,30,18,5],[7,15,18,28],[6,50,18,48],[6,22,19,8],[5,58,19,24],[5,46,19,34],[5,52,19,32],[6,8,19,14],[6,22,18,50],[6,42,18,22],[7,2,17,58],[7,16,17,50]];
+    var x = t[new Date().getMonth()];
+    return pad2(x[0]) + ':' + pad2(x[1]) + ' / ' + pad2(x[2]) + ':' + pad2(x[3]);
+  }
+  function drawHero(g, W, h, img, pois, days, R, countLabel) {
+    var small = h < 500;
+    var grad = g.createLinearGradient(0, 0, W, h);
+    grad.addColorStop(0, '#12281f'); grad.addColorStop(0.62, '#1c3b2d'); grad.addColorStop(1, '#2c5342');
+    g.fillStyle = grad; g.fillRect(0, 0, W, h);
+    if (img) {
+      g.save(); g.beginPath(); g.rect(0, 0, W, h); g.clip();
+      g.globalAlpha = 0.62; coverDraw(g, img, 0, 0, W, h); g.globalAlpha = 1;
+      var shade = g.createLinearGradient(0, 0, 0, h);
+      shade.addColorStop(0, 'rgba(8,22,16,.82)'); shade.addColorStop(.42, 'rgba(8,22,16,.38)'); shade.addColorStop(1, 'rgba(8,22,16,.9)');
+      g.fillStyle = shade; g.fillRect(0, 0, W, h);
+      g.restore();
+    }
+    g.save(); g.beginPath(); g.rect(0, 0, W, h); g.clip();
+    g.strokeStyle = 'rgba(247,244,236,.07)'; g.lineWidth = 1.5;
+    for (var i = 0; i < 16; i++) {
+      g.beginPath(); g.ellipse(W * 0.82, h * 0.82, 80 + i * 48, 42 + i * 26, -0.26, 0, Math.PI * 2); g.stroke();
     }
     g.restore();
-
-    g.fillStyle = 'rgba(247,244,236,.58)'; g.font = '500 22px ' + MONO;
-    g.fillText('ZIQUEJIE TERRACE · PRIVATE ITINERARY', 72, 82);
+    g.fillStyle = 'rgba(247,244,236,.6)'; g.font = '500 19px ' + MONO;
+    g.fillText('ZIQUEJIE TERRACE · HUNAN', 72, small ? 58 : 78);
+    g.textAlign = 'right'; g.fillText('ENTRY BOOK · ' + todayStr().replace(/-/g, '/'), W - 72, small ? 58 : 78); g.textAlign = 'left';
+    g.fillStyle = '#f7f4ec'; g.font = '700 ' + (small ? 104 : 156) + 'px ' + SERIF;
+    var big = String(pois.length || 0);
+    g.fillText(big, 72, small ? 246 : 318);
+    var bw = g.measureText(big).width;
+    g.font = '400 ' + (small ? 21 : 26) + 'px ' + SANS; g.fillStyle = 'rgba(247,244,236,.92)';
+    g.fillText(countLabel || '处机位', 72 + bw + 20, small ? 226 : 292);
+    g.font = '500 ' + (small ? 15 : 19) + 'px ' + MONO; g.fillStyle = 'rgba(247,244,236,.55)';
+    g.fillText(days.length + ' 天 ' + Math.max(0, days.length - 1) + ' 晚 · 2026', 72 + bw + 20, small ? 252 : 324);
+    g.textAlign = 'right'; g.fillStyle = '#c9a25e'; g.font = '700 ' + (small ? 78 : 112) + 'px ' + SERIF;
+    g.fillText('2026', W - 72, small ? 246 : 318);
+    g.fillStyle = 'rgba(247,244,236,.5)'; g.font = '400 14px ' + MONO;
+    g.fillText('ANNUAL TRAVEL LOG', W - 72, small ? 274 : 352); g.textAlign = 'left';
+    var heroTitle = R.title || '紫鹊界梯田拾迹';
+    var tf = small ? 38 : 56;
+    g.fillStyle = '#f7f4ec'; g.font = '700 ' + tf + 'px ' + SERIF;
+    while (tf > 30 && g.measureText(heroTitle).width > W - 190) { tf -= 2; g.font = '700 ' + tf + 'px ' + SERIF; }
+    g.fillText(fitText(g, heroTitle, W - 190), 72, h - (small ? 96 : 152));
+    g.fillStyle = 'rgba(247,244,236,.66)'; g.font = '400 ' + (small ? 19 : 22) + 'px ' + SANS;
+    g.fillText('清晨云海 · 傍晚曲线 · 古村与山味', 72, h - (small ? 64 : 112));
+    g.strokeStyle = 'rgba(247,244,236,.22)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(72, h - (small ? 42 : 72)); g.lineTo(W - 72, h - (small ? 42 : 72)); g.stroke();
+    g.fillStyle = 'rgba(247,244,236,.5)'; g.font = '400 14px ' + MONO;
+    g.fillText('PRIVATE ITINERARY · BY QUEQU', 72, h - (small ? 16 : 34));
+  }
+  function cardDesc(t) {
+    var parts = String(t || '').replace(/（[^）]*）/g, '').split(/[，。；]/).filter(Boolean);
+    var out = parts[0] || '';
+    var i = 1;
+    while (out.length < 12 && i < parts.length) { out += '，' + parts[i]; i += 1; }
+    return out.slice(0, 46);
+  }
+  function buildLongPoster(R) {
+    var W = 1080;
+    var pois = (R.pois || []).slice(0, 9);
     var days = (R.itinerary || []).filter(function (d) { return d && (d.morning || d.afternoon || d.evening); });
-    var pois = R.pois || [];
-    var title = R.title || '紫鹊界梯田行程';
-    var fs = kind === 'long' ? 82 : 74;
-    g.font = '700 ' + fs + 'px ' + SERIF;
-    while (g.measureText(title).width > W - 300 && fs > 44) { fs -= 4; g.font = '700 ' + fs + 'px ' + SERIF; }
-    g.fillStyle = '#f7f4ec';
-    g.fillText(fitText(g, title, W - 300), 72, 190);
-    g.fillStyle = '#b08a45'; g.fillRect(72, 222, 64, 4);
-    g.fillStyle = 'rgba(247,244,236,.82)'; g.font = '400 30px ' + SANS;
-    g.fillText(days.length + ' 天 ' + Math.max(0, days.length - 1) + ' 晚 · ' + pois.length + ' 个点位 · ' + todayStr(), 72, 284);
-    g.fillStyle = 'rgba(247,244,236,.62)'; g.font = '400 25px ' + SANS;
-    g.fillText(fitText(g, R.summary || '清晨看云海，傍晚拍梯田曲线，顺路把古村与山味串起来。', W - 340), 72, 330);
-    seal(g, W - 178, 78, 96, 'rgba(247,244,236,.75)', '渠');
+    var n = Math.max(1, pois.length);
+    var cardRows = Math.max(1, Math.ceil(n / 3));
+    var sealRows = Math.ceil(n / 4);
+    var indexRows = Math.ceil(n / 2);
+    var cardsTop = 852, cardH = 430, cardGap = 24;
+    var cardsBottom = cardsTop + cardRows * cardH + (cardRows - 1) * cardGap;
+    var mapHead = cardsBottom + 66, mapTop = mapHead + 64, mapH = 500;
+    var ledgerHead = mapTop + mapH + 66, ledgerTop = ledgerHead + 56, ledgerH = 4 * 64;
+    var sealHead = ledgerTop + ledgerH + 62, sealTop = sealHead + 58, sealH = sealRows * 178;
+    var indexHead = sealTop + sealH + 56, indexTop = indexHead + 56, indexH = indexRows * 52 + 8;
+    var footTop = indexTop + indexH + 46;
+    var H = footTop + 190;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    var imgs = {};
+    var paint = function () {
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = '#f7f4ec'; g.fillRect(0, 0, W, H);
+      var heroImg = imgs[(pois[0] && pois[0].img) || ''] || null;
+      drawHero(g, W, 640, heroImg, pois, days, R);
+      g.fillStyle = '#3d5a49'; g.font = '400 36px ' + SERIF;
+      g.fillText('有些田垄，不是看一眼，是等它第二次发光。', 72, 700);
+      g.fillStyle = '#b08a45'; g.font = '400 14px ' + MONO;
+      g.fillText('A NOTE ON SLOW TRAVEL · 紫鹊界', 72, 730);
 
-    var bodyTop = headH + 54;
-    var footH = kind === 'long' ? 172 : 150;
-    var maxDays = kind === 'long' ? 5 : 3;
-    var shown = Math.min(days.length, maxDays);
-    var gap = 16;
-    var reserve = kind === 'long' ? 190 : 130;
-    var bh = Math.min(kind === 'long' ? 400 : 300,
-      (H - footH - bodyTop - reserve - gap * Math.max(0, shown - 1)) / Math.max(1, shown));
-    days.slice(0, shown).forEach(function (d, i) {
-      var y = bodyTop + i * (bh + gap);
-      g.fillStyle = '#b08a45';
-      g.beginPath(); g.arc(90, y + 22, 19, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#fdfcf8'; g.font = '700 21px ' + MONO; g.textAlign = 'center';
-      g.fillText(String(i + 1), 90, y + 29); g.textAlign = 'left';
-      g.fillStyle = '#16382b'; g.font = '700 33px ' + SERIF;
-      g.fillText(fitText(g, d.day || ('第 ' + (i + 1) + ' 天'), W - 200), 128, y + 33);
-      var rows = [['上午', d.morning], ['下午', d.afternoon], ['傍晚', d.evening]].filter(function (r) { return r[1] && String(r[1]).trim(); });
-      g.font = '400 26px ' + SANS;
-      rows.forEach(function (r, j) {
-        var yy = y + 80 + j * 40;
-        g.fillStyle = '#b08a45'; g.font = '600 21px ' + SANS;
-        g.fillText(r[0], 128, yy);
-        g.fillStyle = '#3f4f47'; g.font = '400 25px ' + SANS;
-        g.fillText(fitText(g, r[1], W - 330), 198, yy);
-      });
-      if (kind === 'long') {
-        var facts = [];
-        if (d.lodging) facts.push('住 ' + clip(d.lodging, 14));
-        if (d.food) facts.push('食 ' + clip(d.food, 24));
-        if (facts.length) {
-          g.fillStyle = '#7a857d'; g.font = '400 21px ' + SANS;
-          g.fillText(fitText(g, facts.join('    ·    '), W - 330), 128, y + 84 + rows.length * 40);
+      secHead(g, 790, '01', '行程票根', 'STAMPS · ' + n + ' STOPS');
+      pois.forEach(function (p, i) {
+        var col = i % 3, row = Math.floor(i / 3);
+        var x = 66 + col * (300 + 24), y = cardsTop + row * (cardH + cardGap);
+        g.fillStyle = '#f2ecdd'; drawRound(g, x, y, 300, 430, 4); g.fill();
+        g.strokeStyle = '#d8d0bc'; g.lineWidth = 1; drawRound(g, x + .5, y + .5, 299, 429, 4); g.stroke();
+        g.fillStyle = '#b08a45'; g.font = '500 13px ' + MONO;
+        g.fillText('NO.' + pad2(i + 1), x + 16, y + 30);
+        g.textAlign = 'right'; g.fillStyle = '#8a8170'; g.font = '400 13px ' + SANS;
+        g.fillText(fitText(g, p.category || '点位', 100), x + 284, y + 30); g.textAlign = 'left';
+        g.fillStyle = '#16382b'; g.font = '700 29px ' + SERIF;
+        g.fillText(fitText(g, p.name || '梯田点位', 264), x + 16, y + 68);
+        g.fillStyle = '#7d7666'; g.font = '400 12px ' + MONO;
+        g.fillText(fitText(g, p.bestTime || '全天可看', 264), x + 16, y + 92);
+        var ix = x + 14, iy = y + 104, iw = 272, ih = 200;
+        g.save(); g.beginPath(); g.rect(ix, iy, iw, ih); g.clip();
+        if (!coverDraw(g, imgs[p.img] || null, ix, iy, iw, ih)) {
+          var pg = g.createLinearGradient(ix, iy, ix + iw, iy + ih);
+          pg.addColorStop(0, '#2c5342'); pg.addColorStop(1, '#8aa07c');
+          g.fillStyle = pg; g.fillRect(ix, iy, iw, ih);
+          g.strokeStyle = 'rgba(247,244,236,.22)'; g.lineWidth = 1;
+          for (var k = 0; k < 9; k++) {
+            g.beginPath(); g.ellipse(ix + iw * .55, iy + ih * .9, 36 + k * 24, 16 + k * 11, -.24, 0, Math.PI * 2); g.stroke();
+          }
+          var meta = STAMP_META[p.id] || {};
+          g.fillStyle = 'rgba(247,244,236,.9)'; g.font = '700 54px ' + SERIF; g.textAlign = 'center';
+          g.fillText(meta.glyph || '田', ix + iw / 2, iy + ih / 2 + 18); g.textAlign = 'left';
         }
-      }
-      if (i < shown - 1) {
-        g.strokeStyle = '#e2dbca'; g.lineWidth = 1;
-        g.beginPath(); g.moveTo(72, y + bh + gap / 2); g.lineTo(W - 72, y + bh + gap / 2); g.stroke();
-      }
-    });
-    var afterY = bodyTop + shown * (bh + gap);
-    if (days.length > shown) {
-      g.fillStyle = '#8a6d3b'; g.font = '400 24px ' + SANS;
-      g.fillText('余下 ' + (days.length - shown) + ' 天见完整行程', 128, afterY + 14);
-      afterY += 44;
-    }
-    // 数据条：把留白变成有效信息
-    var remain = H - footH - 30 - afterY;
-    if (remain > 120) {
-      var cardY = afterY + 8, cardH = 104;
-      g.fillStyle = '#f0ebde'; drawRound(g, 72, cardY, W - 144, cardH, 14); g.fill();
-      var stats = [['在途', days.length + ' 天'], ['点位', pois.length + ' 处'], ['最佳光', '日出 · 日落']];
-      stats.forEach(function (st, k) {
-        var cx = 72 + (W - 144) / 6 + k * (W - 144) / 3;
-        g.textAlign = 'center';
-        g.fillStyle = '#16382b'; g.font = '700 38px ' + SERIF;
-        g.fillText(st[1], cx, cardY + 52);
-        g.fillStyle = '#8a7a58'; g.font = '400 19px ' + SANS;
-        g.fillText(st[0], cx, cardY + 82);
-        g.textAlign = 'left';
+        g.restore();
+        g.fillStyle = '#4b5a52'; g.font = '400 14px ' + SANS;
+        var dl = wrapLines(g, cardDesc(p.desc || p.tip || '梯田深处的一段路，值得慢一点走。'), iw, 2);
+        dl.forEach(function (ln, k) { g.fillText(ln, x + 14, y + 330 + k * 22); });
+        posterBar(g, x + 16, y + 380, 156, 22, i);
+        g.fillStyle = '#8a8170'; g.font = '400 10px ' + MONO;
+        g.fillText('QQ-ZQJ-' + pad2(i + 1), x + 184, y + 398);
       });
-      afterY = cardY + cardH + 30;
-    }
-    // 沿途点位
-    if (afterY < H - footH - 76 && pois.length) {
-      g.fillStyle = '#b08a45'; g.font = '600 20px ' + MONO;
-      g.fillText('ALONG THE WAY', 72, afterY);
-      g.fillStyle = '#4b5a52'; g.font = '400 22px ' + SANS;
-      var routeText = pois.map(function (p) { return String(p.name || '').replace('观景台', ''); }).join(' · ');
-      var lines = wrapLines(g, routeText, W - 200, 2);
-      lines.forEach(function (ln, k) { g.fillText(ln, 72, afterY + 34 + k * 30); });
-    }
 
-    g.strokeStyle = '#ded8c8'; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(72, H - footH + 12); g.lineTo(W - 72, H - footH + 12); g.stroke();
-    seal(g, 72, H - footH + 48, 72, '#9c3b2c', '鹊');
-    g.fillStyle = '#4b5a52'; g.font = '400 23px ' + SANS;
-    g.fillText('由鹊渠编排 · 清晨云海 · 傍晚梯田曲线', 168, H - footH + 82);
-    g.fillStyle = '#8b948d'; g.font = '400 20px ' + SANS;
-    g.fillText('点位与票价以景区当日公示为准 · ' + todayStr(), 168, H - footH + 116);
+      secHead(g, mapHead, '02', '走过的田垄', 'ROUTE MAP · ' + n + ' STOPS');
+      g.fillStyle = '#13261d'; g.fillRect(72, mapTop, 936, mapH);
+      g.save(); g.beginPath(); g.rect(72, mapTop, 936, mapH); g.clip();
+      g.strokeStyle = 'rgba(247,244,236,.06)'; g.lineWidth = 1;
+      for (var q = 0; q < 13; q++) {
+        g.beginPath(); g.ellipse(690, 300 + mapTop, 92 + q * 40, 38 + q * 18, -.3, 0, Math.PI * 2); g.stroke();
+      }
+      g.restore();
+      g.fillStyle = 'rgba(247,244,236,.55)'; g.font = '400 14px ' + MONO;
+      g.fillText('MAP · ZIQUEJIE', 100, mapTop + 38);
+      g.textAlign = 'right'; g.fillText('N ↑', 980, mapTop + 38); g.textAlign = 'left';
+      var lngs = pois.filter(function (p) { return typeof p.lng === 'number'; });
+      var pts = [];
+      if (lngs.length >= 2) {
+        var minLng = Math.min.apply(null, lngs.map(function (p) { return p.lng; }));
+        var maxLng = Math.max.apply(null, lngs.map(function (p) { return p.lng; }));
+        var minLat = Math.min.apply(null, lngs.map(function (p) { return p.lat; }));
+        var maxLat = Math.max.apply(null, lngs.map(function (p) { return p.lat; }));
+        pois.forEach(function (p, i) {
+          var px = 150 + ((p.lng - minLng) / (maxLng - minLng || 1)) * 780;
+          var py = mapTop + 110 + ((maxLat - p.lat) / (maxLat - minLat || 1)) * 280;
+          pts.push({ x: px, y: py, i: i, name: p.name });
+        });
+      } else {
+        pois.forEach(function (p, i) {
+          pts.push({ x: 170 + (i / Math.max(1, n - 1)) * 740, y: mapTop + 250 + Math.sin(i * 1.4) * 70, i: i, name: p.name });
+        });
+      }
+      g.strokeStyle = '#c9a25e'; g.lineWidth = 2; g.setLineDash([7, 9]);
+      g.beginPath();
+      pts.forEach(function (pt, k) { k ? g.lineTo(pt.x, pt.y) : g.moveTo(pt.x, pt.y); });
+      g.stroke(); g.setLineDash([]);
+      pts.forEach(function (pt) {
+        g.fillStyle = '#f7f4ec'; g.beginPath(); g.arc(pt.x, pt.y, 16, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#c9a25e'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#16382b'; g.font = '700 12px ' + MONO; g.textAlign = 'center';
+        g.fillText(String(pt.i + 1), pt.x, pt.y + 4); g.textAlign = 'left';
+      });
+      [0, Math.floor(n / 2), n - 1].filter(function (v, k, a) { return a.indexOf(v) === k && pts[v]; }).forEach(function (idx) {
+        var pt = pts[idx], label = fitText(g, pt.name || '', 150);
+        g.font = '400 14px ' + SANS;
+        var tw = g.measureText(label).width + 20;
+        var lx = Math.min(Math.max(pt.x - tw / 2, 90), 1000 - tw);
+        var ly = pt.y < mapTop + 270 ? pt.y - 46 : pt.y + 26;
+        g.fillStyle = 'rgba(247,244,236,.92)'; drawRound(g, lx, ly, tw, 28, 4); g.fill();
+        g.fillStyle = '#16382b'; g.fillText(label, lx + 10, ly + 19);
+      });
+      g.fillStyle = 'rgba(247,244,236,.4)'; g.font = '400 11px ' + MONO;
+      g.fillText('● 途经点位   ---- 建议动线', 100, mapTop + mapH - 24);
+
+      secHead(g, ledgerHead, '03', '这一程的数', 'LEDGER');
+      var km = routeKm(pois);
+      var rows = [
+        [days.length + ' 天', '行程节奏'],
+        [n + ' 处', '停留机位'],
+        [(km ? km : '—') + (km ? ' km' : ''), '估算山路车程'],
+        [sunTimes(), '日出 / 日落']
+      ];
+      rows.forEach(function (r, i) {
+        var ry = ledgerTop + i * 64;
+        g.fillStyle = '#16382b'; g.font = (i === 3 ? '700 30px ' : '700 44px ') + SERIF;
+        g.fillText(r[0], 72, ry + 30);
+        g.textAlign = 'right'; g.fillStyle = '#9a917c'; g.font = '400 16px ' + MONO;
+        g.fillText(r[1], 1008, ry - 2); g.textAlign = 'left';
+        g.strokeStyle = '#e3dccb'; g.beginPath(); g.moveTo(72, ry + 46); g.lineTo(1008, ry + 46); g.stroke();
+      });
+
+      secHead(g, sealHead, '04', '田垄印章', 'SEALS');
+      pois.forEach(function (p, i) {
+        var perRow = Math.min(4, n), col = i % 4, row = Math.floor(i / 4);
+        var rowCount = Math.min(4, n - row * 4);
+        var totalW = rowCount * 120 + (rowCount - 1) * 52;
+        var startX = (W - totalW) / 2 + 60;
+        var cx = startX + col * 172, cy = sealTop + 64 + row * 178;
+        var meta = STAMP_META[p.id] || { glyph: '印' };
+        g.strokeStyle = '#9c3b2c'; g.lineWidth = 2;
+        g.beginPath(); g.arc(cx, cy, 56, 0, Math.PI * 2); g.stroke();
+        g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 47, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#9c3b2c'; g.font = '700 38px ' + SERIF; g.textAlign = 'center';
+        g.fillText(meta.glyph || '印', cx, cy + 13);
+        g.fillStyle = '#3f2a22'; g.font = '400 14px ' + SANS;
+        g.fillText(fitText(g, String(p.name || '').replace('观景台', ''), 120), cx, cy + 80);
+        g.fillStyle = '#9a917c'; g.font = '400 9px ' + MONO;
+        g.fillText('ZIQUEJIE · ' + pad2(i + 1), cx, cy + 98); g.textAlign = 'left';
+      });
+
+      secHead(g, indexHead, '05', '目录', 'INDEX · 食 / 宿 / 点');
+      pois.forEach(function (p, i) {
+        var col = i % 2, row = Math.floor(i / 2);
+        var x = 72 + col * 476, y = indexTop + row * 52;
+        g.fillStyle = '#b08a45'; g.font = '400 13px ' + MONO;
+        g.fillText(pad2(i + 1), x, y + 20);
+        g.fillStyle = '#16382b'; g.font = '700 22px ' + SERIF;
+        g.fillText(fitText(g, p.name || '', 250), x + 42, y + 20);
+        g.textAlign = 'right'; g.fillStyle = '#8a8170'; g.font = '400 13px ' + SANS;
+        g.fillText(fitText(g, p.category || p.bestTime || '', 150), x + 460, y + 19); g.textAlign = 'left';
+        g.strokeStyle = '#e3dccb'; g.beginPath(); g.moveTo(x, y + 34); g.lineTo(x + 460, y + 34); g.stroke();
+      });
+
+      g.fillStyle = '#13261d'; g.fillRect(0, footTop, W, 190);
+      seal(g, 72, footTop + 58, 64, '#c9a25e', '鹊');
+      g.fillStyle = '#f7f4ec'; g.font = '400 24px ' + SERIF;
+      g.fillText('鹊渠 · 紫鹊界梯田拾迹', 162, footTop + 82);
+      g.fillStyle = 'rgba(247,244,236,.45)'; g.font = '400 13px ' + MONO;
+      g.fillText('quequ.us.ci · 由本地知识库编排', 162, footTop + 112);
+      g.textAlign = 'right'; g.fillStyle = 'rgba(247,244,236,.55)'; g.font = '400 13px ' + MONO;
+      g.fillText(todayStr(), W - 72, footTop + 82);
+      g.fillStyle = 'rgba(247,244,236,.3)'; g.fillText('PAGE 01 / 01', W - 72, footTop + 112); g.textAlign = 'left';
+    };
+    paint();
+    var seen = {}, jobs = [];
+    function want(src) {
+      if (!src || seen[src]) return; seen[src] = 1;
+      jobs.push(loadPosterImg(src).then(function (im) { imgs[src] = im; }));
+    }
+    want((pois[0] && pois[0].img) || '');
+    pois.forEach(function (p) { want(p.img); });
+    c._ready = Promise.all(jobs).then(function () { paint(); if (c._onUpdate) c._onUpdate(); });
     return c;
+  }
+  function buildSquarePoster(R) {
+    var W = 1080, H = 1440;
+    var pois = (R.pois || []).slice(0, 6);
+    var days = (R.itinerary || []).filter(function (d) { return d && (d.morning || d.afternoon || d.evening); }).slice(0, 3);
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    var imgs = {};
+    function paint() {
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = '#f7f4ec'; g.fillRect(0, 0, W, H);
+      drawHero(g, W, 400, imgs[(pois[0] && pois[0].img) || ''] || null, pois, days, R, '处精选');
+      var y = 452;
+      days.forEach(function (d, i) {
+        g.fillStyle = '#b08a45'; g.font = '400 13px ' + MONO;
+        g.fillText('DAY ' + pad2(i + 1), 72, y + 16);
+        g.fillStyle = '#16382b'; g.font = '700 25px ' + SERIF;
+        g.fillText(fitText(g, d.day || '', 560), 168, y + 18);
+        var rows = [['上午', d.morning], ['下午', d.afternoon], ['傍晚', d.evening]].filter(function (r) { return r[1]; });
+        rows.forEach(function (r, k) {
+          var yy = y + 52 + k * 30;
+          g.fillStyle = '#b08a45'; g.font = '600 14px ' + SANS; g.fillText(r[0], 168, yy);
+          g.fillStyle = '#42524a'; g.font = '400 16px ' + SANS;
+          g.fillText(fitText(g, r[1], 760), 232, yy);
+        });
+        y += 52 + rows.length * 30 + 26;
+        g.strokeStyle = '#e3dccb'; g.beginPath(); g.moveTo(72, y - 16); g.lineTo(1008, y - 16); g.stroke();
+      });
+      var km = routeKm(pois);
+      g.fillStyle = '#efe9da'; g.fillRect(72, 1010, 936, 96);
+      var stats = [[days.length + ' 天', '在途'], [pois.length + ' 处', '机位'], [(km || '—') + (km ? ' km' : ''), '车程'], [sunTimes(), '日出 / 日落']];
+      stats.forEach(function (s, i) {
+        var cx = 72 + 117 + i * 234;
+        g.textAlign = 'center'; g.fillStyle = '#16382b'; g.font = (i === 3 ? '700 24px ' : '700 34px ') + SERIF;
+        g.fillText(s[0], cx, 1055);
+        g.fillStyle = '#8a8170'; g.font = '400 12px ' + MONO; g.fillText(s[1], cx, 1082); g.textAlign = 'left';
+      });
+      var sealY = 1150;
+      g.fillStyle = '#b08a45'; g.font = '400 13px ' + MONO; g.fillText('SEALS · 田垄印章', 72, sealY - 18);
+      pois.forEach(function (p, i) {
+        var cx = 72 + 70 + i * 158, cy = sealY + 60;
+        var meta = STAMP_META[p.id] || { glyph: '印' };
+        g.strokeStyle = '#9c3b2c'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 46, 0, Math.PI * 2); g.stroke();
+        g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 38, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#9c3b2c'; g.font = '700 30px ' + SERIF; g.textAlign = 'center';
+        g.fillText(meta.glyph || '印', cx, cy + 10);
+        g.fillStyle = '#3f2a22'; g.font = '400 12px ' + SANS;
+        g.fillText(fitText(g, String(p.name || '').replace('观景台', ''), 110), cx, cy + 66); g.textAlign = 'left';
+      });
+      g.fillStyle = '#13261d'; g.fillRect(0, 1340, W, 100);
+      seal(g, 72, 1358, 52, '#c9a25e', '鹊');
+      g.fillStyle = '#f7f4ec'; g.font = '400 20px ' + SERIF; g.fillText('鹊渠 · 紫鹊界梯田', 140, 1390);
+      g.fillStyle = 'rgba(247,244,236,.45)'; g.font = '400 11px ' + MONO; g.fillText('quequ.us.ci', 140, 1412);
+      g.textAlign = 'right'; g.fillStyle = 'rgba(247,244,236,.5)'; g.font = '400 11px ' + MONO;
+      g.fillText(todayStr(), W - 72, 1390); g.textAlign = 'left';
+    }
+    paint();
+    var seen = {}, jobs = [];
+    function want(src) {
+      if (!src || seen[src]) return; seen[src] = 1;
+      jobs.push(loadPosterImg(src).then(function (im) { imgs[src] = im; }));
+    }
+    want((pois[0] && pois[0].img) || '');
+    c._ready = Promise.all(jobs).then(function () { paint(); if (c._onUpdate) c._onUpdate(); });
+    return c;
+  }
+  function buildPoster(R, kind) {
+    return kind === 'square' ? buildSquarePoster(R) : buildLongPoster(R);
   }
 
   function exportCanvas(canvas, filename, label) {
@@ -625,18 +871,31 @@
     shell.innerHTML =
       '<div class="cp-frame"><img class="cp-preview" id="posterPreview" alt="行程长图"><span class="cp-hint">点击图片 · 长按可保存</span></div>' +
       '<div class="cp-actions">' +
-        '<button class="cp-btn primary" id="cpLong">保存长图 1080×1920</button>' +
-        '<button class="cp-btn" id="cpSquare">保存方图 1080×1440</button>' +
+        '<button class="cp-btn primary" id="cpLong">保存长图</button>' +
+        '<button class="cp-btn" id="cpSquare">保存方图</button>' +
         '<button class="cp-btn" id="cpCopy">复制文案</button>' +
       '</div>' +
-      '<p class="cp-note">长图为 Canvas 直出，不依赖截图，手机可直接保存到相册。</p>';
+      '<p class="cp-note">票根长图由 Canvas 直出：1080 宽长图含点位票根、路线图、数据账、印章与目录；手机可长按保存。</p>';
     card.appendChild(shell);
     var preview = shell.querySelector('#posterPreview');
     var longCanvas = buildPoster(R, 'long');
-    preview.src = longCanvas.toDataURL('image/png');
-    preview.addEventListener('click', function () { showPreview(longCanvas, '行程长图'); });
-    shell.querySelector('#cpLong').addEventListener('click', function () { exportCanvas(buildPoster(R, 'long'), 'ziquejie-itinerary.png', '行程长图'); });
-    shell.querySelector('#cpSquare').addEventListener('click', function () { exportCanvas(buildPoster(R, 'square'), 'ziquejie-itinerary-square.png', '方图'); });
+    var refresh = function () { try { preview.src = longCanvas.toDataURL('image/png'); } catch (e) {} };
+    longCanvas._onUpdate = refresh;
+    refresh();
+    if (longCanvas._ready) longCanvas._ready.then(refresh);
+    preview.addEventListener('click', function () {
+      if (longCanvas._ready) longCanvas._ready.then(function () { showPreview(longCanvas, '行程长图'); });
+      else showPreview(longCanvas, '行程长图');
+    });
+    shell.querySelector('#cpLong').addEventListener('click', function () {
+      if (longCanvas._ready) longCanvas._ready.then(function () { exportCanvas(longCanvas, 'ziquejie-itinerary.png', '行程长图'); });
+      else exportCanvas(longCanvas, 'ziquejie-itinerary.png', '行程长图');
+    });
+    shell.querySelector('#cpSquare').addEventListener('click', function () {
+      var sq = buildPoster(R, 'square');
+      if (sq._ready) sq._ready.then(function () { exportCanvas(sq, 'ziquejie-itinerary-square.png', '方图'); });
+      else exportCanvas(sq, 'ziquejie-itinerary-square.png', '方图');
+    });
     shell.querySelector('#cpCopy').addEventListener('click', function () { copyPosterText(R); });
     return card;
   }

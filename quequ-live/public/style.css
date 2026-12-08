@@ -810,3 +810,10 @@ body[data-theme=dark] .w-now{color:var(--ink)}
   .sp-cell{padding:6px 3px}
   .sp-cell b{font-size:0.68rem}
 }
+
+/* v67 拾迹式长图 */
+.cp-frame{position:relative;max-height:720px;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;background:#13261d}
+.cp-preview{display:block;width:100%;height:auto;max-height:720px;object-fit:cover;object-position:top;cursor:zoom-in}
+.cp-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(19,38,29,.72);color:#f7f4ec;font-size:0.68rem;padding:4px 10px;border-radius:999px;pointer-events:none}
+.cp-frame::after{content:"";position:absolute;left:0;right:0;bottom:0;height:72px;background:linear-gradient(rgba(19,38,29,0),rgba(19,38,29,.9));pointer-events:none}
+@media (max-width:520px){ .cp-frame,.cp-preview{max-height:460px} }
