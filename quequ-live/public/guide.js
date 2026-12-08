@@ -4,6 +4,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var AMAP_KEY = '5aa1d635cf377d397c88f86d917b0a90';
   var engine = null, map = null, amapOverlays = [], leafletLayers = null, meOverlays = [], currentSheet = null, resizeBound = false, activeKey = 'all';
+  var trafficLayer = null, satLayer = null, roadNetLayer = null, is3D = false;
   var COLORS = { sunrise: '#b08a45', sunset: '#9c3b2c', village: '#2c5342', surround: '#6b756d' };
   var KIND_BY_ID = {
     yajizhai: 'sunrise', laomadang: 'sunrise', changshi: 'sunrise',
@@ -93,13 +94,15 @@
       zoom: 13,
       center: [110.959, 27.6935],
       zooms: [8, 17],
-      viewMode: '2D',
+      viewMode: '3D',
       mapStyle: 'amap://styles/whitesmoke',
       showLabel: true
     });
     map.on('click', function () { closeSheet(); });
     setBadge('© 高德地图 · 导览示意');
     addZoomCtl();
+    addTools(AMap);
+    try { map.addControl(new AMap.Scale()); } catch (e) {}
     if (!resizeBound) {
       resizeBound = true;
       window.addEventListener('resize', function () {
@@ -110,10 +113,82 @@
     }
   }
 
+  // 3D 视角 / 实时路况 / 卫星图
+  function addTools(AMap) {
+    if ($('guideTools')) return;
+    var box = document.createElement('div');
+    box.className = 'guide-tools';
+    box.id = 'guideTools';
+    box.innerHTML =
+      '<button type="button" data-t="3d" title="3D 视角">3D</button>' +
+      '<button type="button" data-t="traffic" title="实时路况">路况</button>' +
+      '<button type="button" data-t="sat" title="卫星影像">卫星</button>';
+    $('guideMap').parentNode.appendChild(box);
+    box.querySelector('[data-t="3d"]').addEventListener('click', function () {
+      if (!map) return;
+      is3D = !is3D;
+      if (is3D) {
+        try {
+          map.setStatus({ rotateEnable: true, pitchEnable: true });
+          map.setPitch(52);
+          map.setRotation(16);
+        } catch (e) {}
+        setTimeout(function () {
+          var p = 0;
+          try { p = map.getPitch(); } catch (e) {}
+          if (p < 5) {
+            // 终端不支持 WebGL 3D 时高德会自动退回 2D，这里同步按钮状态
+            is3D = false;
+            try { map.setPitch(0); map.setRotation(0); } catch (e) {}
+            syncTools();
+            toast('当前浏览器不支持 3D 视角，已保持平面地图');
+          }
+        }, 900);
+      } else {
+        try { map.setPitch(0); map.setRotation(0); } catch (e) {}
+      }
+      syncTools();
+    });
+    box.querySelector('[data-t="traffic"]').addEventListener('click', function () {
+      if (!map) return;
+      if (!trafficLayer) {
+        trafficLayer = new AMap.TileLayer.Traffic({ autoRefresh: true, interval: 180, zIndex: 10 });
+      }
+      var on = !trafficLayer.getMap();
+      trafficLayer.setMap(on ? map : null);
+      if (on) toast('已叠加实时路况 · 山区路段数据可能较少');
+      syncTools();
+    });
+    box.querySelector('[data-t="sat"]').addEventListener('click', function () {
+      if (!map) return;
+      if (!satLayer) {
+        satLayer = new AMap.TileLayer.Satellite({ zIndex: 5 });
+        roadNetLayer = new AMap.TileLayer.RoadNet({ zIndex: 6 });
+      }
+      var on = !satLayer.getMap();
+      satLayer.setMap(on ? map : null);
+      roadNetLayer.setMap(on ? map : null);
+      syncTools();
+    });
+  }
+
+  function syncTools() {
+    var box = $('guideTools');
+    if (!box) return;
+    box.querySelector('[data-t="3d"]').classList.toggle('active', is3D);
+    box.querySelector('[data-t="traffic"]').classList.toggle('active', !!(trafficLayer && trafficLayer.getMap()));
+    box.querySelector('[data-t="sat"]').classList.toggle('active', !!(satLayer && satLayer.getMap()));
+    if (satLayer && satLayer.getMap()) setBadge('© 高德地图 · 卫星影像');
+    else if (trafficLayer && trafficLayer.getMap()) setBadge('© 高德地图 · 实时路况');
+    else setBadge('© 高德地图 · 导览示意');
+  }
+
   function initLeaflet(L) {
     engine = 'leaflet';
     var box = $('guideMap');
     box.innerHTML = '';
+    var tools = $('guideTools'); if (tools) tools.style.display = 'none';
+    var zoomBox = $('guideZoom'); if (zoomBox) zoomBox.style.display = 'none';
     map = L.map('guideMap', { zoomControl: false, attributionControl: false, minZoom: 8, maxZoom: 17, zoomSnap: 0.5, zoomDelta: 0.5 });
     map.setView([27.6935, 110.959], 13);
     L.control.zoom({ position: 'topright' }).addTo(map);
@@ -272,13 +347,24 @@
       $('guideMap').parentNode.appendChild(box);
     }
     var off = visibleSpots().filter(function (s) { return !hasCoord(s); })[0];
-    if (!off) { box.style.display = 'none'; box.onclick = null; return; }
-    box.style.display = 'inline-flex';
-    box.innerHTML = '<span>' + shortName(off) + '</span><em>图外 · 吉庆镇</em>';
-    box.onclick = function () {
-      var i = (stampSpots || []).indexOf(off) + 1;
-      openSheet(off, null, i);
-    };
+    if (off) {
+      box.style.display = 'inline-flex';
+      box.innerHTML = '<span>' + shortName(off) + '</span><em>图外 · 吉庆镇</em>';
+      box.onclick = function () {
+        var i = (stampSpots || []).indexOf(off) + 1;
+        openSheet(off, null, i);
+      };
+      return;
+    }
+    var far = (stampSpots || []).filter(function (s) { return kindOf(s) === 'surround' && hasCoord(s); });
+    if (activeKey === 'all' && far.length) {
+      box.style.display = 'inline-flex';
+      box.innerHTML = '<span>周边 ' + far.length + ' 处</span><em>另见图幅</em>';
+      box.onclick = function () { activeKey = 'surround'; renderGuide(); };
+      return;
+    }
+    box.style.display = 'none';
+    box.onclick = null;
   }
 
   function fitToSpots(list) {
@@ -343,6 +429,7 @@
         '<p class="gs-desc">' + (s.desc || s.tip || '') + '</p>' +
         '<div class="gs-actions">' +
           '<button class="gs-btn" id="gsDetail">看点位详情</button>' +
+          (hasCoord(s) ? '<a class="gs-btn" id="gsNav" target="_blank" rel="noopener" href="https://uri.amap.com/navigation?to=' + s.lng + ',' + s.lat + ',' + encodeURIComponent(shortName(s)) + '&mode=car&policy=1&src=quequ&coordinate=gaode&callnative=1">导航到这里</a>' : '') +
           '<button class="gs-btn primary" id="gsPlan">排进行程</button>' +
         '</div>' +
       '</div>';
@@ -376,6 +463,8 @@
     engine = null;
     var z = $('guideZoom');
     if (z) z.style.display = 'none';
+    var tools = $('guideTools');
+    if (tools) tools.style.display = 'none';
     renderChips();
     renderOffmap();
     if (!(stampSpots || []).length) {

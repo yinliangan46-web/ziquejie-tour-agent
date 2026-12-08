@@ -858,7 +858,7 @@ body[data-theme=dark] .w-now{color:var(--ink)}
 .gs-meta{font-size:.68rem;color:var(--muted)}
 .gs-desc{font-size:.72rem;line-height:1.55;color:var(--ink-2);margin:5px 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .gs-actions{display:flex;gap:6px;flex-wrap:wrap}
-.gs-btn{border:1px solid var(--green);background:var(--card);color:var(--green-dark);border-radius:999px;padding:5px 10px;font-size:.7rem;cursor:pointer;font-family:inherit}
+.gs-btn{border:1px solid var(--green);background:var(--card);color:var(--green-dark);border-radius:999px;padding:5px 10px;font-size:.7rem;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;text-decoration:none;line-height:1.4}
 .gs-btn.primary{background:var(--green);color:#fff}
 .gs-close{position:absolute;right:8px;top:8px;width:26px;height:26px;border:none;border-radius:50%;background:var(--cream);color:var(--ink-2);cursor:pointer;font-size:.72rem;line-height:1}
 .gd-icon{background:transparent;border:none}
@@ -867,6 +867,9 @@ body[data-theme=dark] .w-now{color:var(--ink)}
 .guide-zoom{position:absolute;right:10px;top:46px;z-index:800;display:flex;flex-direction:column;border:1px solid var(--line-strong);border-radius:9px;overflow:hidden;background:var(--card);box-shadow:0 6px 16px -10px rgba(0,0,0,.5)}
 .guide-zoom button{width:30px;height:30px;border:none;background:var(--card);color:var(--green-dark);font-size:16px;line-height:1;cursor:pointer;font-family:inherit}
 .guide-zoom button+button{border-top:1px solid var(--line)}
+.guide-tools{position:absolute;right:10px;top:108px;z-index:800;display:flex;flex-direction:column;gap:6px}
+.guide-tools button{width:42px;height:30px;border:1px solid var(--line-strong);background:rgba(247,244,236,.95);color:var(--green-dark);font-size:.68rem;border-radius:8px;cursor:pointer;font-family:inherit;box-shadow:0 6px 14px -10px rgba(0,0,0,.5)}
+.guide-tools button.active{background:var(--green-dark);color:#f7f4ec;border-color:var(--green-dark)}
 .gd-marker{position:relative;display:flex;flex-direction:column;align-items:center;transform:rotate(-2deg);transform-origin:50% 100%;transition:transform .15s}
 .gd-dot{width:36px;height:36px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);display:grid;place-items:center;background:#f7f4ec;border:1.5px solid #16382b;color:#16382b;box-shadow:0 5px 10px -4px rgba(20,40,30,.5)}
 .gd-dot>span{transform:rotate(45deg);font-family:var(--mono);font-size:11.5px;font-weight:700}
