@@ -412,6 +412,11 @@
   }
 
   /* ---------------- 点位卡 ---------------- */
+  function isMobile() { return /Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(navigator.userAgent); }
+  function navUrl(s) {
+    return 'https://uri.amap.com/navigation?to=' + s.lng + ',' + s.lat + ',' + encodeURIComponent(shortName(s)) +
+      '&mode=car&policy=1&src=quequ&coordinate=gaode' + (isMobile() ? '&callnative=1' : '');
+  }
   function openSheet(s, el, num) {
     currentSheet = s;
     document.querySelectorAll('#guideMap .gd-marker').forEach(function (n) { n.classList.remove('active'); });
@@ -428,10 +433,12 @@
         '<p class="gs-meta">' + (s.bestTime ? '最佳 ' + s.bestTime : '') + '</p>' +
         '<p class="gs-desc">' + (s.desc || s.tip || '') + '</p>' +
         '<div class="gs-actions">' +
-          '<button class="gs-btn" id="gsDetail">看点位详情</button>' +
-          (hasCoord(s) ? '<a class="gs-btn" id="gsNav" target="_blank" rel="noopener" href="https://uri.amap.com/navigation?to=' + s.lng + ',' + s.lat + ',' + encodeURIComponent(shortName(s)) + '&mode=car&policy=1&src=quequ&coordinate=gaode&callnative=1">导航到这里</a>' : '') +
+          '<button class="gs-btn" id="gsDetail">详情</button>' +
+          (hasCoord(s) ? '<a class="gs-btn" id="gsNav" target="_blank" rel="noopener" href="' + navUrl(s) + '">导航</a>' : '') +
+          (hasCoord(s) ? '<button class="gs-btn" id="gsTaxi">打车</button>' : '') +
           '<button class="gs-btn primary" id="gsPlan">排进行程</button>' +
         '</div>' +
+        '<p class="gs-note">' + (hasCoord(s) ? '山区网约车较少，打车建议提前联系民宿安排接送或包车。' : '该点位在核心图幅外，建议自驾或包车前往。') + '</p>' +
       '</div>';
     sheet.classList.add('open');
     var img = sheet.querySelector('.gs-media img');
@@ -440,6 +447,11 @@
     $('gsDetail').addEventListener('click', function () {
       closeGuide();
       setTimeout(function () { openDetail(s.kind === 'surround' ? 'surround' : 'poi', s); }, 140);
+    });
+    var taxi = $('gsTaxi');
+    if (taxi) taxi.addEventListener('click', function () {
+      window.open(navUrl(s), '_blank', 'noopener');
+      toast('已打开高德路线 · 点「打车」即可叫车；山区车少，建议提前约包车');
     });
     $('gsPlan').addEventListener('click', function () {
       var inp = $('input');

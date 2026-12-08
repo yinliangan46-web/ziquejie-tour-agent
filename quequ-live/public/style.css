@@ -860,6 +860,7 @@ body[data-theme=dark] .w-now{color:var(--ink)}
 .gs-actions{display:flex;gap:6px;flex-wrap:wrap}
 .gs-btn{border:1px solid var(--green);background:var(--card);color:var(--green-dark);border-radius:999px;padding:5px 10px;font-size:.7rem;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;text-decoration:none;line-height:1.4}
 .gs-btn.primary{background:var(--green);color:#fff}
+.gs-note{margin:6px 0 0;padding-top:5px;border-top:1px dashed var(--line);font-size:.62rem;line-height:1.5;color:var(--muted)}
 .gs-close{position:absolute;right:8px;top:8px;width:26px;height:26px;border:none;border-radius:50%;background:var(--cream);color:var(--ink-2);cursor:pointer;font-size:.72rem;line-height:1}
 .gd-icon{background:transparent;border:none}
 .leaflet-div-icon.gd-icon{background:transparent;border:none}
