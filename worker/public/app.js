@@ -8,10 +8,11 @@ if(processDetails && window.matchMedia('(min-width:900px)').matches) processDeta
 
 const TOOL_LABELS = { search_attractions:'景点检索', list_foods:'美食查询', list_lodgings:'住宿查询', get_transport:'交通查询', get_ticket_info:'票务政策', get_season_tips:'季节贴士' };
 
-// 接口地址：同源 Worker 部署走相对路径；GitHub Pages 静态托管回连 Worker 公网地址
-const API_URL = location.hostname.endsWith('workers.dev') ? '/api/agent' : 'https://quequ-ziquejie.yinliangan46.workers.dev/api/agent';
-// 静态素材：Worker 同源直出；Pages 环境回连 Worker 取图
-const ASSET_BASE = location.hostname.endsWith('workers.dev') ? '' : 'https://quequ-ziquejie.yinliangan46.workers.dev';
+// 接口地址：本地 / Worker 同源直连；仅 GitHub Pages 静态托管时回连线上 Worker
+const SAME_ORIGIN = location.protocol !== 'file:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.endsWith('workers.dev'));
+const API_URL = SAME_ORIGIN ? '/api/agent' : 'https://quequ-ziquejie.yinliangan46.workers.dev/api/agent';
+// 静态素材：同源直出；Pages 环境回连 Worker 取图
+const ASSET_BASE = SAME_ORIGIN ? '' : 'https://quequ-ziquejie.yinliangan46.workers.dev';
 function assetUrl(src){
   if(!src) return src;
   if(src.indexOf('http')===0) return src;

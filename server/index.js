@@ -20,7 +20,8 @@ const { runAgent } = require('./agent');
 })();
 
 const PORT = Number(process.env.PORT || 3000);
-const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+// 直接托管线上版前端，保证本地 npm start 与部署版一致
+const PUBLIC_DIR = path.join(__dirname, '..', 'worker', 'public');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

@@ -3,8 +3,10 @@
   var box = document.getElementById('deliverBox');
   if (!box) return;
 
-  // Pages 环境下，欢迎背景图回连 Worker 取图
-  var ASSET_BASE = location.hostname.endsWith('workers.dev') ? '' : 'https://quequ-ziquejie.yinliangan46.workers.dev';
+  // 仅 GitHub Pages 静态托管时回连 Worker 取图；本地与 Worker 同源直出
+  var host = location.hostname;
+  var SAME_ORIGIN = location.protocol !== 'file:' && (host === 'localhost' || host === '127.0.0.1' || host.endsWith('workers.dev'));
+  var ASSET_BASE = SAME_ORIGIN ? '' : 'https://quequ-ziquejie.yinliangan46.workers.dev';
   var welcomeEl = document.getElementById('welcome');
   if (ASSET_BASE && welcomeEl) {
     welcomeEl.style.backgroundImage = 'linear-gradient(100deg,rgba(247,244,236,.98) 0%,rgba(247,244,236,.93) 40%,rgba(247,244,236,.36) 74%,rgba(247,244,236,.08) 100%),url(' + ASSET_BASE + '/assets/scenic/welcome-bg.jpg),repeating-radial-gradient(ellipse 150% 72% at 115% 62%,rgba(44,83,66,0) 0 23px,rgba(44,83,66,.09) 23px 24px)';

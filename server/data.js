@@ -158,4 +158,39 @@ const generalTips = [
   '观景台分散，一天内不必贪多；按“日出点 + 午后线 + 日落点”串成一条顺路环线。'
 ];
 
+// 坐标、图片与全景（与 worker 线上版保持一致；素材缺失时前端自动降级占位）
+const attractionMedia = {
+  yajizhai: { lng: 110.9742, lat: 27.6981, img: './assets/scenic/sunrise.jpg' },
+  laomadang: { lng: 110.9755, lat: 27.6946, img: './assets/scenic/aerial.jpg' },
+  yaorenchong: { lng: 110.9523, lat: 27.7059, img: './assets/scenic/morning.jpg' },
+  baguachong: { lng: 110.9509, lat: 27.6976, img: './assets/scenic/terrace.jpg' },
+  yueyashan: { lng: 110.9648, lat: 27.6872, img: './assets/scenic/green.jpg' },
+  jiulongpo: { lng: 110.9538, lat: 27.6841, img: './assets/scenic/autumn.jpg' },
+  zhenglong: { lng: 110.9036, lat: 27.6769, img: './assets/scenic/village2.jpg' },
+  qinren: { lng: 110.9102, lat: 27.6786, img: './assets/scenic/trail.jpg' },
+  changshi: { lng: 110.9688, lat: 27.6910, img: './assets/scenic/village.jpg' }
+};
+attractions.forEach((a) => Object.assign(a, { panoUrl: '' }, attractionMedia[a.id] || {}));
+
+const foodImg = {
+  sanhetang: './assets/food/sanhetang.jpg',
+  lairou: './assets/food/larou.jpg',
+  yudong: './assets/food/yudong.jpg',
+  fenzhenrou: './assets/food/fenzhenrou.jpg',
+  xuezhawa: './assets/food/xuezhawa.jpg',
+  gongmi: './assets/food/rice.jpg',
+  leicha: './assets/food/leicha.jpg',
+  niuroufen: './assets/food/niuroufen.jpg'
+};
+foods.forEach((f) => { f.img = foodImg[f.id] || ''; });
+
+const lodgingImg = {
+  minsongshan: './assets/scenic/village.jpg',
+  minzhailong: './assets/scenic/sunrise.jpg',
+  zhenglongmin: './assets/scenic/village2.jpg',
+  baishuidong: './assets/scenic/terrace.jpg',
+  chengchain: './assets/scenic/autumn.jpg'
+};
+lodgings.forEach((l) => { l.img = lodgingImg[l.id] || ''; });
+
 module.exports = { attractions, foods, lodgings, transport, ticket, seasonTips, generalTips };

@@ -56,6 +56,11 @@ async function runAgent(userInput) {
 
   const steps = [];
   const plan = [];
+  const pois = [];
+  const seenPoi = new Set();
+  let foods = [];
+  let lodgings = [];
+  let transports = [];
   let finalPayload = null;
   let lastContent = '';
 
@@ -92,6 +97,20 @@ async function runAgent(userInput) {
           summary: exec.summary,
           ok: exec.ok
         });
+        if (call.name === 'search_attractions' && Array.isArray(exec.data.attractions)) {
+          for (const a of exec.data.attractions) {
+            if (a.lng && a.lat && !seenPoi.has(a.name)) {
+              seenPoi.add(a.name);
+              pois.push({
+                name: a.name, lng: a.lng, lat: a.lat, panoUrl: a.panoUrl || '', img: a.img || '',
+                category: a.category, bestTime: a.bestTime, tags: a.tags, desc: a.desc, tip: a.tip
+              });
+            }
+          }
+        }
+        if (call.name === 'list_foods' && Array.isArray(exec.data.foods)) foods = exec.data.foods;
+        if (call.name === 'list_lodgings' && Array.isArray(exec.data.lodgings)) lodgings = exec.data.lodgings;
+        if (call.name === 'get_transport' && Array.isArray(exec.data.transport)) transports = exec.data.transport;
         messages.push({
           role: 'tool',
           tool_call_id: call.id,
@@ -116,7 +135,11 @@ async function runAgent(userInput) {
     plan,
     steps,
     answer: finalPayload.summary || lastContent,
-    ...finalPayload
+    ...finalPayload,
+    pois: pois.length ? pois : (finalPayload.pois || []),
+    foods: foods.length ? foods : (finalPayload.foods || []),
+    lodgings: lodgings.length ? lodgings : (finalPayload.lodgings || []),
+    transports: transports.length ? transports : (finalPayload.transports || [])
   };
 }
 
@@ -194,7 +217,14 @@ function fallbackPlan(userInput) {
       { item: '餐饮', note: '山里农家餐人均约 40—60 元；县城早餐 10—20 元', estimate: '按人数与餐次估算' },
       { item: '交通', note: '自驾油费过路费；高铁至新化南站后拼车人均约 30 元', estimate: '按出发地与出行方式估算' }
     ],
-    tips: db.generalTips
+    tips: db.generalTips,
+    pois: db.attractions.map((a) => ({
+      name: a.name, lng: a.lng, lat: a.lat, panoUrl: a.panoUrl, img: a.img,
+      category: a.category, bestTime: a.bestTime, tags: a.tags, desc: a.desc, tip: a.tip
+    })),
+    foods: db.foods,
+    lodgings: db.lodgings,
+    transports: db.transport
   };
 }
 
