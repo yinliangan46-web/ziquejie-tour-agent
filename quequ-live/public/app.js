@@ -303,9 +303,22 @@ function sectionCard(icon, title, innerHtml){
   return card;
 }
 function tagChips(tags){ return (tags||[]).map(t=>`<span class="item-badge">${esc(t)}</span>`).join(''); }
-function imgOrFallback(src, alt, cls){
-  if(!src) return `<div class="thumb-ph ${cls||''}"><span>🖼️</span></div>`;
-  return `<img class="thumb-ph ${cls||''}" src="${esc(assetUrl(src))}" alt="${esc(alt||'')}" onerror="this.outerHTML='<div class=&quot;thumb-ph ${cls||''}&quot;><span>🖼️</span></div>'">`;
+function foodPhIcon(name){
+  const n=String(name||'');
+  if(/粉|面/.test(n)) return '🍜';
+  if(/汤/.test(n)) return '🥣';
+  if(/鱼/.test(n)) return '🐟';
+  if(/丸子/.test(n)) return '🍡';
+  if(/腊肉|炒肉|蒸肉|炒腊/.test(n)) return '🥘';
+  if(/米|饭/.test(n)) return '🍚';
+  if(/茶/.test(n)) return '🍵';
+  if(/粑/.test(n)) return '🥟';
+  return '🍲';
+}
+function imgOrFallback(src, alt, cls, icon){
+  const ph=icon||(/food/.test(cls||'')?'🍲':/stay/.test(cls||'')?'🏨':/poi/.test(cls||'')?'🌾':'🖼️');
+  if(!src) return `<div class="thumb-ph ${cls||''}"><span>${ph}</span></div>`;
+  return `<img class="thumb-ph ${cls||''}" src="${esc(assetUrl(src))}" alt="${esc(alt||'')}" onerror="this.outerHTML='<div class=&quot;thumb-ph ${cls||''}&quot;><span>${ph}</span></div>'">`;
 }
 
 /* ---------- 通用详情弹窗 ---------- */
@@ -964,27 +977,48 @@ function renderDeliver(r){
     deliverBox.appendChild(poiCard);
   }
 
-  // 景点节点：每天只留上午 / 下午 / 傍晚三行，午餐与餐饮合并进底部信息条
+  // 行程时间轴：每段只留「地点 + 玩法」，长句点开展开；住 / 食 独立成行
   if (R.itinerary && R.itinerary.length) {
+    const brief=(s)=>{
+      const full=String(s||'').replace(/\s+/g,' ').trim();
+      if(!full) return {full:'',brief:'',long:false};
+      const plain=full.replace(/[（(][^）)]*[）)]/g,'');
+      let parts=plain.split(/[，。；;、]/).map(x=>x.trim()).filter(Boolean);
+      const skip=/高速|出口|连接线|车程|公里|自驾|高铁|上路|服务区|导航|收费站/;
+      const kept=parts.filter(p=>!skip.test(p));
+      parts=kept.length?kept:parts;
+      let out='';
+      parts.forEach(p=>{
+        if(!out) out=p;
+        else if((out+'，'+p).length<=30) out+='，'+p;
+      });
+      if(out.length>34) out=out.slice(0,34);
+      const long=full.length>out.length+2;
+      return {full,brief:out+(long?'…':''),long};
+    };
     const dayGroups=R.itinerary.map(day=>{
       const slots=[
         {label:'上午', value:day.morning, time:'am', glyph:'晨'},
         {label:'下午', value:day.afternoon, time:'pm', glyph:'午'},
         {label:'傍晚', value:day.evening, time:'dusk', glyph:'暮'}
       ].filter(n=>n.value && String(n.value).trim());
-      const rows=slots.map(n=>`
-        <div class="tl-node tl-${n.time}">
+      const rows=slots.map(n=>{
+        const b=brief(n.value);
+        return `<div class="tl-node tl-${n.time}">
           <div class="tl-dot">${n.glyph}</div>
-          <div class="tl-body"><div class="tl-label">${esc(n.label)}</div><div class="tl-value">${esc(n.value)}</div></div>
-        </div>`).join('');
+          <div class="tl-body"><div class="tl-label">${esc(n.label)}</div>
+            <div class="tl-value"><span class="tl-text" data-brief="${esc(b.brief)}" data-full="${esc(b.full)}">${esc(b.brief)}</span>${b.long?'<button type="button" class="tl-more">展开</button>':''}</div>
+          </div>
+        </div>`;
+      }).join('');
       const facts=[
-        day.lodging?`<span><b>住</b>${esc(day.lodging)}</span>`:'',
-        (day.noon||day.food)?`<span><b>食</b>${esc([day.noon,day.food].filter(Boolean).join(' · '))}</span>`:''
+        day.lodging?`<div class="day-fact stay"><span class="df-k">住</span><span class="df-v">${esc(day.lodging)}</span>${(R.lodgings&&R.lodgings.length)?'<button type="button" class="df-link" data-jump="staySection">住宿 ›</button>':''}</div>`:'',
+        (day.noon||day.food)?`<div class="day-fact food"><span class="df-k">食</span><span class="df-v">${esc([day.noon,day.food].filter(Boolean).join(' · '))}</span>${(R.foods&&R.foods.length)?'<button type="button" class="df-link" data-jump="foodSection">美食 ›</button>':''}</div>`:''
       ].join('');
-      return `<div class="day-block"><div class="day-head">${esc(day.day)}</div><div class="timeline">${rows}</div>${facts?`<div class="day-meta">${facts}</div>`:''}</div>`;
+      return `<div class="day-block"><div class="day-head">${esc(day.day)}</div><div class="timeline">${rows}</div>${facts?`<div class="day-facts">${facts}</div>`:''}</div>`;
     }).join('');
     const tlCard=sectionCard('🗺️',TT('timeline'),
-      `<div class="day-tools"><button class="speak-btn" id="tripListen">${TT('listenTrip')}</button><span>点任意一行可展开全文</span></div><div class="group-list">${dayGroups}</div>`);
+      `<div class="day-tools"><button class="speak-btn" id="tripListen">${TT('listenTrip')}</button><span>长句点「展开」看细节</span></div><div class="group-list">${dayGroups}</div>`);
     const tripBtn=tlCard.querySelector('#tripListen');
     let tripUtter=null;
     const tripText=[R.title||'',R.summary||'',...R.itinerary.map(d=>{
@@ -1006,14 +1040,26 @@ function renderDeliver(r){
       tripBtn.classList.add('speaking'); tripBtn.textContent=TT('stop');
     });
     deliverBox.appendChild(tlCard);
-    // 长句默认单行省略，点击展开；短句不加手势提示
+    const tlHint=tlCard.querySelector('.day-tools span');
+    if(tlHint && !tlCard.querySelector('.tl-more')) tlHint.style.display='none';
+    tlCard.querySelectorAll('.tl-more').forEach(btn=>{
+      btn.addEventListener('click',e=>{
+        e.stopPropagation();
+        const wrap=btn.closest('.tl-value'), span=wrap.querySelector('.tl-text');
+        const open=wrap.classList.toggle('open');
+        span.textContent=open?span.dataset.full:span.dataset.brief;
+        btn.textContent=open?'收起':'展开';
+      });
+    });
     tlCard.querySelectorAll('.tl-node').forEach(node=>{
-      const val=node.querySelector('.tl-value');
-      if(!val) return;
-      if(val.scrollHeight>val.clientHeight+4){
-        val.classList.add('clampable');
-        node.addEventListener('click',()=>val.classList.toggle('open'));
-      }
+      node.addEventListener('click',()=>{ const b=node.querySelector('.tl-more'); if(b) b.click(); });
+    });
+    tlCard.querySelectorAll('.df-link').forEach(b=>{
+      b.addEventListener('click',e=>{
+        e.stopPropagation();
+        const el=document.getElementById(b.dataset.jump);
+        if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+      });
     });
   }
 
@@ -1021,7 +1067,7 @@ function renderDeliver(r){
   if (R.foods && R.foods.length) {
     const cards=R.foods.map((f,i)=>`
       <button class="food-card" data-kind="food" data-i="${i}">
-        ${imgOrFallback(f.img, pick(f,'name','foods'), 'thumb-food-sm')}
+        ${imgOrFallback(f.img, pick(f,'name','foods'), 'thumb-food-sm', foodPhIcon(pick(f,'name','foods')))}
         <span class="food-body">
           <span class="food-name">${esc(pick(f,'name','foods'))}</span>
           <span class="food-desc">${esc(pick(f,'desc','foods')||'')}</span>
@@ -1029,6 +1075,7 @@ function renderDeliver(r){
         </span>
       </button>`).join('');
     const card=sectionCard('🍚',TT('food'),`<div class="food-grid">${cards}</div>`);
+    card.id='foodSection';
     card.querySelectorAll('.food-card').forEach(btn=>btn.addEventListener('click',()=>openDetail('food', R.foods[+btn.dataset.i])));
     deliverBox.appendChild(card);
   }
@@ -1047,6 +1094,7 @@ function renderDeliver(r){
         </span>
       </button>`).join('');
     const card=sectionCard('🏨',TT('lodging'),`<div class="stay-list">${rows}</div>`);
+    card.id='staySection';
     card.querySelectorAll('.stay-card').forEach(btn=>btn.addEventListener('click',()=>openDetail('lodging', R.lodgings[+btn.dataset.i])));
     deliverBox.appendChild(card);
   }
