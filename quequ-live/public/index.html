@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</title>
+<link rel="stylesheet" href="style.css?v=69" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-label="鹊渠头像">
+      <circle cx="128" cy="128" r="120" fill="#f7f3e8"/>
+      <path d="M0 178 Q64 158 128 178 T256 176 V256 H0 Z" fill="#2f6b4f" opacity="0.18"/>
+      <path d="M0 200 Q64 180 128 200 T256 198 V256 H0 Z" fill="#2f6b4f" opacity="0.28"/>
+      <path d="M0 222 Q64 204 128 222 T256 220 V256 H0 Z" fill="#2f6b4f" opacity="0.4"/>
+      <path d="M128 118 C120 150 150 168 132 200 C120 220 138 232 128 256" stroke="#d9a441" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <ellipse cx="128" cy="120" rx="42" ry="46" fill="#2f6b4f"/>
+      <ellipse cx="128" cy="134" rx="24" ry="28" fill="#fff"/>
+      <circle cx="128" cy="86" r="34" fill="#2f6b4f"/>
+      <path d="M116 56 Q122 38 132 54 Q138 36 146 58" stroke="#1e4a36" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M90 110 Q70 130 92 156 Q104 136 104 118 Z" fill="#d9a441"/>
+      <path d="M166 110 Q186 130 164 156 Q152 136 152 118 Z" fill="#d9a441"/>
+      <circle cx="116" cy="82" r="7" fill="#fff"/><circle cx="140" cy="82" r="7" fill="#fff"/>
+      <circle cx="117" cy="83" r="3.5" fill="#22302a"/><circle cx="139" cy="83" r="3.5" fill="#22302a"/>
+      <path d="M122 94 L128 104 L134 94 Z" fill="#d9a441"/>
+      <circle cx="128" cy="128" r="120" fill="none" stroke="#1e4a36" stroke-width="5"/>
+    </svg>
+    <div class="brand-text">
+      <h1 data-i18n="brandTitle">鹊渠 · 紫鹊界梯田智能体</h1>
+      <p class="sub" data-i18n="brandSub">鹊衔山渠，导你一程 ｜ L3 自主行程助手</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="badge fallback" id="modeBadge">规则兜底模式</div>
+    <button class="setting-btn" id="langBtn" aria-label="选择语言">中</button>
+    <div class="lang-menu" id="langMenu" hidden>
+      <button data-lang="zh">中文</button>
+      <button data-lang="en">English</button>
+      <button data-lang="ja">日本語</button>
+      <button data-lang="ko">한국어</button>
+    </div>
+    <button class="setting-btn" id="settingBtn" aria-label="显示设置">⚙️</button>
+    <div class="setting-panel" id="settingPanel" hidden>
+      <div class="set-row"><span class="set-label">字号</span>
+        <div class="seg" id="fontSeg">
+          <button data-font="sm">小</button><button data-font="md" class="active">中</button><button data-font="lg">大</button>
+        </div>
+      </div>
+      <div class="set-row"><span class="set-label">外观</span>
+        <div class="seg" id="themeSeg">
+          <button data-theme="light" class="active">浅色</button><button data-theme="dark">深色</button>
+        </div>
+      </div>
+      <div class="set-row"><span class="set-label">朗读语速</span>
+        <div class="seg" id="rateSeg">
+          <button data-rate="0.85">慢</button><button data-rate="1" class="active">中</button><button data-rate="1.15">快</button>
+        </div>
+      </div>
+      <div class="pref-block">
+        <div class="pref-title" data-i18n="prefTitle">我的出行偏好（本地记住）</div>
+        <label class="pref-field"><span data-i18n="prefCompanion">同行人</span><input id="prefCompanion" type="text" placeholder="如：带老人小孩 / 朋友摄影" autocomplete="off"></label>
+        <label class="pref-field"><span data-i18n="prefMonth">出行月份</span><input id="prefMonth" type="text" placeholder="如：10 月秋收期" autocomplete="off"></label>
+        <label class="pref-field"><span data-i18n="prefBudget">预算档位</span><input id="prefBudget" type="text" placeholder="如：经济 / 舒适" autocomplete="off"></label>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="process" id="processPanel" hidden>
+    <details class="process-details">
+      <summary>工作过程：任务拆解 · 知识库检索（RAG）</summary>
+      <div class="process-head"><h2>鹊渠工作过程</h2></div>
+      <section class="block">
+        <h3>📋 任务拆解</h3>
+        <ul id="planList" class="plan-list"><li class="muted">输入需求后，鹊渠将在此列出拆解出的子任务。</li></ul>
+      </section>
+      <section class="block">
+        <h3>🔧 知识库检索（RAG）</h3>
+        <ul id="stepList" class="step-list"><li class="muted">调用的本地知识库工具与返回摘要将展示在这里。</li></ul>
+      </section>
+    </details>
+  </aside>
+
+  <section class="main">
+    <div class="weather-bar" id="weatherBar" hidden></div>
+    <div class="welcome" id="welcome">
+      <div class="welcome-kicker" data-i18n="welcomeKicker">鹊衔山渠，导你一程</div>
+      <h2 class="welcome-title" data-i18n="welcomeTitle">鹊渠，帮你安排这一程</h2>
+      <p class="welcome-sub" data-i18n="welcomeSub">说出出行天数、出发地和想看的风景，鹊渠结合本地知识库为你串成顺路行程；也能直接问紫鹊界的概况与来历。</p>
+      <button class="vr-card" id="vrEntry">
+        <span class="vr-ic">🥽</span>
+        <span class="vr-body"><span class="vr-main" data-i18n="vrMain">VR 360° 全景导览</span><span class="vr-sub" data-i18n="vrSub">谷地 / 落日双视角 · 机位切换 · 可全屏</span></span>
+        <span class="vr-arrow">↗</span>
+      </button>
+      <div class="hub-grid">
+        <button class="hub-card" id="guideEntry">
+          <span class="hub-ic">🧭</span>
+          <span class="hub-body"><span class="hub-main">景区导览图</span><span class="hub-sub">真实地图 · 12 处点位 · 三条动线</span></span>
+          <span class="hub-arrow">↗</span>
+        </button>
+        <button class="hub-card" id="audienceEntry">
+          <span class="hub-ic">👥</span>
+          <span class="hub-body"><span class="hub-main" data-i18n="audEntryMain">按人群选方案</span><span class="hub-sub" data-i18n="audEntrySub">适合谁 · 节奏 · 专属线路</span></span>
+          <span class="hub-arrow">↗</span>
+        </button>
+        <button class="hub-card" id="stampEntry">
+          <span class="hub-ic">📮</span>
+          <span class="hub-body"><span class="hub-main" data-i18n="stampEntryMain">电子集章册</span><span class="hub-sub" data-i18n="stampEntrySub">打卡 12 处梯田点位 · 集齐你的山旅印章</span></span>
+          <span class="hub-arrow">↗</span>
+        </button>
+        <button class="hub-card" id="shotEntry">
+          <span class="hub-ic">📸</span>
+          <span class="hub-body"><span class="hub-main" data-i18n="shotEntryMain">此刻出片卡</span><span class="hub-sub" data-i18n="shotEntrySub">时段天气 · 机位色卡穿搭一卡配齐</span></span>
+          <span class="hub-arrow">↗</span>
+        </button>
+        <button class="hub-card" id="scenarioEntry">
+          <span class="hub-ic">🗺️</span>
+          <span class="hub-body"><span class="hub-main" data-i18n="scEntryMain">场景方案</span><span class="hub-sub" data-i18n="scEntrySub">日出云海 · 日落曲线 · 古村慢游 · 自驾一日</span></span>
+          <span class="hub-arrow">↗</span>
+        </button>
+      </div>
+      <button class="welcome-cta" id="welcomeCta" data-i18n="cta">开始规划行程</button>
+    </div>
+    <div class="chat" id="chatBox"></div>
+    <section class="deliver" id="deliverBox"></section>
+    <section class="deliver" id="infoBox"></section>
+  </section>
+</main>
+
+<form class="input-bar" id="inputForm">
+  <div class="chips" id="chips">
+    <button class="chip" data-i18n="chip4">紫鹊界梯田是什么时候开垦的</button>
+    <button class="chip" data-i18n="chip5">灌水期和秋收期分别是什么时候</button>
+    <button class="chip" data-i18n="chip6">紫鹊界周边还有什么可玩</button>
+    <button class="chip" data-q="介绍一下紫鹊界梯田的位置、来历和自流灌溉水系"><span>💬</span> <span data-i18n="cap1Main">综合问答</span></button>
+    <button class="chip" data-q="帮我规划一趟紫鹊界梯田行程"><span>🗺️</span> <span data-i18n="cap2Main">行程规划</span></button>
+    <button class="chip" data-q="你的信息来自哪里？哪些数据需要以官方公示为准？"><span>🔍</span> <span data-i18n="cap3Main">有据可依</span></button>
+    <button class="chip" data-q="按不同人群分别给出行走方案"><span>👥</span> <span data-i18n="audience">按人群选方案</span></button>
+  </div>
+  <div class="input-row">
+    <button type="button" class="voice-btn" id="voiceBtn" aria-label="语音输入">🎤</button>
+    <button type="button" class="voice-btn" id="photoBtn" aria-label="拍照识景">📷</button>
+    <input id="photoFile" type="file" accept="image/*" capture="environment" hidden />
+    <input id="input" type="text" data-i18n-ph="inputPh" placeholder="例如：周末从新化出发，2 天，想看日落和梯田曲线" autocomplete="off" />
+    <button type="submit">发送</button>
+  </div>
+</form>
+
+<div class="modal-mask" id="panoPickerModal">
+  <div class="modal pano-picker-modal">
+    <div class="modal-head">
+      <h3 data-i18n="panoTitle">选择全景视角</h3>
+      <button class="modal-close" id="panoPickerClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body pano-picker-body">
+      <button class="pano-pick" data-url="https://4mneex4ezrgn2.doubao.link/app/app_17kcp7rabem">
+        <span class="pano-pick-ic">🌾</span>
+        <span class="pano-pick-body"><span class="pano-pick-main" data-i18n="panoValleyMain">梯田谷地版</span><span class="pano-pick-sub" data-i18n="panoValleySub">谷地层叠 · 廊桥远眺</span></span>
+        <span class="pano-pick-arrow">↗</span>
+      </button>
+      <button class="pano-pick" data-url="https://4mneex4ezrgn2.doubao.link/app/app_17kcs6456cp">
+        <span class="pano-pick-ic">🌇</span>
+        <span class="pano-pick-body"><span class="pano-pick-main" data-i18n="panoSunsetMain">落日观景台版</span><span class="pano-pick-sub" data-i18n="panoSunsetSub">夕阳梯田曲线 · 观景台</span></span>
+        <span class="pano-pick-arrow">↗</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="detailModal">
+  <div class="modal detail-modal">
+    <div class="modal-head">
+      <h3 id="detailTitle">详情</h3>
+      <button class="modal-close" id="detailClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body detail-body" id="detailBody"></div>
+  </div>
+</div>
+
+<div class="modal-mask" id="stampModal">
+  <div class="modal stamp-modal">
+    <div class="modal-head">
+      <h3 data-i18n="stampTitle">我的集章册</h3>
+      <button class="modal-close" id="stampClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body stamp-body">
+      <div class="passport-cover">
+        <div class="pc-top"><span>ZIQUEJIE · TERRACE PASSPORT</span><span>NO. 001</span></div>
+        <div class="pc-main">
+          <div class="pc-count"><b id="stampHeroCount">0</b><span>/ 12 枚</span></div>
+          <div class="pc-cover-title">梯田护照</div>
+        </div>
+        <div class="pc-progress"><div class="pc-bar"><i id="stampBarFill"></i></div><span id="stampCount">0/12</span></div>
+        <p class="pc-hint">走到、拍到，才算真正到过。点任意印章查看盖章方式。</p>
+        <div class="pc-unlock" id="stampUnlock">集齐 12 枚，解锁「渠长章」</div>
+      </div>
+      <div class="stamp-filter" id="stampFilter">
+        <button class="active" data-filter="all">全部</button>
+        <button data-filter="poi">梯田点位</button>
+        <button data-filter="surround">周边</button>
+        <button data-filter="got">已盖章</button>
+      </div>
+      <div class="passport-grid" id="stampGrid"></div>
+      <div class="passport-actions">
+        <button class="stamp-action-btn" id="stampNearby">定位附近点位</button>
+        <button class="stamp-action-btn" id="stampShare">复制打卡清单</button>
+        <button class="stamp-action-btn primary" id="stampSaveImg">保存集章长图</button>
+      </div>
+      <p class="stamp-tip">盖章方式：点位 1.2 km 内定位、上传一张现场照片，或体验盖章。记录只存在你的浏览器里。</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="shotModal">
+  <div class="modal stamp-modal shot-modal">
+    <div class="modal-head">
+      <h3 data-i18n="shotTitle">此刻出片卡</h3>
+      <button class="modal-close" id="shotClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body stamp-body">
+      <div class="vf">
+        <div class="vf-top"><span class="vf-live"><i></i> LIVE</span><span class="vf-clock" id="shotClock">--:--</span></div>
+        <div class="vf-reticle" aria-hidden="true"><span class="vf-corner tl"></span><span class="vf-corner tr"></span><span class="vf-corner bl"></span><span class="vf-corner br"></span></div>
+        <div class="vf-main">
+          <span class="vf-label">此刻推荐机位</span>
+          <div class="vf-spot-row"><h4 class="vf-spot-name" id="shotSpotName">--</h4><button class="vf-swap" id="shotSwap">换一个</button></div>
+          <div class="vf-meta" id="shotMeta"></div>
+          <div class="vf-countdown" id="shotCountdown">正在计算光线…</div>
+        </div>
+        <div class="vf-bottom"><span id="shotGps">定位后可估算车程</span><button class="vf-locate" id="shotLocate">定位</button></div>
+      </div>
+      <div class="shot-slot-bar" id="shotSlotBar"></div>
+      <div class="shot-params" id="shotParams"></div>
+      <div class="shot-palette-row">
+        <span class="shot-param-label">穿搭色卡</span>
+        <div class="shot-palette" id="shotPalette"></div>
+        <p class="shot-outfit" id="shotOutfitText"></p>
+      </div>
+      <div class="shot-facts" id="shotFacts"></div>
+      <div class="shot-actions">
+        <button class="stamp-action-btn" id="shotCopy">复制机位参数</button>
+        <button class="stamp-action-btn" id="shotDetail">看机位详情</button>
+        <button class="stamp-action-btn primary" id="shotPlan">排进行程</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="scenarioModal">
+  <div class="modal stamp-modal">
+    <div class="modal-head">
+      <h3 data-i18n="scTitle">场景方案</h3>
+      <button class="modal-close" id="scenarioClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body stamp-body">
+      <div class="welcome-cards scenario-list">
+        <button class="wcard" data-q="2 天 1 晚，想看日出云海">
+          <span class="wcard-ic">🌅</span>
+          <span class="wcard-body"><span class="wcard-main" data-i18n="wc1Main">追一场梯田日出云海</span><span class="wcard-sub" data-i18n="wc1Sub">2 天 1 晚 · 近日出机位</span></span>
+        </button>
+        <button class="wcard" data-q="下午到傍晚，想看日落和梯田曲线">
+          <span class="wcard-ic">🌇</span>
+          <span class="wcard-body"><span class="wcard-main" data-i18n="wc2Main">傍晚拍梯田曲线日落</span><span class="wcard-sub" data-i18n="wc2Sub">顺光机位 · 八卦冲 / 九龙坡</span></span>
+        </button>
+        <button class="wcard" data-q="3 天慢游，带老人，住梯田民宿">
+          <span class="wcard-ic">🏡</span>
+          <span class="wcard-body"><span class="wcard-main" data-i18n="wc3Main">古村慢游 · 住梯田民宿</span><span class="wcard-sub" data-i18n="wc3Sub">节奏舒缓 · 适合长辈同行</span></span>
+        </button>
+        <button class="wcard" data-q="长沙自驾，1 天精简打卡观景台">
+          <span class="wcard-ic">🚗</span>
+          <span class="wcard-body"><span class="wcard-main" data-i18n="wc4Main">长沙自驾一日打卡</span><span class="wcard-sub" data-i18n="wc4Sub">精简观景台环线</span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="audienceModal">
+  <div class="modal audience-modal">
+    <div class="modal-head">
+      <h3 data-i18n="audience">按人群选方案</h3>
+      <button class="modal-close" id="audienceClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body stamp-body">
+      <div class="aud-grid" id="audienceList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="imgPreviewModal">  <div class="modal preview-modal">
+    <div class="modal-head">
+      <h3 id="imgPreviewTitle">长图预览</h3>
+      <button class="modal-close" id="imgPreviewClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body preview-body">
+      <img id="imgPreviewImg" alt="行程长图" />
+      <p class="preview-tip" data-i18n="previewTip">长按图片可保存到相册；电脑端右键另存为。</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="postcardModal">
+  <div class="modal preview-modal">
+    <div class="modal-head">
+      <h3 data-i18n="postcard">暗号明信片</h3>
+      <button class="modal-close" id="postcardClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body preview-body">
+      <div class="postcard" id="postcardCanvas">
+        <img class="pc-bg" id="pcBg" alt="" crossorigin="anonymous" />
+        <div class="pc-veil"></div>
+        <div class="pc-inner">
+          <div class="pc-kicker">ZIQUEJIE TERRACE</div>
+          <h2 class="pc-title" id="pcTitle">紫鹊界梯田</h2>
+          <div class="pc-code" id="pcCode"></div>
+          <div class="pc-msg" id="pcMsg"></div>
+          <div class="pc-stamp"><span id="pcStampDate"></span></div>
+        </div>
+      </div>
+      <div class="poster-actions">
+        <button class="share-btn" id="pcCopy" data-i18n="postcardCopy">复制口令</button>
+        <button class="share-btn" id="pcSave" data-i18n="postcardSave">保存明信片</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask guide-mask" id="guideModal">
+  <div class="guide-shell" id="guideShell">
+    <div class="guide-head">
+      <div class="guide-head-main">
+        <span class="guide-kicker">ZIQUEJIE · GUIDE MAP</span>
+        <h3>紫鹊界梯田导览图</h3>
+      </div>
+      <div class="guide-head-actions">
+        <button class="guide-icon-btn" id="guideLocate">定位</button>
+        <button class="guide-icon-btn" id="guideClose">✕</button>
+      </div>
+    </div>
+    <div class="guide-body">
+      <div class="guide-map" id="guideMap"></div>
+      <div class="guide-paper" aria-hidden="true"></div>
+      <div class="guide-filters" id="guideFilters"></div>
+      <div class="guide-legend" id="guideLegend">
+        <div class="gl-row"><span class="gl-dot sunrise"></span>日出机位</div>
+        <div class="gl-row"><span class="gl-dot sunset"></span>日落机位</div>
+        <div class="gl-row"><span class="gl-dot village"></span>古村慢游</div>
+        <div class="gl-row"><span class="gl-dot surround"></span>周边</div>
+        <p class="gl-hint">点编号看点位 · 双指缩放</p>
+      </div>
+      <div class="guide-sheet" id="guideSheet"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="i18n.js?v=66"></script>
+<script src="en-data.js?v=66"></script>
+<script src="ja-data.js?v=66"></script>
+<script src="ko-data.js?v=66"></script>
+<script src="app.js?v=66"></script>
+<script src="welcome.js?v=66"></script>
+<script src="enhance.js?v=66"></script>
+<script src="features-live.js?v=68"></script>
+<script src="guide.js?v=69"></script>
+</body>
+</html>
