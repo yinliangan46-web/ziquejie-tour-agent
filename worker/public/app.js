@@ -137,34 +137,46 @@ function renderDeliver(r){
         ${imgOrFallback(p.img, p.name, 'thumb-sm')}
         <span class="media-row-body">
           <span class="media-row-name">${i+1}. ${esc(p.name)}</span>
-          <span class="media-row-meta">${p.bestTime?(esc(p.bestTime)+' · '):''}${typeof p.lng==='number'?`${p.lng.toFixed(4)}, ${p.lat.toFixed(4)}`:'坐标待补'}</span>
+          <span class="media-row-meta">${[p.category,p.bestTime].filter(Boolean).map(esc).join(' · ') || '观景台'}</span>
         </span>
-        <span class="media-row-arrow">详情 ›</span>
+        <span class="media-row-arrow">›</span>
       </button>`).join('');
     poiCard.insertAdjacentHTML('beforeend',`<div class="media-list">${rows}</div>`);
     poiCard.querySelectorAll('.media-row').forEach(btn=>btn.addEventListener('click',()=>openDetail('poi', r.pois[+btn.dataset.i])));
     deliverBox.appendChild(poiCard);
   }
 
-  // 景点节点：按天分组的时段大卡片
+  // 每日行程：紧凑时间轴 + 住宿/餐饮单行
   if (r.itinerary && r.itinerary.length) {
-    const dayGroups=r.itinerary.map(day=>{
-      const slots=[
-        {label:'上午抵达', value:day.morning},
-        {label:'午餐', value:day.noon},
+    const dayGroups=r.itinerary.map((day,di)=>{
+      const steps=[
+        {label:'上午', value:day.morning},
         {label:'下午', value:day.afternoon},
-        {label:'傍晚 / 夜晚', value:day.evening},
-        {label:'当晚住宿', value:day.lodging},
-        {label:'当日餐饮', value:day.food}
+        {label:'傍晚', value:day.evening}
       ].filter(n=>n.value && String(n.value).trim());
-      const rows=slots.map(n=>`
-        <div class="slot-card">
-          <div class="slot-head"><span class="slot-label">${esc(n.label)}</span></div>
-          <div class="slot-value">${esc(n.value)}</div>
+      const route=steps.map(n=>`
+        <div class="day-step">
+          <span class="step-time">${esc(n.label)}</span>
+          <p class="step-text">${esc(n.value)}</p>
         </div>`).join('');
-      return `<div class="day-group"><div class="day-sub">${esc(day.day)}</div>${rows}</div>`;
+      const foodText=[day.noon,day.food].filter(Boolean).join('；');
+      const facts=[
+        day.lodging?`<div class="day-fact"><span>住</span>${esc(day.lodging)}</div>`:'',
+        foodText?`<div class="day-fact"><span>食</span>${esc(foodText)}</div>`:''
+      ].join('');
+      return `<div class="day-group">
+        <div class="day-head"><span class="day-no">${String(di+1).padStart(2,'0')}</span><span class="day-name">${esc(day.day)}</span></div>
+        <div class="day-route">${route}</div>
+        ${facts?`<div class="day-facts">${facts}</div>`:''}
+      </div>`;
     }).join('');
-    deliverBox.appendChild(sectionCard('行程节点',`<div class="group-list">${dayGroups}</div>`));
+    const card=sectionCard('每日行程',`<div class="group-list">${dayGroups}</div>`);
+    deliverBox.appendChild(card);
+    card.querySelectorAll('.day-step').forEach(step=>{
+      const text=step.querySelector('.step-text');
+      if(text && text.scrollHeight>text.clientHeight+2) step.classList.add('expandable');
+      step.addEventListener('click',()=>{ if(step.classList.contains('expandable')) step.classList.toggle('open'); });
+    });
   }
 
   // 美食推荐（带图卡片，可点开详情）
@@ -222,6 +234,9 @@ function renderDeliver(r){
     const t=sectionCard('出行贴士',`<ul class="tips-list">${r.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
     deliverBox.appendChild(t);
   }
+
+  window.__quequResult = r;
+  document.dispatchEvent(new CustomEvent('quequ:deliver', { detail:r }));
 }
 
 function loadLeaflet(){
@@ -354,3 +369,6 @@ async function submit(message){
 
 inputForm.addEventListener('submit', e=>{ e.preventDefault(); submit(input.value); input.value=''; });
 chips.addEventListener('click', e=>{ if(e.target.classList.contains('chip')) submit(e.target.textContent); });
+
+// 供增强脚本（此刻出片卡 / 集章册 / 海报）复用的最小接口
+window.QueQu = { assetUrl, openDetail, esc };

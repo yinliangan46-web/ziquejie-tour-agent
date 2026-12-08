@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>鹊渠 · 紫鹊界梯田行程向导</title>
-<link rel="stylesheet" href="./style.css?v=6" />
+<link rel="stylesheet" href="./style.css?v=7" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
@@ -17,6 +17,11 @@
     </div>
   </div>
   <div class="top-right">
+    <button class="passport-btn" id="passportBtn" type="button">
+      <span class="pp-ic" aria-hidden="true">印</span>
+      <span class="pp-txt">梯田护照</span>
+      <span class="pp-count" id="passportCount">0/9</span>
+    </button>
     <div class="badge fallback" id="modeBadge">本地知识库</div>
   </div>
 </header>
@@ -114,8 +119,36 @@
   </div>
 </div>
 
-<script src="./app.js?v=6"></script>
-<script src="./welcome.js?v=6"></script>
-<script src="./enhance.js?v=6"></script>
+<div class="modal-mask" id="posterModal">
+  <div class="modal poster-modal">
+    <div class="modal-head">
+      <h3>行程海报</h3>
+      <button class="modal-close" id="posterClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body poster-body">
+      <div class="poster-stage" id="posterStage"></div>
+      <p class="poster-note">按 1080 × 1920 竖版长图导出，可直接发朋友圈 / 小红书；手机端若未自动保存，可长按预览图保存。</p>
+    </div>
+    <div class="poster-actions">
+      <button class="poster-dl" id="posterDlLong">下载长图 · 9:16</button>
+      <button class="poster-dl ghost" id="posterDlSquare">下载方图 · 3:4</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="passportModal">
+  <div class="modal passport-modal">
+    <div class="modal-head">
+      <h3>梯田护照 · 集章册</h3>
+      <button class="modal-close" id="passportClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body passport-body" id="passportBody"></div>
+  </div>
+</div>
+
+<script src="./app.js?v=7"></script>
+<script src="./welcome.js?v=7"></script>
+<script src="./enhance.js?v=7"></script>
+<script src="./features.js?v=7"></script>
 </body>
 </html>
