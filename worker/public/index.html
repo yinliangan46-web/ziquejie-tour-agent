@@ -3,51 +3,35 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</title>
-<link rel="stylesheet" href="./style.css?v=5" />
+<title>鹊渠 · 紫鹊界梯田行程向导</title>
+<link rel="stylesheet" href="./style.css?v=6" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
 <header class="topbar">
   <div class="brand">
-    <svg class="logo" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-label="鹊渠头像">
-      <circle cx="128" cy="128" r="120" fill="#f7f3e8"/>
-      <path d="M0 178 Q64 158 128 178 T256 176 V256 H0 Z" fill="#2f6b4f" opacity="0.18"/>
-      <path d="M0 200 Q64 180 128 200 T256 198 V256 H0 Z" fill="#2f6b4f" opacity="0.28"/>
-      <path d="M0 222 Q64 204 128 222 T256 220 V256 H0 Z" fill="#2f6b4f" opacity="0.4"/>
-      <path d="M128 118 C120 150 150 168 132 200 C120 220 138 232 128 256" stroke="#d9a441" stroke-width="10" fill="none" stroke-linecap="round"/>
-      <ellipse cx="128" cy="120" rx="42" ry="46" fill="#2f6b4f"/>
-      <ellipse cx="128" cy="134" rx="24" ry="28" fill="#fff"/>
-      <circle cx="128" cy="86" r="34" fill="#2f6b4f"/>
-      <path d="M116 56 Q122 38 132 54 Q138 36 146 58" stroke="#1e4a36" stroke-width="7" fill="none" stroke-linecap="round"/>
-      <path d="M90 110 Q70 130 92 156 Q104 136 104 118 Z" fill="#d9a441"/>
-      <path d="M166 110 Q186 130 164 156 Q152 136 152 118 Z" fill="#d9a441"/>
-      <circle cx="116" cy="82" r="7" fill="#fff"/><circle cx="140" cy="82" r="7" fill="#fff"/>
-      <circle cx="117" cy="83" r="3.5" fill="#22302a"/><circle cx="139" cy="83" r="3.5" fill="#22302a"/>
-      <path d="M122 94 L128 104 L134 94 Z" fill="#d9a441"/>
-      <circle cx="128" cy="128" r="120" fill="none" stroke="#1e4a36" stroke-width="5"/>
-    </svg>
+    <div class="seal" aria-hidden="true">鹊</div>
     <div class="brand-text">
-      <h1>鹊渠 · 紫鹊界梯田智能体</h1>
-      <p class="sub">鹊衔山渠，导你一程 ｜ L3 自主行程助手</p>
+      <h1>鹊渠</h1>
+      <p class="sub">紫鹊界梯田 · 行程向导</p>
     </div>
   </div>
   <div class="top-right">
-    <div class="badge fallback" id="modeBadge">规则兜底模式</div>
+    <div class="badge fallback" id="modeBadge">本地知识库</div>
   </div>
 </header>
 
 <main class="layout">
   <aside class="process">
     <details class="process-details">
-      <summary>工作过程：任务拆解 · 知识库检索（RAG）</summary>
-      <div class="process-head"><h2>鹊渠工作过程</h2></div>
+      <summary>运行记录 · 拆解与检索</summary>
+      <div class="process-head"><h2>运行记录</h2><span class="process-note">L3 · 自主执行</span></div>
       <section class="block">
-        <h3>📋 任务拆解</h3>
+        <h3>01 / 任务拆解</h3>
         <ul id="planList" class="plan-list"><li class="muted">输入需求后，鹊渠将在此列出拆解出的子任务。</li></ul>
       </section>
       <section class="block">
-        <h3>🔧 知识库检索（RAG）</h3>
+        <h3>02 / 知识库检索</h3>
         <ul id="stepList" class="step-list"><li class="muted">调用的本地知识库工具与返回摘要将展示在这里。</li></ul>
       </section>
     </details>
@@ -55,28 +39,43 @@
 
   <section class="main">
     <div class="welcome" id="welcome">
-      <div class="welcome-kicker">鹊衔山渠，导你一程</div>
-      <h2 class="welcome-title">鹊渠，帮你安排这一程</h2>
-      <p class="welcome-sub">说出出行天数、出发地和想看的风景，鹊渠结合本地知识库为你串成顺路行程。</p>
-      <div class="welcome-cards">
-        <button class="wcard" data-q="2 天 1 晚，想看日出云海">
-          <span class="wcard-ic">🌅</span>
-          <span class="wcard-body"><span class="wcard-main">追一场梯田日出云海</span><span class="wcard-sub">2 天 1 晚 · 近日出机位</span></span>
-        </button>
-        <button class="wcard" data-q="下午到傍晚，想看日落和梯田曲线">
-          <span class="wcard-ic">🌇</span>
-          <span class="wcard-body"><span class="wcard-main">傍晚拍梯田曲线日落</span><span class="wcard-sub">顺光机位 · 八卦冲 / 九龙坡</span></span>
-        </button>
-        <button class="wcard" data-q="3 天慢游，带老人，住梯田民宿">
-          <span class="wcard-ic">🏡</span>
-          <span class="wcard-body"><span class="wcard-main">古村慢游 · 住梯田民宿</span><span class="wcard-sub">节奏舒缓 · 适合长辈同行</span></span>
-        </button>
-        <button class="wcard" data-q="长沙自驾，1 天精简打卡观景台">
-          <span class="wcard-ic">🚗</span>
-          <span class="wcard-body"><span class="wcard-main">长沙自驾一日打卡</span><span class="wcard-sub">精简观景台环线</span></span>
-        </button>
+      <div class="welcome-inner">
+        <p class="welcome-eyebrow">湖南 · 新化 · 紫鹊界</p>
+        <h2 class="welcome-title">鹊衔山渠<br />导你一程</h2>
+        <p class="welcome-sub">说出天数、出发地与想看的风景，鹊渠调取本地知识库，为你串一条顺路的梯田行程。</p>
+        <ol class="welcome-list">
+          <li>
+            <button class="wcard" data-q="2 天 1 晚，想看日出云海">
+              <span class="wcard-idx">01</span>
+              <span class="wcard-body"><span class="wcard-main">追一场梯田日出云海</span><span class="wcard-sub">2 天 1 晚 · 近日出机位</span></span>
+              <span class="wcard-arrow">→</span>
+            </button>
+          </li>
+          <li>
+            <button class="wcard" data-q="下午到傍晚，想看日落和梯田曲线">
+              <span class="wcard-idx">02</span>
+              <span class="wcard-body"><span class="wcard-main">傍晚拍梯田曲线日落</span><span class="wcard-sub">顺光机位 · 八卦冲 / 九龙坡</span></span>
+              <span class="wcard-arrow">→</span>
+            </button>
+          </li>
+          <li>
+            <button class="wcard" data-q="3 天慢游，带老人，住梯田民宿">
+              <span class="wcard-idx">03</span>
+              <span class="wcard-body"><span class="wcard-main">古村慢游 · 住梯田民宿</span><span class="wcard-sub">节奏舒缓 · 适合长辈同行</span></span>
+              <span class="wcard-arrow">→</span>
+            </button>
+          </li>
+          <li>
+            <button class="wcard" data-q="长沙自驾，1 天精简打卡观景台">
+              <span class="wcard-idx">04</span>
+              <span class="wcard-body"><span class="wcard-main">长沙自驾一日打卡</span><span class="wcard-sub">精简观景台环线</span></span>
+              <span class="wcard-arrow">→</span>
+            </button>
+          </li>
+        </ol>
+        <button class="welcome-cta" id="welcomeCta">描述我的出行需求 <span>→</span></button>
       </div>
-      <button class="welcome-cta" id="welcomeCta">开始规划行程</button>
+      <p class="welcome-caption" aria-hidden="true">万亩千年自流梯田<br />世界灌溉工程遗产</p>
     </div>
     <div class="chat" id="chatBox"></div>
     <section class="deliver" id="deliverBox"></section>
@@ -90,7 +89,7 @@
     <button class="chip">3 天慢游，带老人，住梯田民宿</button>
   </div>
   <div class="input-row">
-    <input id="input" type="text" placeholder="例如：周末从新化出发，2 天，想看日落和梯田曲线" autocomplete="off" />
+    <input id="input" type="text" placeholder="例如：周末从新化出发，两天，想看日落与梯田曲线，不吃辣" autocomplete="off" />
     <button type="submit">发送</button>
   </div>
 </form>
@@ -115,8 +114,8 @@
   </div>
 </div>
 
-<script src="./app.js?v=5"></script>
-<script src="./welcome.js?v=5"></script>
-<script src="./enhance.js?v=5"></script>
+<script src="./app.js?v=6"></script>
+<script src="./welcome.js?v=6"></script>
+<script src="./enhance.js?v=6"></script>
 </body>
 </html>

@@ -3,6 +3,9 @@ const chatBox=document.getElementById('chatBox'), deliverBox=document.getElement
   modeBadge=document.getElementById('modeBadge'), inputForm=document.getElementById('inputForm'),
   input=document.getElementById('input'), chips=document.getElementById('chips');
 
+const processDetails=document.querySelector('.process-details');
+if(processDetails && window.matchMedia('(min-width:900px)').matches) processDetails.open=true;
+
 const TOOL_LABELS = { search_attractions:'景点检索', list_foods:'美食查询', list_lodgings:'住宿查询', get_transport:'交通查询', get_ticket_info:'票务政策', get_season_tips:'季节贴士' };
 
 // 接口地址：同源 Worker 部署走相对路径；GitHub Pages 静态托管回连 Worker 公网地址
@@ -41,17 +44,17 @@ function renderPlan(plan){
   });
   if(!planList.children.length) planList.innerHTML='<li class="muted">本次由规则兜底，未产生模型思考过程。</li>';
 }
-function renderSteps(steps){ if(!steps?.length){ stepList.innerHTML='<li class="muted">兜底模式：直接调用内置知识库编排。</li>'; return; } stepList.innerHTML=''; steps.forEach(s=>{ const li=document.createElement('li'); li.className='step-item'; const label=TOOL_LABELS[s.tool]||s.tool; const args=Object.keys(s.args||{}).length?esc(JSON.stringify(s.args)):'无参数'; li.innerHTML=`<div class="tool">🔧 ${esc(label)}</div><div class="args">参数：${args}</div><div class="summary">${esc(s.summary)}</div>`; stepList.appendChild(li); }); }
+function renderSteps(steps){ if(!steps?.length){ stepList.innerHTML='<li class="muted">兜底模式：直接调用内置知识库编排。</li>'; return; } stepList.innerHTML=''; steps.forEach(s=>{ const li=document.createElement('li'); li.className='step-item'; const label=TOOL_LABELS[s.tool]||s.tool; const args=Object.keys(s.args||{}).length?esc(JSON.stringify(s.args)):'无参数'; li.innerHTML=`<div class="tool">${esc(label)}</div><div class="args">参数 ${args}</div><div class="summary">${esc(s.summary)}</div>`; stepList.appendChild(li); }); }
 
-function sectionCard(icon, title, innerHtml){
+function sectionCard(title, innerHtml){
   const card=document.createElement('div'); card.className='section-card';
-  card.innerHTML=`<h3 class="section-title">${icon} ${esc(title)}</h3>${innerHtml||''}`;
+  card.innerHTML=`<h3 class="section-title">${esc(title)}</h3>${innerHtml||''}`;
   return card;
 }
 function tagChips(tags){ return (tags||[]).map(t=>`<span class="item-badge">${esc(t)}</span>`).join(''); }
 function imgOrFallback(src, alt, cls){
-  if(!src) return `<div class="thumb-ph ${cls||''}"><span>🖼️</span></div>`;
-  return `<img class="thumb-ph ${cls||''}" src="${esc(assetUrl(src))}" alt="${esc(alt||'')}" onerror="this.outerHTML='<div class=&quot;thumb-ph ${cls||''}&quot;><span>🖼️</span></div>'">`;
+  if(!src) return `<div class="thumb-ph ${cls||''}"><span>实景</span></div>`;
+  return `<img class="thumb-ph ${cls||''}" src="${esc(assetUrl(src))}" alt="${esc(alt||'')}" onerror="this.outerHTML='<div class=&quot;thumb-ph ${cls||''}&quot;><span>实景</span></div>'">`;
 }
 
 /* ---------- 通用详情弹窗 ---------- */
@@ -64,7 +67,7 @@ function openDetail(kind, item){
   // 顶部大图 + 渐变遮罩 + 标题压图
   if(item.img){
     html += `<div class="detail-hero">
-      <img src="${esc(assetUrl(item.img))}" alt="${esc(item.name||'')}" onerror="this.parentElement.classList.add('no-img')">
+      <img src="${esc(assetUrl(item.img))}" alt="${esc(item.name||'')}" onerror="this.closest('.detail-hero').classList.add('img-failed')">
       <div class="hero-shade"></div>
       <div class="hero-title"><span class="hero-kind">${kindLabel}</span><h2>${esc(item.name||'')}</h2></div>
     </div>`;
@@ -78,18 +81,19 @@ function openDetail(kind, item){
   // 信息分栏网格
   const cells=[];
   if(kind==='poi'){
-    if(item.category) cells.push(['🏷️','类型',item.category]);
-    if(item.bestTime) cells.push(['⏰','最佳时段',item.bestTime]);
-    if(typeof item.lng==='number') cells.push(['📍','坐标',`${item.lng.toFixed(4)}, ${item.lat.toFixed(4)}`]);
+    if(item.category) cells.push(['类型',item.category]);
+    if(item.bestTime) cells.push(['最佳时段',item.bestTime]);
+    if(typeof item.lng==='number') cells.push(['坐标',`${item.lng.toFixed(4)}, ${item.lat.toFixed(4)}`]);
   } else if(kind==='food'){
-    if(item.price) cells.push(['💰','人均',item.price]);
+    if(item.price) cells.push(['人均',item.price]);
   } else if(kind==='lodging'){
-    if(item.level) cells.push(['🏨','类型',item.level]);
-    if(item.price) cells.push(['💰','价格',item.price]);
-    if(item.area) cells.push(['📍','位置',item.area]);
+    if(item.level) cells.push(['类型',item.level]);
+    if(item.price) cells.push(['价格',item.price]);
+    if(item.area) cells.push(['位置',item.area]);
   }
   if(cells.length){
-    html += `<div class="detail-grid">${cells.map(c=>`<div class="grid-cell"><div class="cell-ic">${c[0]}</div><div class="cell-meta"><div class="cell-label">${c[1]}</div><div class="cell-value">${esc(c[2])}</div></div></div>`).join('')}</div>`;
+    const n=cells.length;
+    html += `<div class="detail-grid">${cells.map((c,i)=>`<div class="grid-cell${n%2 && i===n-1?' full':''}"><div class="cell-label">${c[0]}</div><div class="cell-value">${esc(c[1])}</div></div>`).join('')}</div>`;
   }
 
   // 标签云
@@ -101,10 +105,10 @@ function openDetail(kind, item){
   if(item.desc) html += `<p class="detail-desc">${esc(item.desc)}</p>`;
 
   // 贴士高亮块
-  if(kind==='poi' && item.tip) html += `<div class="detail-tip"><span class="tip-ic">💡</span><div>${esc(item.tip)}</div></div>`;
+  if(kind==='poi' && item.tip) html += `<div class="detail-tip"><div>${esc(item.tip)}</div></div>`;
 
   // 全景入口
-  if(kind==='poi' && item.panoUrl) html += `<button class="pano-chip detail-action" id="detailPanoBtn">🏞️ 打开 720 全景</button>`;
+  if(kind==='poi' && item.panoUrl) html += `<button class="pano-chip detail-action" id="detailPanoBtn">打开 720° 全景</button>`;
 
   html += `</div>`;
   detailBody.innerHTML = html;
@@ -119,15 +123,15 @@ detailModal.addEventListener('click', e=>{ if(e.target===detailModal) closeDetai
 function renderDeliver(r){
   deliverBox.innerHTML='';
   const head=document.createElement('div'); head.className='trip-head';
-  head.innerHTML=`<div class="kicker">Ziquejie Terrace · AI Itinerary</div><h2>${esc(r.title||'紫鹊界梯田行程')}</h2><p>${esc(r.summary||'')}</p>`; deliverBox.appendChild(head);
+  head.innerHTML=`<div class="kicker">紫鹊界 · 行程提案</div><h2>${esc(r.title||'紫鹊界梯田行程')}</h2><p>${esc(r.summary||'')}</p>`; deliverBox.appendChild(head);
 
   if (r.pois && r.pois.length) {
     const mapCard=document.createElement('div'); mapCard.className='section-card';
-    mapCard.innerHTML=`<h3 class="section-title">🗺️ 行程线路地图</h3><div class="map-box" id="amapBox"></div>`;
+    mapCard.innerHTML=`<h3 class="section-title">行程线路</h3><div class="map-box" id="amapBox"></div>`;
     deliverBox.appendChild(mapCard);
     renderMap(r.pois, mapCard.querySelector('#amapBox'));
 
-    const poiCard=sectionCard('📍','途经点位 · 实景详情','');
+    const poiCard=sectionCard('途经点位','');
     const rows=r.pois.map((p,i)=>`
       <button class="media-row" data-kind="poi" data-i="${i}">
         ${imgOrFallback(p.img, p.name, 'thumb-sm')}
@@ -146,21 +150,21 @@ function renderDeliver(r){
   if (r.itinerary && r.itinerary.length) {
     const dayGroups=r.itinerary.map(day=>{
       const slots=[
-        {icon:'🌅', label:'上午抵达', value:day.morning},
-        {icon:'🍚', label:'午餐', value:day.noon},
-        {icon:'🌤', label:'下午', value:day.afternoon},
-        {icon:'🌆', label:'傍晚 / 夜晚', value:day.evening},
-        {icon:'🏨', label:'当晚住宿', value:day.lodging},
-        {icon:'🍜', label:'当日餐饮', value:day.food}
+        {label:'上午抵达', value:day.morning},
+        {label:'午餐', value:day.noon},
+        {label:'下午', value:day.afternoon},
+        {label:'傍晚 / 夜晚', value:day.evening},
+        {label:'当晚住宿', value:day.lodging},
+        {label:'当日餐饮', value:day.food}
       ].filter(n=>n.value && String(n.value).trim());
       const rows=slots.map(n=>`
         <div class="slot-card">
-          <div class="slot-head"><span class="slot-icon">${n.icon}</span><span class="slot-label">${esc(n.label)}</span></div>
+          <div class="slot-head"><span class="slot-label">${esc(n.label)}</span></div>
           <div class="slot-value">${esc(n.value)}</div>
         </div>`).join('');
       return `<div class="day-group"><div class="day-sub">${esc(day.day)}</div>${rows}</div>`;
     }).join('');
-    deliverBox.appendChild(sectionCard('🗺️','景点节点',`<div class="group-list">${dayGroups}</div>`));
+    deliverBox.appendChild(sectionCard('行程节点',`<div class="group-list">${dayGroups}</div>`));
   }
 
   // 美食推荐（带图卡片，可点开详情）
@@ -171,15 +175,15 @@ function renderDeliver(r){
         <span class="food-name">${esc(f.name)}</span>
         <span class="food-price">${esc(f.price||'')}</span>
       </button>`).join('');
-    const card=sectionCard('🍚','美食推荐',`<div class="food-grid">${cards}</div>`);
+    const card=sectionCard('美食推荐',`<div class="food-grid">${cards}</div>`);
     card.querySelectorAll('.food-card').forEach(btn=>btn.addEventListener('click',()=>openDetail('food', r.foods[+btn.dataset.i])));
     deliverBox.appendChild(card);
   }
 
   // 交通安排
   if (r.transports && r.transports.length) {
-    const rows=r.transports.map(t=>`<div class="item-row"><div class="item-head"><span class="item-arrow">➜</span><span class="item-title">${esc(t.mode)}</span>${t.fit?`<span class="item-badge">${esc(t.fit)}</span>`:''}</div><div class="item-desc">${esc(t.detail||'')}${t.note?`（${esc(t.note)}）`:''}</div></div>`).join('');
-    deliverBox.appendChild(sectionCard('✈️','交通安排',`<div class="group-list">${rows}</div>`));
+    const rows=r.transports.map(t=>`<div class="item-row"><div class="item-head"><span class="item-title">${esc(t.mode)}</span>${t.fit?`<span class="item-badge">${esc(t.fit)}</span>`:''}</div><div class="item-desc">${esc(t.detail||'')}${t.note?`（${esc(t.note)}）`:''}</div></div>`).join('');
+    deliverBox.appendChild(sectionCard('交通安排',`<div class="group-list">${rows}</div>`));
   }
 
   // 住宿推荐（带图卡片，可点开详情）
@@ -193,7 +197,7 @@ function renderDeliver(r){
         </span>
         <span class="media-row-arrow">详情 ›</span>
       </button>`).join('');
-    const card=sectionCard('🏨','住宿推荐',`<div class="media-list">${rows}</div>`);
+    const card=sectionCard('住宿推荐',`<div class="media-list">${rows}</div>`);
     card.querySelectorAll('.media-row').forEach(btn=>btn.addEventListener('click',()=>openDetail('lodging', r.lodgings[+btn.dataset.i])));
     deliverBox.appendChild(card);
   }
@@ -206,16 +210,16 @@ function renderDeliver(r){
     {title:'携程酒店', sub:'查询住宿价格', url:'https://hotels.ctrip.com/'}
   ];
   const bookHtml=`<div class="book-grid">${bookLinks.map(b=>`<a class="book-card" href="${esc(b.url)}" target="_blank" rel="noopener"><div class="book-title">${esc(b.title)}</div><div class="book-sub">${esc(b.sub)}</div></a>`).join('')}</div>`;
-  deliverBox.appendChild(sectionCard('🔗','预订入口',bookHtml));
+  deliverBox.appendChild(sectionCard('预订与查询',bookHtml));
 
   if (r.budget?.length){
-    const b=sectionCard('💰','费用构成（估算口径）','');
+    const b=sectionCard('费用构成','');
     const rows=r.budget.map(i=>`<tr><td>${esc(i.item)}</td><td>${esc(i.note)}</td><td>${esc(i.estimate)}</td></tr>`).join('');
     b.insertAdjacentHTML('beforeend',`<div class="table-wrap"><table class="budget"><thead><tr><th>项目</th><th>说明</th><th>估算</th></tr></thead><tbody>${rows}</tbody></table></div>`);
     deliverBox.appendChild(b);
   }
   if (r.tips?.length){
-    const t=sectionCard('🎒','出行贴士',`<ul class="tips-list">${r.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
+    const t=sectionCard('出行贴士',`<ul class="tips-list">${r.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
     deliverBox.appendChild(t);
   }
 }
@@ -311,7 +315,7 @@ function openPano(p){
   if (p.panoUrl){
     panoBody.innerHTML=`<iframe src="${esc(p.panoUrl)}" allow="fullscreen" referrerpolicy="no-referrer"></iframe>`;
   } else {
-    panoBody.innerHTML=`<div class="pano-empty"><div class="big">🏞️</div><div>「${esc(p.name)}」的芊云全景尚未接入。</div><div>把该点位的芊云全景作品链接填入后，将在此打开 720 实景。</div></div>`;
+    panoBody.innerHTML=`<div class="pano-empty"><div class="big">720°</div><div>「${esc(p.name)}」的芊云全景尚未接入。</div><div>把该点位的芊云全景作品链接填入后，将在此打开 720 实景。</div></div>`;
   }
   panoModal.classList.add('open');
 }
@@ -334,7 +338,7 @@ async function submit(message){
   }
   loading.remove();
   if (result.mode === 'chat') {
-    modeBadge.textContent = '闲聊应答';
+    modeBadge.textContent = '行程咨询';
     modeBadge.className = 'badge fallback';
     deliverBox.innerHTML = '';
     planList.innerHTML = '<li class="muted">闲聊咨询，未进入行程编排。</li>';
@@ -342,7 +346,7 @@ async function submit(message){
     appendMsg(result.reply || '', 'agent');
     return;
   }
-  modeBadge.textContent = result.mode==='llm' ? 'DeepSeek 在线' : '规则兜底模式';
+  modeBadge.textContent = result.mode==='llm' ? 'DeepSeek 在线' : '本地知识库';
   modeBadge.className = 'badge ' + (result.mode==='llm'?'llm':'fallback');
   renderPlan(result.plan); renderSteps(result.steps); renderDeliver(result);
   if (result.agentError) appendMsg('模型接口提示：'+result.agentError+'，已切换本地规则为你编排。','agent');

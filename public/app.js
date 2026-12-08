@@ -6,6 +6,7 @@ const modeBadge = document.getElementById('modeBadge');
 const inputForm = document.getElementById('inputForm');
 const input = document.getElementById('input');
 const chips = document.getElementById('chips');
+const intro = document.getElementById('intro');
 
 const TOOL_LABELS = {
   search_attractions: '景点检索',
@@ -63,8 +64,8 @@ function renderSteps(steps) {
     const label = TOOL_LABELS[s.tool] || s.tool;
     const args = Object.keys(s.args || {}).length ? esc(JSON.stringify(s.args)) : '无参数';
     li.innerHTML = `
-      <div class="tool">🔧 ${esc(label)}</div>
-      <div class="args">参数：${args}</div>
+      <div class="tool">${esc(label)}</div>
+      <div class="args">参数 ${args}</div>
       <div class="summary">${esc(s.summary)}</div>`;
     stepList.appendChild(li);
   });
@@ -106,7 +107,7 @@ function renderDeliver(r) {
         <td>${esc(item.note)}</td>
         <td>${esc(item.estimate)}</td>
       </tr>`).join('');
-    b.innerHTML = `<h3>💰 费用构成（估算口径）</h3>
+    b.innerHTML = `<h3>费用构成</h3>
       <table class="budget">
         <thead><tr><th>项目</th><th>说明</th><th>估算</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -118,7 +119,7 @@ function renderDeliver(r) {
   if (r.tips && r.tips.length) {
     const t = document.createElement('div');
     t.className = 'tips-card';
-    t.innerHTML = `<h3>🎒 出行贴士</h3><ul>${r.tips.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    t.innerHTML = `<h3>出行贴士</h3><ul>${r.tips.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
     deliverBox.appendChild(t);
   }
 }
@@ -126,6 +127,7 @@ function renderDeliver(r) {
 async function submit(message) {
   const text = message.trim();
   if (!text) return;
+  if (intro) intro.classList.add('hidden');
   appendMsg(text, 'user');
   resetPanels();
   const loading = appendMsg('鹊渠正在拆解需求、调用工具并编排行程…', 'agent loading');
@@ -144,7 +146,7 @@ async function submit(message) {
       return;
     }
 
-    modeBadge.textContent = result.mode === 'llm' ? 'DeepSeek L3 在线' : '本地兜底模式';
+    modeBadge.textContent = result.mode === 'llm' ? 'DeepSeek 在线' : '本地知识库';
     modeBadge.className = 'badge ' + (result.mode === 'llm' ? 'llm' : 'fallback');
 
     renderPlan(result.plan);

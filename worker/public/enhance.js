@@ -7,7 +7,7 @@
   var ASSET_BASE = location.hostname.endsWith('workers.dev') ? '' : 'https://quequ-ziquejie.yinliangan46.workers.dev';
   var welcomeEl = document.getElementById('welcome');
   if (ASSET_BASE && welcomeEl) {
-    welcomeEl.style.backgroundImage = 'linear-gradient(180deg,rgba(247,243,232,.86),rgba(247,243,232,.66)),url(' + ASSET_BASE + '/assets/scenic/welcome-bg.jpg)';
+    welcomeEl.style.backgroundImage = 'linear-gradient(100deg,rgba(247,244,236,.98) 0%,rgba(247,244,236,.93) 40%,rgba(247,244,236,.36) 74%,rgba(247,244,236,.08) 100%),url(' + ASSET_BASE + '/assets/scenic/welcome-bg.jpg),repeating-radial-gradient(ellipse 150% 72% at 115% 62%,rgba(44,83,66,0) 0 23px,rgba(44,83,66,.09) 23px 24px)';
   }
 
   function el(tag, cls, text) {
@@ -66,12 +66,12 @@
     var head = box.querySelector('.trip-head');
     if (!head) return;
     var bar = el('div', 'share-bar');
-    var btn = el('button', 'share-btn', '📋 复制行程');
+    var btn = el('button', 'share-btn', '复制行程');
     bar.appendChild(btn);
     head.appendChild(bar);
     btn.addEventListener('click', function () {
       var text = box.innerText || '';
-      function done() { btn.textContent = '✓ 已复制'; setTimeout(function(){ btn.textContent = '📋 复制行程'; }, 1800); }
+      function done() { btn.textContent = '已复制'; setTimeout(function(){ btn.textContent = '复制行程'; }, 1800); }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(done).catch(fallback);
       } else { fallback(); }
