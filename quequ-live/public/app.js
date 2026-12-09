@@ -498,6 +498,18 @@ const AUD_DAY2={
     {slot:'上午',poiId:'changshi',name:'长石梯田观景台',note:'坡度平缓，老人孩子都能慢慢走。'},
     {slot:'午餐',poiId:null,name:'景区农家餐',note:'点不辣的家常菜，午休一会儿。'},
     {slot:'下午',poiId:'yaorenchong',name:'瑶人冲观景台',note:'看完早点返程，不安排日落长守。'}
+  ],
+  'a-couple':[
+    {slot:'清晨',poiId:'yajizhai',name:'丫髻寨观景台',note:'早起看云海日出，人少安静，适合拍合影。'},
+    {slot:'上午',poiId:'baguachong',name:'八卦冲观景台',note:'平缓栈道散步，拍八卦田全景与双人合照。'},
+    {slot:'午餐',poiId:null,name:'民宿慢餐',note:'回民宿吃午饭，露台喝茶晒太阳。'},
+    {slot:'傍晚',poiId:'zhenglong',name:'正龙古村',note:'古村黄昏散步，青瓦炊烟里收尾返程。'}
+  ],
+  'a-budget':[
+    {slot:'清晨',poiId:'yueyashan',name:'月牙山观景台',note:'步行到观景台看日出，省下包车钱。'},
+    {slot:'上午',poiId:'yaorenchong',name:'瑶人冲观景台',note:'免费看瑶寨遗迹与田垄，徒步栈道。'},
+    {slot:'午餐',poiId:null,name:'农家小炒',note:'拼桌吃家常菜，人均很低。'},
+    {slot:'下午',poiId:null,name:'县城返程',note:'按班车时刻从容返程，不误末班车。'}
   ]
 };
 function audDayLabel(i){

@@ -208,6 +208,54 @@ var DB = {
         { slot: "\u4E0B\u5348", poiId: "baguachong", name: "\u516B\u5366\u51B2\u89C2\u666F\u53F0", note: "\u62CD\u7530\u56ED\u4EBA\u50CF\u4E0E\u5C40\u90E8\u7279\u5199\uFF0C\u7530\u95F4\u6563\u6B65\uFF0C\u7559\u8DB3\u559D\u8336\u53D1\u5446\u65F6\u95F4\u3002" },
         { slot: "\u508D\u665A", poiId: "qinren", name: "\u79E6\u4EBA\u53E4\u9053", note: "\u66AE\u8272\u65F6\u5206\u6CBF\u53E4\u9053\u6162\u8D70\u4E00\u6BB5\uFF0C\u56DE\u6C11\u5BBF\u9732\u53F0\u770B\u68AF\u7530\u591C\u8272\u3002" }
       ]
+    },
+    {
+      id: "a-couple",
+      label: "情侣 / 蜜月",
+      fitFor: "想拍合照、等日落、住有氛围的民宿，节奏浪漫不赶路的情侣",
+      bestDays: "2 天",
+      pace: "每天 2—3 个点上限，日出与日落各留一段专属时光，不排满不赶场",
+      poiIds: ["zhenglong", "yueyashan", "baguachong", "jiulongpo"],
+      foodIds: ["yudong", "fenzhenrou", "leicha", "gongmi"],
+      cautions: "日落观景台人多，提前占位；夜间山路无路灯，返程结伴并带手电；民宿露台晚风凉，备一件外套。",
+      route: [
+        { slot: "上午", poiId: "zhenglong", name: "正龙古村", note: "青瓦木屋小巷慢逛，在石板路拍合照，找家小店喝杯茶。" },
+        { slot: "午餐", poiId: null, name: "古村民宿餐", note: "水车鱼冻、粉蒸肉、贡米饭，两人份点菜不浪费。" },
+        { slot: "下午", poiId: "yueyashan", name: "月牙山观景台", note: "顺光拍梯田曲线与人像合影，午后光线柔和。" },
+        { slot: "傍晚", poiId: "jiulongpo", name: "九龙坡观景台", note: "等日落染红梯田，拍剪影与晚霞，一天里最出片的时刻。" }
+      ]
+    },
+    {
+      id: "a-daytrip",
+      label: "自驾一日 / 快打卡",
+      fitFor: "时间紧、自驾出行、想一天看完紫鹊界核心梯田的游客",
+      bestDays: "1 天",
+      pace: "一天串 3 个核心观景台，车程短、每点停留 30—60 分钟，快进快出",
+      poiIds: ["yajizhai", "baguachong", "jiulongpo"],
+      foodIds: ["niuroufen", "sanhetang", "gongmi", "lairou"],
+      cautions: "山路弯多，雨后雾大要减速慢行；单日行程紧，日出与日落只能二选一；旺季停车位紧张，尽量早到。",
+      route: [
+        { slot: "清晨", poiId: "yajizhai", name: "丫髻寨观景台", note: "赶日出先到此处看云海；不赶日出也建议 9 点前抵达避开人流。" },
+        { slot: "上午", poiId: "baguachong", name: "八卦冲观景台", note: "平缓栈道快速看八卦田，车可直接停在观景台附近。" },
+        { slot: "午餐", poiId: null, name: "景区农家餐", note: "三合汤、腊肉、贡米饭，半小时解决继续赶路。" },
+        { slot: "下午", poiId: "jiulongpo", name: "九龙坡观景台", note: "看龙鳞曲线俯拍大片，时间充裕可等到日落再返程。" }
+      ]
+    },
+    {
+      id: "a-budget",
+      label: "学生党 / 背包客",
+      fitFor: "预算优先、能徒步、坐班车或拼车、主要玩免费观景台的年轻游客",
+      bestDays: "1—2 天",
+      pace: "以免费观景台与古村步行为主，住青旅或县城，早出晚归省交通与门票",
+      poiIds: ["zhenglong", "baguachong", "changshi", "yueyashan"],
+      foodIds: ["niuroufen", "gongmi", "leicha", "xuezhawa"],
+      cautions: "班车间隔长，务必提前查好末班时间；部分观景台无商店，自备水和干粮；夜间下山注意安全。",
+      route: [
+        { slot: "上午", poiId: "zhenglong", name: "正龙古村", note: "古村不进收费院落即可自由逛，石板路拍照不花钱。" },
+        { slot: "午餐", poiId: null, name: "向东街牛肉粉 / 农家小炒", note: "一碗红汤牛肉粉管饱，人均十几块最省。" },
+        { slot: "下午", poiId: "baguachong", name: "八卦冲观景台", note: "免费观景台看八卦田，栈道平缓省体力。" },
+        { slot: "傍晚", poiId: "changshi", name: "长石梯田观景台", note: "免费看 V 形梯田，日落前坐班车回县城住宿。" }
+      ]
     }
   ],
   // 两档预算总览：经验参考区间，门票与实际花费以当日公示为准
