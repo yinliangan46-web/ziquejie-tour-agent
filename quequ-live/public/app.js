@@ -79,6 +79,7 @@ const audienceModal=document.getElementById('audienceModal'), audienceClose=docu
 const STAMP_URL = location.hostname.endsWith('github.io') ? 'https://quequ-ziquejie.yinliangan46.workers.dev/api/spots' : '/api/spots';
 let stampSpots=[];
 let audiencePlansCache=[];
+let audienceFoodsCache=[];
 let leafletPromise=null;
 
 function esc(str){ return String(str ?? '')
@@ -431,6 +432,7 @@ async function ensureStampSpots(){
   const j=await loadSpotsJson();
   stampSpots=j.spots||[];
   if(Array.isArray(j.audiencePlans) && j.audiencePlans.length) audiencePlansCache=j.audiencePlans;
+  if(Array.isArray(j.foods) && j.foods.length) audienceFoodsCache=j.foods;
   return stampSpots;
 }
 function renderStamps(){
@@ -507,8 +509,8 @@ function audDayLabel(i){
 }
 
 // 人群方案卡片：交付流与二级弹窗复用同一套卡片构造
-function buildAudCard(a, poiMap, planHandler){
-  poiMap = poiMap||{};
+function buildAudCard(a, poiMap, foodMap, planHandler){
+  poiMap = poiMap||{}; foodMap = foodMap||{};
   const ar=contentRow('audience',a.id);
   const label=pick(a,'label','audience');
   const fitFor=pick(a,'fitFor','audience');
@@ -518,6 +520,7 @@ function buildAudCard(a, poiMap, planHandler){
   const routeLocal=(ar&&ar['route'+suf])||[];
   const isLocal=!!suf;
 
+  // 线路节点：左侧点位缩略图（取 poiMap.img），无关联点位时显示占位图标
   const nodeHtml=(route)=>route.map((n,i)=>{
     const rn=isLocal?(routeLocal[i]||n):n;
     let zhName=n.name, localName=(routeLocal[i]&&routeLocal[i].name)||n.name;
@@ -529,7 +532,10 @@ function buildAudCard(a, poiMap, planHandler){
       localName=(lr&&lr['name'+suf])||localName;
     }
     const displayName=isLocal?localName:zhName;
+    const ph = n.poiId ? '🌾' : '🍲';
+    const thumb = `<span class="route-thumb" data-ph="${ph}">${linked&&linked.img?`<img src="${esc(assetUrl(linked.img))}" alt="" onerror="this.remove()">`:''}</span>`;
     return `<div class="route-node">
+      ${thumb}
       <span class="route-slot">${esc(rn.slot)}</span>
       <span class="route-name">${esc(displayName)}</span>
       <span class="route-note">${esc(n.note||'')}</span>
@@ -541,9 +547,25 @@ function buildAudCard(a, poiMap, planHandler){
     days.push({route:AUD_DAY2[a.id], label:audDayLabel(1), optional:/1\s*[—\-~]\s*2/.test(a.bestDays||'')});
   }
   const tabs=days.length>1
-    ? `<div class="aud-tabs">${days.map((d,i)=>`<button type="button" class="aud-tab ${i===0?'active':''}" data-i="${i}">${esc(d.label)}${d.optional?'<em>可选</em>':''}</button>`).join('')}</div>`
+    ? `<div class="aud-tabs">${days.map((d,i)=>`<button type="button" class="aud-tab ${i===0?'active':''}" data-i="${i}">${esc(d.label)}${d.optional?`<em>${esc(TT('audOptional'))}</em>`:''}</button>`).join('')}</div>`
     : '';
   const panes=days.map((d,i)=>`<div class="aud-route" data-day="${i}"${i?' hidden':''}>${nodeHtml(d.route)}</div>`).join('');
+
+  // 美食推荐：取自 a.foodIds，点击打开美食详情
+  const foods=(a.foodIds||[]).map(id=>foodMap[id]).filter(Boolean);
+  const foodHtml = foods.length ? `
+    <div class="aud-foods">
+      <div class="aud-foods-head">🍜 ${esc(TT('audFood'))}</div>
+      <div class="aud-food-row">
+        ${foods.map(f=>{
+          const fname=pick(f,'name','foods')||f.name||'';
+          return `<button type="button" class="aud-food" data-food="${esc(f.id)}">
+            ${imgOrFallback(f.img, fname, 'aud-food-img', foodPhIcon(fname))}
+            <span class="aud-food-name">${esc(fname)}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>` : '';
 
   const card=document.createElement('div'); card.className='aud-card';
   card.innerHTML=`
@@ -552,17 +574,37 @@ function buildAudCard(a, poiMap, planHandler){
       ${fitFor?`<p class="aud-fit"><b>${TT('audFit')}</b>${esc(fitFor)}</p>`:''}
       ${pace?`<p class="aud-pace"><b>${TT('audPace')}</b>${esc(pace)}</p>`:''}
     </div>
-    ${tabs}${panes}
+    <button class="aud-toggle" type="button" aria-expanded="false">
+      <span class="aud-toggle-label">${esc(TT('audExpand'))}</span>
+      <span class="aud-toggle-ic" aria-hidden="true">▾</span>
+    </button>
+    <div class="aud-route-wrap" hidden>${tabs}${panes}</div>
+    ${foodHtml}
     ${cautions?`<details class="aud-caution"><summary>⚠ ${TT('audNote')}</summary><p>${esc(cautions)}</p></details>`:''}
     <div class="aud-actions">
-      <button class="aud-map-btn" type="button">地图看线路</button>
+      <button class="aud-map-btn" type="button">${esc(TT('audMap'))}</button>
       <button class="aud-plan-btn" type="button">${TT('planForMe')}</button>
     </div>`;
+
+  // 展开 / 收起线路（默认收起）
+  const toggleBtn=card.querySelector('.aud-toggle');
+  const routeWrap=card.querySelector('.aud-route-wrap');
+  const toggleLabel=toggleBtn.querySelector('.aud-toggle-label');
+  toggleBtn.addEventListener('click',()=>{
+    const open=routeWrap.hasAttribute('hidden');
+    if(open){ routeWrap.removeAttribute('hidden'); } else { routeWrap.setAttribute('hidden',''); }
+    toggleBtn.setAttribute('aria-expanded', open?'true':'false');
+    toggleBtn.classList.toggle('open', open);
+    toggleLabel.textContent = open ? TT('audCollapse') : TT('audExpand');
+  });
 
   card.querySelectorAll('.aud-tab').forEach(btn=>btn.addEventListener('click',()=>{
     card.querySelectorAll('.aud-tab').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
     card.querySelectorAll('.aud-route').forEach(p=>{ p.hidden = p.dataset.day !== btn.dataset.i; });
+  }));
+  card.querySelectorAll('.aud-food').forEach(btn=>btn.addEventListener('click',()=>{
+    const f=foodMap[btn.dataset.food]; if(f) openDetail('food', f);
   }));
   card.querySelector('.aud-plan-btn').addEventListener('click',()=>{
     const q=`我属于「${label}」：${fitFor||''}，请按这个人群和节奏安排行程`;
@@ -585,6 +627,7 @@ async function ensureAudiencePlans(){
   if(audiencePlansCache.length) return audiencePlansCache;
   const j=await loadSpotsJson();
   audiencePlansCache=j.audiencePlans||[];
+  if(Array.isArray(j.foods) && j.foods.length) audienceFoodsCache=j.foods;
   if(Array.isArray(j.spots) && j.spots.length) stampSpots=j.spots;
   return audiencePlansCache;
 }
@@ -597,8 +640,9 @@ function renderAudienceList(){
     return;
   }
   const poiMap={}; stampSpots.forEach(p=>poiMap[p.id]=p);
+  const foodMap={}; audienceFoodsCache.forEach(f=>foodMap[f.id]=f);
   audiencePlansCache.forEach(a=>{
-    audienceList.appendChild(buildAudCard(a, poiMap, (q)=>{
+    audienceList.appendChild(buildAudCard(a, poiMap, foodMap, (q)=>{
       closeAudienceModal();
       const w=document.getElementById('welcome'); if(w) w.classList.add('hidden');
       submit(q);

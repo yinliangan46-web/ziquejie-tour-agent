@@ -152,6 +152,7 @@ var DB = {
       bestDays: "1\u20142 \u5929",
       pace: "\u8212\u7F13\uFF1A\u6BCF\u65E5 1\u20142 \u4E2A\u5E73\u7F13\u70B9\u4F4D\uFF0C\u591A\u7559\u4F11\u606F\u4E0E\u62CD\u7167\u65F6\u95F4",
       poiIds: ["zhenglong", "baguachong", "yueyashan"],
+      foodIds: ["gongmi", "yudong", "fenzhenrou", "leicha"],
       cautions: "\u7530\u57C2\u4E0E\u77F3\u677F\u8DEF\u6709\u5761\u5EA6\uFF0C\u63A8\u8F66\u3001\u8F6E\u6905\u901A\u884C\u53D7\u9650\uFF1B\u7A7F\u9632\u6ED1\u978B\uFF0C\u96E8\u5929\u614E\u53BB\u6E7F\u6ED1\u7530\u57C2\uFF1B\u907F\u5F00\u6B63\u5348\u66B4\u6652\u3002",
       route: [
         { slot: "\u4E0A\u5348", poiId: "zhenglong", name: "\u6B63\u9F99\u53E4\u6751", note: "\u77F3\u677F\u5DF7\u3001\u8001\u5C4B\u6162\u901B\uFF0C\u4E0D\u8D76\u65F6\u95F4\uFF0C\u9002\u5408\u8001\u4EBA\u5B69\u5B50\u8FB9\u8D70\u6B47\u811A\u3002" },
@@ -167,6 +168,7 @@ var DB = {
       bestDays: "2 \u5929\uFF08\u542B\u4E00\u6B21\u65E5\u51FA\uFF09",
       pace: "\u6309\u5149\u7EBF\u4E32\u7EBF\uFF1A\u6E05\u6668\u65E5\u51FA\u3001\u5348\u540E\u4FA7\u5149\u3001\u508D\u665A\u65E5\u843D\uFF0C\u70B9\u4F4D\u95F4\u7559\u8DB3\u673A\u4F4D\u7B49\u5F85\u65F6\u95F4",
       poiIds: ["yajizhai", "laomadang", "yaorenchong", "baguachong", "jiulongpo", "yueyashan"],
+      foodIds: ["sanhetang", "lairou", "xuezhawa", "gongmi"],
       cautions: "\u65E5\u51FA\u70B9\u63D0\u524D 30 \u5206\u949F\u5360\u4F4D\uFF1B\u65E5\u843D\u70B9\u516B\u5366\u51B2\u4E0E\u4E5D\u9F99\u5761\u4E8C\u9009\u4E00\uFF1B\u6D45\u8272\u8863\u7269\u66F4\u51FA\u7247\uFF1B\u65E0\u4EBA\u673A\u987B\u5148\u786E\u8BA4\u7A7A\u57DF\u3002",
       route: [
         { slot: "\u6E05\u6668", poiId: "yajizhai", name: "\u4E2B\u9AFB\u5BE8\u89C2\u666F\u53F0", note: "\u65E5\u51FA\u524D 30 \u5206\u949F\u5230\u4F4D\uFF0C\u62CD\u6668\u96FE\u4E91\u6D77\u4E0E\u8FDC\u5C71\u5C42\u6B21\u3002" },
@@ -182,6 +184,7 @@ var DB = {
       bestDays: "2\u20143 \u5929",
       pace: "\u6CBF\u53E4\u9053\u4E32\u8054\u591A\u89C2\u666F\u53F0\uFF0C\u6B65\u9053\u6709\u722C\u5347\uFF0C\u6309\u4F53\u529B\u5220\u51CF\u70B9\u4F4D",
       poiIds: ["qinren", "yaorenchong", "changshi", "jiulongpo"],
+      foodIds: ["sanhetang", "lairou", "fenzhenrou", "gongmi"],
       cautions: "\u5907\u6C34\u4E0E\u9632\u6ED1\u5F92\u6B65\u978B\uFF1B\u5C71\u95F4\u4FE1\u53F7\u5F31\uFF0C\u7ED3\u4F34\u800C\u884C\uFF1B\u96E8\u5B63\u6CE8\u610F\u843D\u77F3\u4E0E\u6E7F\u6ED1\u3002",
       route: [
         { slot: "\u4E0A\u5348", poiId: "qinren", name: "\u79E6\u4EBA\u53E4\u9053", note: "\u6CBF\u77F3\u677F\u53E4\u9053\u5F92\u6B65\u8FDB\u5C71\uFF0C\u4E32\u8054\u6751\u5BE8\u4E0E\u89C2\u666F\u53F0\uFF0C\u89C2\u5BDF\u5C71\u95F4\u6E20\u9053\u3002" },
@@ -197,6 +200,7 @@ var DB = {
       bestDays: "2 \u5929",
       pace: "\u53E4\u6751\u6C11\u5BBF + \u508D\u665A\u66AE\u8272\uFF0C\u767D\u5929\u95F2\u901B\u3001\u559D\u8336\u3001\u62CD\u6162\u95E8\uFF0C\u4E0D\u5B89\u6392\u6E05\u6668\u96C6\u5408",
       poiIds: ["zhenglong", "qinren", "baguachong"],
+      foodIds: ["fenzhenrou", "yudong", "leicha", "gongmi"],
       cautions: "\u65FA\u5B63\u6C11\u5BBF\u63D0\u524D\u8BA2\uFF1B\u591C\u95F4\u5C71\u95F4\u51C9\uFF0C\u5907\u8584\u5916\u5957\uFF1B\u6162\u6E38\u4E0D\u8FFD\u70B9\u4F4D\u6570\u91CF\u3002",
       route: [
         { slot: "\u4E0A\u5348", poiId: "zhenglong", name: "\u6B63\u9F99\u53E4\u6751", note: "\u81EA\u7136\u9192\uFF0C\u53E4\u6751\u559D\u8336\u3001\u901B\u8001\u5C4B\uFF0C\u4E0D\u8BBE\u6E05\u6668\u96C6\u5408\u3002" },
@@ -1056,7 +1060,7 @@ __name(buildSpots, "buildSpots");
 __name2(buildSpots, "buildSpots");
 __name22(buildSpots, "buildSpots");
 async function handleSpots() {
-  return Response.json({ spots: buildSpots(), audiencePlans: DB.audiencePlans }, { headers: CORS_HEADERS });
+  return Response.json({ spots: buildSpots(), audiencePlans: DB.audiencePlans, foods: DB.foods }, { headers: CORS_HEADERS });
 }
 __name(handleSpots, "handleSpots");
 __name2(handleSpots, "handleSpots");
