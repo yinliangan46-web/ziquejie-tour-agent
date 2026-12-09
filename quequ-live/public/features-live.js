@@ -42,6 +42,20 @@
   var stampFilter = 'all';
   var stampSheet = null;
 
+  // 集章称号：让进度不只是数字，而是一段“从田埂走到渠首”的身份
+  var RANKS = [
+    { min: 0,  glyph: '苗', name: '初入田垄', next: '集 3 枚升「田埂行者」' },
+    { min: 3,  glyph: '行', name: '田埂行者', next: '集 7 枚升「云上常客」' },
+    { min: 7,  glyph: '云', name: '云上常客', next: '集 11 枚升「守渠人」' },
+    { min: 11, glyph: '渠', name: '守渠人', next: '集满 12 枚解锁「渠长章」' },
+    { min: 12, glyph: '长', name: '渠长 · 全章', next: '整片梯田都留下了你的脚印' }
+  ];
+  function rankOf(got) {
+    var r = RANKS[0];
+    RANKS.forEach(function (t) { if (got >= t.min) r = t; });
+    return r;
+  }
+
   function getDates() { try { return JSON.parse(localStorage.getItem(DATE_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function setDate(id, d) { var m = getDates(); m[id] = d || todayStr(); try { localStorage.setItem(DATE_KEY, JSON.stringify(m)); } catch (e) {} }
   function gotSpots() { return (stampSpots || []).filter(function (s) { return favs.has(s.id); }); }
@@ -64,6 +78,18 @@
     }
     var cover = document.querySelector('.passport-cover');
     if (cover) cover.classList.toggle('all-done', got === total);
+    var rank = rankOf(got);
+    var rk = $('stampRank');
+    if (rk) rk.innerHTML = '<span class="pr-medal">' + rank.glyph + '</span><span class="pr-text"><b>' + rank.name + '</b><i>' + rank.next + '</i></span>';
+    var ter = $('stampTerraces');
+    if (ter) {
+      var bars = '';
+      for (var ti = 0; ti < total; ti++) {
+        var filled = ti < got;
+        bars += '<i class="' + (filled ? 'on' : '') + '" style="height:' + (34 + ((ti * 37) % 58)) + '%"></i>';
+      }
+      ter.innerHTML = bars;
+    }
     // 老收藏补记日期
     list.forEach(function (s) {
       if (favs.has(s.id) && !dates[s.id]) { setDate(s.id); dates = getDates(); }
@@ -223,6 +249,11 @@
     g.fillStyle = 'rgba(247,244,236,.86)'; g.font = '400 28px ' + SANS;
     var got = gotSpots().length;
     g.fillText('已集 ' + got + ' / ' + list.length + ' 枚 · ' + todayStr(), 72, 260);
+    var rk = rankOf(got);
+    g.fillStyle = '#c9a25e'; g.font = '600 24px ' + SANS;
+    g.fillText('称号 · ' + rk.name, 72, 306);
+    g.textAlign = 'right'; g.fillStyle = 'rgba(247,244,236,.55)'; g.font = '400 14px ' + MONO;
+    g.fillText('TERRACE STAMP BOOK', W - 72, 306); g.textAlign = 'left';
     // 网格 3×4
     var dates = getDates();
     var cols = 3, rows = Math.ceil(list.length / cols);
@@ -564,18 +595,43 @@
     while (out.length < 12 && i < parts.length) { out += '，' + parts[i]; i += 1; }
     return out.slice(0, 46);
   }
+  // 把景点按行程文本归到每一天，并按上午/下午/傍晚标注，供海报动线图使用
+  function daySpotGroups(pois, days) {
+    var groups = days.map(function (d) { return { day: d, items: [] }; });
+    if (!groups.length) groups = [{ day: { day: '行程' }, items: [] }];
+    pois.forEach(function (p, i) {
+      var short = String(p.name || '').replace('观景台', '');
+      var hit = -1, slot = '';
+      groups.forEach(function (grp, di) {
+        var d = grp.day || {};
+        [['上午', d.morning], ['下午', d.afternoon], ['傍晚', d.evening]].forEach(function (f) {
+          var txt = String(f[1] || '');
+          if (hit < 0 && (txt.indexOf(p.name) >= 0 || (short.length >= 2 && txt.indexOf(short) >= 0))) { hit = di; slot = f[0]; }
+        });
+      });
+      if (hit < 0) hit = Math.min(groups.length - 1, Math.floor(i * groups.length / Math.max(1, pois.length)));
+      groups[hit].items.push({ p: p, slot: slot, idx: i });
+    });
+    return groups;
+  }
   function buildLongPoster(R) {
     var W = 1080;
     var pois = (R.pois || []).slice(0, 9);
     var days = (R.itinerary || []).filter(function (d) { return d && (d.morning || d.afternoon || d.evening); });
     var n = Math.max(1, pois.length);
+    var groups = daySpotGroups(pois, days);
+    var fromNJ = /南京/.test(JSON.stringify(R));
     var cardRows = Math.max(1, Math.ceil(n / 3));
     var sealRows = Math.ceil(n / 4);
     var indexRows = Math.ceil(n / 2);
     var cardsTop = 852, cardH = 430, cardGap = 24;
     var cardsBottom = cardsTop + cardRows * cardH + (cardRows - 1) * cardGap;
     var mapHead = cardsBottom + 66, mapTop = mapHead + 64, mapH = 500;
-    var ledgerHead = mapTop + mapH + 66, ledgerTop = ledgerHead + 56, ledgerH = 4 * 64;
+    var routeHead = mapTop + mapH + 66;
+    var routeTop = routeHead + (fromNJ ? 84 : 54);
+    var routeRowH = 138;
+    var routeH = groups.length * routeRowH + 8;
+    var ledgerHead = routeTop + routeH + 30, ledgerTop = ledgerHead + 56, ledgerH = 4 * 64;
     var sealHead = ledgerTop + ledgerH + 62, sealTop = sealHead + 58, sealH = sealRows * 178;
     var indexHead = sealTop + sealH + 56, indexTop = indexHead + 56, indexH = indexRows * 52 + 8;
     var footTop = indexTop + indexH + 46;
@@ -680,7 +736,49 @@
       g.fillStyle = 'rgba(247,244,236,.4)'; g.font = '400 11px ' + MONO;
       g.fillText('● 途经点位   ---- 建议动线', 100, mapTop + mapH - 24);
 
-      secHead(g, ledgerHead, '03', '这一程的数', 'LEDGER');
+      secHead(g, routeHead, '03', '行程动线', 'DAY BY DAY · ' + n + ' STOPS');
+      if (fromNJ) {
+        g.fillStyle = '#8a8170'; g.font = '400 15px ' + SANS;
+        g.fillText('南京南 → 新化南 · 高铁约 6h · 转景区包车约 1h', 72, routeHead + 48);
+      }
+      groups.forEach(function (grp, di) {
+        var cy = routeTop + di * routeRowH + 56;
+        var color = di === 0 ? '#2c5342' : di === 1 ? '#9c3b2c' : '#b08a45';
+        g.fillStyle = color; drawRound(g, 72, cy - 22, 102, 44, 22); g.fill();
+        g.fillStyle = '#f7f4ec'; g.font = '700 19px ' + MONO; g.textAlign = 'center';
+        g.fillText('DAY ' + pad2(di + 1), 123, cy + 7); g.textAlign = 'left';
+        var x1 = 196, x2 = 980;
+        g.strokeStyle = 'rgba(22,56,43,.22)'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(x1, cy); g.lineTo(x2, cy); g.stroke();
+        g.fillStyle = 'rgba(22,56,43,.32)';
+        g.beginPath(); g.moveTo(x2 + 2, cy); g.lineTo(x2 - 7, cy - 5); g.lineTo(x2 - 7, cy + 5); g.fill();
+        if (di < groups.length - 1) {
+          g.strokeStyle = '#d8d0bc'; g.lineWidth = 1; g.setLineDash([4, 5]);
+          g.beginPath(); g.moveTo(123, cy + 24); g.lineTo(123, cy + routeRowH - 22); g.stroke(); g.setLineDash([]);
+        }
+        var items = grp.items;
+        if (!items.length) {
+          g.fillStyle = '#8a8170'; g.font = '400 14px ' + SANS;
+          g.fillText('机动 / 休整，按天气与体力调整', x1 + 20, cy + 4);
+          return;
+        }
+        var gap = (x2 - x1 - 40) / Math.max(1, items.length - 1);
+        var maxName = Math.max(66, Math.min(132, gap - 14));
+        items.forEach(function (it, k) {
+          var x = items.length === 1 ? (x1 + x2) / 2 : x1 + 20 + k * gap;
+          g.fillStyle = '#f7f4ec'; g.beginPath(); g.arc(x, cy, 15, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = color; g.lineWidth = 3; g.stroke();
+          g.fillStyle = color; g.font = '700 11px ' + MONO; g.textAlign = 'center';
+          g.fillText(pad(it.idx + 1), x, cy + 4);
+          g.fillStyle = '#b08a45'; g.font = '600 12px ' + SANS;
+          g.fillText(it.slot || '途经', x, cy - 25);
+          g.fillStyle = '#16382b'; g.font = '700 15px ' + SERIF;
+          g.fillText(fitText(g, String(it.p.name || '').replace('观景台', ''), maxName), x, cy + 38);
+          g.textAlign = 'left';
+        });
+      });
+
+      secHead(g, ledgerHead, '04', '这一程的数', 'LEDGER');
       var km = routeKm(pois);
       var rows = [
         [days.length + ' 天', '行程节奏'],
@@ -697,7 +795,7 @@
         g.strokeStyle = '#e3dccb'; g.beginPath(); g.moveTo(72, ry + 46); g.lineTo(1008, ry + 46); g.stroke();
       });
 
-      secHead(g, sealHead, '04', '田垄印章', 'SEALS');
+      secHead(g, sealHead, '05', '田垄印章', 'SEALS');
       pois.forEach(function (p, i) {
         var perRow = Math.min(4, n), col = i % 4, row = Math.floor(i / 4);
         var rowCount = Math.min(4, n - row * 4);
@@ -716,7 +814,7 @@
         g.fillText('ZIQUEJIE · ' + pad2(i + 1), cx, cy + 98); g.textAlign = 'left';
       });
 
-      secHead(g, indexHead, '05', '目录', 'INDEX · 食 / 宿 / 点');
+      secHead(g, indexHead, '06', '目录', 'INDEX · 食 / 宿 / 点');
       pois.forEach(function (p, i) {
         var col = i % 2, row = Math.floor(i / 2);
         var x = 72 + col * 476, y = indexTop + row * 52;
@@ -875,7 +973,7 @@
         '<button class="cp-btn" id="cpSquare">保存方图</button>' +
         '<button class="cp-btn" id="cpCopy">复制文案</button>' +
       '</div>' +
-      '<p class="cp-note">票根长图由 Canvas 直出：1080 宽长图含点位票根、路线图、数据账、印章与目录；手机可长按保存。</p>';
+      '<p class="cp-note">票根长图由 Canvas 直出：1080 宽长图含点位票根、路线图、逐日动线、数据账、印章与目录；手机可长按保存。</p>';
     card.appendChild(shell);
     var preview = shell.querySelector('#posterPreview');
     var longCanvas = buildPoster(R, 'long');

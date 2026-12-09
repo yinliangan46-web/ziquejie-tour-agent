@@ -474,6 +474,34 @@ if(stampModal) stampModal.addEventListener('click', e=>{ if(e.target===stampModa
 if(stampShare) stampShare.addEventListener('click', shareStamps);
 function refreshStamps(){ if(stampModal && stampModal.classList.contains('open')) renderStamps(); }
 
+// 行程时间轴：景点名可点击、门票与预订入口
+const SPOT_NAMES=['丫髻寨观景台','老马凼观景台','瑶人冲观景台','八卦冲观景台','月牙山观景台','九龙坡观景台','长石梯田观景台','正龙古村','秦人古道','梅山龙宫','大熊山','油溪河漂流'];
+const SPOT_ALIAS={'丫髻寨':'丫髻寨观景台','老马凼':'老马凼观景台','瑶人冲':'瑶人冲观景台','八卦冲':'八卦冲观景台','月牙山':'月牙山观景台','九龙坡':'九龙坡观景台','长石':'长石梯田观景台','油溪河':'油溪河漂流'};
+const SPOT_MAP=new Map();
+SPOT_NAMES.forEach(n=>SPOT_MAP.set(n,n));
+Object.entries(SPOT_ALIAS).forEach(([a,f])=>SPOT_MAP.set(a,f));
+const SPOT_RE=new RegExp('('+[...SPOT_MAP.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','g');
+function linkifySpots(text){
+  return esc(text).replace(SPOT_RE,m=>`<button type="button" class="tl-spot" data-spot-name="${esc(SPOT_MAP.get(m)||m)}">${esc(m)}</button>`);
+}
+function openTicketSheet(){
+  let el=document.getElementById('ticketSheet');
+  if(!el){
+    el=document.createElement('div');
+    el.id='ticketSheet'; el.className='ticket-sheet';
+    el.innerHTML=`<div class="ts-mask"></div><div class="ts-panel">
+      <div class="ts-head"><b>紫鹊界门票 · 购买渠道</b><button type="button" class="ts-x">关闭</button></div>
+      <a class="ts-row" href="https://you.ctrip.com/sight/" target="_blank" rel="noopener"><b>携程门票</b><span>搜「紫鹊界梯田」在线购票、预约</span></a>
+      <a class="ts-row" href="https://www.meituan.com/" target="_blank" rel="noopener"><b>美团 / 大众点评</b><span>搜「紫鹊界梯田」查看当日票价</span></a>
+      <div class="ts-row"><b>官方公众号</b><span>微信搜索「紫鹊界梯田景区」，认证号内可预约</span></div>
+      <p class="ts-note">票价与优惠政策以景区当日公示为准；园内观景台不单独售票。</p>
+    </div>`;
+    document.body.appendChild(el);
+    el.querySelector('.ts-mask').addEventListener('click',()=>el.classList.remove('open'));
+    el.querySelector('.ts-x').addEventListener('click',()=>el.classList.remove('open'));
+  }
+  el.classList.add('open');
+}
 // 摄影出片卡：机位参数、出片清单、光线时间轴
 const SHOT_INFO={
   yajizhai:{lens:'24-70mm',ap:'f/8',sh:'1/125s',iso:'ISO100',comp:'前景稻穗 + 远山层次'},
@@ -522,9 +550,14 @@ function photoHudHtml(){
   const t0=rise-75, t1=set+30;
   const pos=m=>Math.max(3,Math.min(97,(m-t0)/(t1-t0)*100));
   const showNow=nowMin>=t0&&nowMin<=t1;
+  const wk=weatherKind(liveWeather?liveWeather.code:null);
+  const wxTip=wk==='clear'?'主攻日出与日落光线':wk==='fog'?'追丫髻寨/老马凼云海':wk==='overcast'?'转正龙古村人文与柔光曲线':wk==='rain'?'拍古村檐下与雨雾梯田':'';
+  const wxLine=liveWeather?`<div class="ph-wx">${liveWeather.icon} ${esc(liveWeather.text)}${wxTip?' · '+esc(wxTip):''}</div>`:'';
+  const alert=(nowMin>=gold-30&&nowMin<gold)?`<div class="ph-alert">该去占位了 · 黄金时刻还有 ${Math.round(gold-nowMin)} 分钟</div>`:'';
   return `<div class="photo-hud tone-${tone}">
     <div class="ph-top"><span>今日光线</span><span>黄金 ${fmt(gold)}—${fmt(set)}</span></div>
     <div class="ph-msg">${msg}</div>
+    ${wxLine}${alert}
     <div class="lux-rail">
       <i class="lux-gold" style="left:${pos(gold).toFixed(1)}%;width:${(pos(set)-pos(gold)).toFixed(1)}%"></i>
       ${showNow?`<i class="lux-now" style="left:${pos(nowMin).toFixed(1)}%"></i>`:''}
@@ -559,6 +592,45 @@ async function exportShotCard(card,label){
     a.click();
     toast('出片长图已生成');
   }catch(e){ toast('长图生成失败，请重试'); }
+  wrap.remove();
+}
+async function exportNineGrid(card){
+  if(typeof window.html2canvas!=='function'){ toast('长图组件还在加载，请稍后再试'); return; }
+  await ensureStampSpots();
+  const byId={}; stampSpots.forEach(s=>byId[s.id]=s);
+  const pick={sunrise:'yajizhai',curve:'yueyashan',bagua:'baguachong',sunset:'jiulongpo',harvest:'zhenglong',yao:'yaorenchong'};
+  const done=getShotDone();
+  const cells=SHOT_LIST.map((s,i)=>{
+    const sp=byId[pick[s.id]];
+    return {no:i+1,label:s.label,img:sp?assetUrl(sp.img):'',on:done.has(s.id)};
+  });
+  const cellHtml=c=>`<div class="ng-cell">
+    ${c.img?`<img src="${esc(c.img)}" alt="">`:''}
+    <span class="ng-no">NO.${String(c.no).padStart(2,'0')}</span>
+    <span class="ng-label">${esc(c.label)}</span>
+    ${c.on?'<span class="ng-done">已出片</span>':''}
+  </div>`;
+  const wrap=document.createElement('div');
+  wrap.style.cssText='position:fixed;left:-99999px;top:0;width:900px;height:900px;background:#0f1a14;padding:20px;box-sizing:border-box;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:10px;font-family:inherit';
+  wrap.innerHTML=[
+    cellHtml(cells[0]),cellHtml(cells[1]),cellHtml(cells[2]),
+    cellHtml(cells[3]),
+    `<div class="ng-center"><b>紫鹊界</b><span>出片九宫格</span><em>${done.size}/${SHOT_LIST.length} 已出片</em></div>`,
+    cellHtml(cells[4]),
+    cellHtml(cells[5]),
+    `<div class="ng-progress"><b>${done.size}/${SHOT_LIST.length}</b><span>已出片</span><i><em style="width:${(done.size/SHOT_LIST.length*100).toFixed(0)}%"></em></i></div>`,
+    `<div class="ng-motto"><b>跟着光走</b><span>下次直接来，按下快门就有</span></div>`
+  ].join('');
+  document.body.appendChild(wrap);
+  try{
+    await new Promise(r=>setTimeout(r,900));
+    const canvas=await window.html2canvas(wrap,{scale:2,backgroundColor:'#0f1a14',useCORS:true,logging:false});
+    const a=document.createElement('a');
+    a.href=canvas.toDataURL('image/png');
+    a.download='紫鹊界·出片九宫格.png';
+    a.click();
+    toast('九宫格已生成');
+  }catch(e){ toast('九宫格生成失败，请重试'); }
   wrap.remove();
 }
 
@@ -653,7 +725,7 @@ function buildAudCard(a, poiMap, foodMap, planHandler){
       <button class="aud-map-btn" type="button">${esc(TT('audMap'))}</button>
       <button class="aud-plan-btn" type="button">${TT('planForMe')}</button>
     </div>
-    ${isPhoto?`<button class="aud-export" type="button">一键生成出片长图</button>`:''}`;
+    ${isPhoto?`<div class="aud-export-row"><button class="aud-export" type="button" data-export="poster">出片长图</button><button class="aud-export" type="button" data-export="grid">九宫格</button></div>`:''}`;
 
   // 展开 / 收起线路（默认收起）
   const toggleBtn=card.querySelector('.aud-toggle');
@@ -686,8 +758,10 @@ function buildAudCard(a, poiMap, foodMap, planHandler){
     if(bar) bar.style.width=(done.size/SHOT_LIST.length*100)+'%';
     if(done.size===SHOT_LIST.length) toast('全部机位都出片了，今天收工');
   }));
-  const expBtn=card.querySelector('.aud-export');
-  if(expBtn) expBtn.addEventListener('click',()=>exportShotCard(card,label));
+  card.querySelectorAll('.aud-export').forEach(btn=>btn.addEventListener('click',()=>{
+    if(btn.dataset.export==='grid') exportNineGrid(card);
+    else exportShotCard(card,label);
+  }));
   card.querySelector('.aud-plan-btn').addEventListener('click',()=>{
     const q=`我属于「${label}」：${fitFor||''}，请按这个人群和节奏安排行程`;
     if(typeof planHandler==='function') planHandler(q); else submit(q);
@@ -1201,18 +1275,19 @@ function renderDeliver(r){
       const long=full.length>out.length+2;
       return {full,brief:out+(long?'…':''),long};
     };
-    const dayGroups=R.itinerary.map(day=>{
+    const dayGroups=R.itinerary.map((day,dayIdx)=>{
       const slots=[
         {label:'上午', value:day.morning, time:'am', glyph:'晨'},
         {label:'下午', value:day.afternoon, time:'pm', glyph:'午'},
         {label:'傍晚', value:day.evening, time:'dusk', glyph:'暮'}
       ].filter(n=>n.value && String(n.value).trim());
-      const rows=slots.map(n=>{
+      const rows=slots.map((n,si)=>{
         const b=brief(n.value);
         return `<div class="tl-node tl-${n.time}">
           <div class="tl-dot">${n.glyph}</div>
           <div class="tl-body"><div class="tl-label">${esc(n.label)}</div>
-            <div class="tl-value"><span class="tl-text" data-brief="${esc(b.brief)}" data-full="${esc(b.full)}">${esc(b.brief)}</span>${b.long?'<button type="button" class="tl-more">展开</button>':''}</div>
+            <div class="tl-value"><span class="tl-text" data-brief="${esc(b.brief)}" data-full="${esc(b.full)}">${linkifySpots(b.brief)}</span>${b.long?'<button type="button" class="tl-more">展开</button>':''}</div>
+            ${(dayIdx===0&&si===0)?'<div class="tl-links"><button type="button" class="tl-buy">景区门票 · 去购票</button></div>':''}
           </div>
         </div>`;
       }).join('');
@@ -1222,8 +1297,19 @@ function renderDeliver(r){
       ].join('');
       return `<div class="day-block"><div class="day-head">${esc(day.day)}</div><div class="timeline">${rows}</div>${facts?`<div class="day-facts">${facts}</div>`:''}</div>`;
     }).join('');
+    const fromNJ=/南京/.test(JSON.stringify(R));
+    const originHtml=`<details class="origin-card"${fromNJ?' open':''}>
+      <summary>${fromNJ?'从南京出发 · 怎么到紫鹊界':'怎么到紫鹊界'}</summary>
+      <div class="origin-rows">
+        ${fromNJ?'<div><b>高铁</b>南京南 → 新化南，约 5.5—6.5 小时；新化南站包车/打车进景区约 1 小时。</div>':''}
+        <div><b>高铁</b>长沙南 → 新化南，约 1 小时；新化南站进景区约 1 小时车程。</div>
+        ${fromNJ?'<div><b>自驾</b>南京出发约 900 公里、10—11 小时，建议长沙或新化住一晚，次日上山。</div>':'<div><b>自驾</b>导航「紫鹊界梯田景区」，山路弯多，雨雾天减速。</div>'}
+        ${fromNJ?'<div><b>飞机</b>南京禄口 → 长沙黄花，转高铁至新化南。</div>':''}
+      </div>
+      <p class="origin-note">班次与用时以 12306 / 导航实时为准。</p>
+    </details>`;
     const tlCard=sectionCard('🗺️',TT('timeline'),
-      `<div class="day-tools"><button class="speak-btn" id="tripListen">${TT('listenTrip')}</button><span>长句点「展开」看细节</span></div><div class="group-list">${dayGroups}</div>`);
+      `${originHtml}<div class="day-tools"><button class="speak-btn" id="tripListen">${TT('listenTrip')}</button><span>点景点看详情，长句点「展开」</span></div><div class="group-list">${dayGroups}</div>`);
     const tripBtn=tlCard.querySelector('#tripListen');
     let tripUtter=null;
     const tripText=[R.title||'',R.summary||'',...R.itinerary.map(d=>{
@@ -1252,7 +1338,7 @@ function renderDeliver(r){
         e.stopPropagation();
         const wrap=btn.closest('.tl-value'), span=wrap.querySelector('.tl-text');
         const open=wrap.classList.toggle('open');
-        span.textContent=open?span.dataset.full:span.dataset.brief;
+        span.innerHTML=linkifySpots(open?span.dataset.full:span.dataset.brief);
         btn.textContent=open?'收起':'展开';
       });
     });
@@ -1265,6 +1351,19 @@ function renderDeliver(r){
         const el=document.getElementById(b.dataset.jump);
         if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
       });
+    });
+    // 景点名点击看详情、门票入口
+    tlCard.addEventListener('click', async e=>{
+      const sp=e.target.closest('.tl-spot');
+      if(sp){
+        e.stopPropagation();
+        await ensureStampSpots();
+        const s=stampSpots.find(x=>x.name===sp.dataset.spotName);
+        if(s) openDetail('attraction', s);
+        return;
+      }
+      const buy=e.target.closest('.tl-buy');
+      if(buy){ e.stopPropagation(); openTicketSheet(); }
     });
   }
 
@@ -1558,7 +1657,7 @@ function toast(msg){
 
 window.submit = submit;
 inputForm.addEventListener('submit', e=>{ e.preventDefault(); submit(input.value); input.value=''; });
-chips.addEventListener('click', e=>{ var c=e.target.closest('.chip'); if(c) submit(c.getAttribute('data-q')||c.textContent); });
+chips.addEventListener('click', e=>{ var c=e.target.closest('.chip'); if(!c) return; if(c.getAttribute('data-buy')){ openTicketSheet(); return; } submit(c.getAttribute('data-q')||c.textContent); });
 
 // 拍照识景：压缩到长边 1024 后上传识别；命中点位可点开详情，未命中回退手动选景
 function fileToDataURL(file){

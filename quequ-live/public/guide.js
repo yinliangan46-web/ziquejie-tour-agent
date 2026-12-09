@@ -259,7 +259,7 @@
 
   function markerEl(s, num) {
     var el = document.createElement('div');
-    el.className = 'gd-marker kind-' + kindOf(s);
+    el.className = 'gd-marker kind-' + kindOf(s) + (hotIds.indexOf(s.id) >= 0 ? ' hot' : '');
     el.innerHTML =
       '<span class="gd-dot"><span>' + String(num).padStart(2, '0') + '</span></span>' +
       '<span class="gd-name">' + shortName(s) + '</span>';
@@ -287,7 +287,7 @@
       var marker = L.marker([s.lat, s.lng], {
         icon: L.divIcon({
           className: 'gd-icon',
-          html: '<div class="gd-marker kind-' + kindOf(s) + '">' +
+          html: '<div class="gd-marker kind-' + kindOf(s) + (hotIds.indexOf(s.id) >= 0 ? ' hot' : '') + '">' +
             '<span class="gd-dot"><span>' + String(num).padStart(2, '0') + '</span></span>' +
             '<span class="gd-name">' + shortName(s) + '</span></div>',
           iconSize: [92, 62],
@@ -351,6 +351,86 @@
     });
   }
 
+  /* ---------------- 日光罗盘：当前时刻 + 按天气推荐机位 ---------------- */
+  var SUN_TABLE = [[7,30,18,5],[7,15,18,28],[6,50,18,48],[6,22,19,8],[5,58,19,24],[5,46,19,34],[5,52,19,32],[6,8,19,14],[6,22,18,50],[6,42,18,22],[7,2,17,58],[7,16,17,50]];
+  var sunTimer = null;
+  var sunWxTimer = null;
+  var hotIds = [];
+  function sunRange(now) {
+    var t = SUN_TABLE[now.getMonth()] || SUN_TABLE[11];
+    return { rise: t[0] * 60 + t[1], set: t[2] * 60 + t[3] };
+  }
+  function fmtMin(m) {
+    m = Math.max(0, Math.round(m));
+    return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
+  }
+  function weatherNow() { return (typeof liveWeather !== 'undefined' && liveWeather) || null; }
+  function recommendNow() {
+    var now = new Date(), m = now.getHours() * 60 + now.getMinutes(), sr = sunRange(now);
+    var w = weatherNow(), text = w ? w.text : '';
+    var ids, tag, cta = '此刻去';
+    if (m >= sr.set + 40 || m < sr.rise - 40) {
+      ids = ['yajizhai']; cta = m >= sr.set + 40 ? '明早去' : '天亮去';
+      tag = m >= sr.set + 40 ? '夜深 · 明早日出' : '天亮前 · 去占位';
+    } else if (/雨|雪|雷/.test(text)) { ids = ['meishanlonggong', 'zhenglong', 'qinren', 'yaorenchong']; tag = '雨天转室内'; }
+    else if (/雾/.test(text)) { ids = ['yajizhai', 'laomadang', 'changshi']; tag = '雾天守云海'; }
+    else if (m < sr.rise + 50) { ids = ['yajizhai', 'laomadang', 'changshi']; tag = '日出金光'; }
+    else if (m > sr.set - 80) { ids = ['yueyashan', 'baguachong', 'jiulongpo']; tag = '日落黄金光'; }
+    else { ids = ['yueyashan', 'baguachong', 'zhenglong']; tag = '午后慢游'; }
+    var spot = ids.map(byId).filter(Boolean)[0] || null;
+    return { spot: spot, ids: ids, tag: tag, cta: cta, m: m, sr: sr, w: w };
+  }
+  function arcPoint(t) {
+    var p0 = { x: 8, y: 38 }, p1 = { x: 56, y: -2 }, p2 = { x: 104, y: 38 };
+    var u = 1 - t;
+    return { x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x, y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y };
+  }
+  function renderSunbar() {
+    var box = $('guideSunbar');
+    if (!box) return;
+    var rec = recommendNow(), sr = rec.sr;
+    hotIds = rec.ids.filter(byId);
+    var t = Math.min(1, Math.max(0, (rec.m - sr.rise) / Math.max(1, sr.set - sr.rise)));
+    var pt = arcPoint(t), w = rec.w;
+    var wTxt = w ? (w.icon + ' ' + w.text + ' ' + w.t + '°') : '天气加载中';
+    box.innerHTML =
+      '<div class="gsb-arc"><svg viewBox="0 0 112 52" aria-hidden="true">' +
+        '<path d="M8 38 Q56 -2 104 38" fill="none" stroke="rgba(22,56,43,.18)" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M8 38 Q56 -2 104 38" fill="none" stroke="#c9a25e" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (t * 100).toFixed(1) + ' 100"/>' +
+        '<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="4.6" fill="#b08a45" stroke="#f7f4ec" stroke-width="1.6"/>' +
+        '<text x="9" y="50" text-anchor="start" class="gsb-t">' + fmtMin(sr.rise) + '</text>' +
+        '<text x="103" y="50" text-anchor="end" class="gsb-t">' + fmtMin(sr.set) + '</text>' +
+      '</svg></div>' +
+      '<div class="gsb-info">' +
+        '<div class="gsb-now"><b>' + fmtMin(rec.m) + '</b><span>' + wTxt + '</span></div>' +
+        (rec.spot ? '<button type="button" class="gsb-rec" id="gsbRec">' + rec.cta + ' <b>' + shortName(rec.spot) + '</b><i>' + rec.tag + '</i></button>'
+                  : '<div class="gsb-now"><span>' + rec.tag + '</span></div>') +
+      '</div>';
+    var recBtn = $('gsbRec');
+    if (recBtn) recBtn.addEventListener('click', function () { focusSpot(rec.spot); });
+    if (!sunTimer) sunTimer = setInterval(function () {
+      var m = $('guideModal');
+      if (m && m.classList.contains('open')) renderSunbar();
+    }, 60000);
+    if (!w && !sunWxTimer) sunWxTimer = setTimeout(function () {
+      sunWxTimer = null;
+      var m = $('guideModal');
+      if (m && m.classList.contains('open')) renderSunbar();
+    }, 2500);
+  }
+  function focusSpot(s) {
+    if (!s) return;
+    var num = (stampSpots || []).indexOf(s) + 1;
+    if (!map) { openSheet(s, null, num); return; }
+    if (activeKey !== 'all' && kindOf(s) !== activeKey) { activeKey = 'all'; renderGuide(); }
+    setTimeout(function () {
+      if (!map) return;
+      if (engine === 'amap') map.setZoomAndCenter(15, [s.lng, s.lat]);
+      else map.setView([s.lat, s.lng], 15);
+      setTimeout(function () { openSheet(s, null, num); }, 420);
+    }, 80);
+  }
+
   function renderOffmap() {
     var box = $('guideOffmap');
     if (!box) {
@@ -402,6 +482,7 @@
     clearOverlays();
     closeSheet();
     renderChips();
+    renderSunbar();
     renderOffmap();
     var visible = visibleSpots();
 
@@ -502,6 +583,7 @@
     var tools = $('guideTools');
     if (tools) tools.style.display = 'none';
     renderChips();
+    renderSunbar();
     renderOffmap();
     if (!(stampSpots || []).length) {
       box.innerHTML = '<div class="guide-fallback"><div class="gfb-title">梯田导览</div><p>点位数据暂时没加载出来，请稍后重试。</p></div>';

@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</title>
-<link rel="stylesheet" href="style.css?v=89" />
+<link rel="stylesheet" href="style.css?v=93" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
@@ -132,6 +132,7 @@
 
 <form class="input-bar" id="inputForm">
   <div class="chips" id="chips">
+    <button class="chip" data-buy="1"><span>🎫</span> 门票 / 官方入口</button>
     <button class="chip" data-i18n="chip4">紫鹊界梯田是什么时候开垦的</button>
     <button class="chip" data-i18n="chip5">灌水期和秋收期分别是什么时候</button>
     <button class="chip" data-i18n="chip6">紫鹊界周边还有什么可玩</button>
@@ -193,7 +194,9 @@
           <div class="pc-count"><b id="stampHeroCount">0</b><span>/ 12 枚</span></div>
           <div class="pc-cover-title">梯田护照</div>
         </div>
+        <div class="pc-rank" id="stampRank"></div>
         <div class="pc-progress"><div class="pc-bar"><i id="stampBarFill"></i></div><span id="stampCount">0/12</span></div>
+        <div class="pc-terraces" id="stampTerraces" aria-hidden="true"></div>
         <p class="pc-hint">走到、拍到，才算真正到过。点任意印章查看盖章方式。</p>
         <div class="pc-unlock" id="stampUnlock">集齐 12 枚，解锁「渠长章」</div>
       </div>
@@ -343,6 +346,7 @@
     <div class="guide-body">
       <div class="guide-map" id="guideMap"></div>
       <div class="guide-paper" aria-hidden="true"></div>
+      <div class="guide-sunbar" id="guideSunbar"></div>
       <div class="guide-filters" id="guideFilters"></div>
       <div class="guide-legend" id="guideLegend">
         <div class="gl-row"><span class="gl-dot sunrise"></span>日出机位</div>
@@ -361,10 +365,10 @@
 <script src="en-data.js?v=88"></script>
 <script src="ja-data.js?v=88"></script>
 <script src="ko-data.js?v=88"></script>
-<script src="app.js?v=89"></script>
+<script src="app.js?v=92"></script>
 <script src="welcome.js?v=66"></script>
 <script src="enhance.js?v=66"></script>
-<script src="features-live.js?v=68"></script>
-<script src="guide.js?v=85"></script>
+<script src="features-live.js?v=69"></script>
+<script src="guide.js?v=87"></script>
 </body>
 </html>
