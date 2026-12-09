@@ -474,7 +474,94 @@ if(stampModal) stampModal.addEventListener('click', e=>{ if(e.target===stampModa
 if(stampShare) stampShare.addEventListener('click', shareStamps);
 function refreshStamps(){ if(stampModal && stampModal.classList.contains('open')) renderStamps(); }
 
-// 多天线路完全由后端 audiencePlans.days 提供，标签写几天就排几天
+// 摄影出片卡：机位参数、出片清单、光线时间轴
+const SHOT_INFO={
+  yajizhai:{lens:'24-70mm',ap:'f/8',sh:'1/125s',iso:'ISO100',comp:'前景稻穗 + 远山层次'},
+  laomadang:{lens:'16-35mm',ap:'f/11',sh:'1/200s',iso:'ISO100',comp:'低角度俯拍，田垄做引导线'},
+  yaorenchong:{lens:'70-200mm',ap:'f/8',sh:'1/250s',iso:'ISO200',comp:'长焦压缩，田埂纹理'},
+  jiulongpo:{lens:'70-200mm',ap:'f/11',sh:'1/60s',iso:'ISO100',comp:'龙鳞曲线 + 村落同框'},
+  yueyashan:{lens:'24-70mm',ap:'f/8',sh:'1/160s',iso:'ISO100',comp:'侧逆光曲线，人物放右下'},
+  baguachong:{lens:'16-35mm',ap:'f/11',sh:'1/125s',iso:'ISO100',comp:'高机位俯拍八卦阵'},
+  zhenglong:{lens:'35mm',ap:'f/2.8',sh:'1/250s',iso:'ISO400',comp:'青瓦木屋做背景，抓晒秋'}
+};
+const SHOT_LIST=[
+  {id:'sunrise',label:'云海日出',hint:'丫髻寨 / 月牙山'},
+  {id:'curve',label:'梯田曲线',hint:'月牙山 / 八卦冲'},
+  {id:'bagua',label:'八卦田俯拍',hint:'八卦冲'},
+  {id:'sunset',label:'龙鳞日落',hint:'九龙坡'},
+  {id:'harvest',label:'晒秋人文',hint:'正龙古村'},
+  {id:'yao',label:'瑶寨遗迹',hint:'瑶人冲'}
+];
+const SHOT_KEY='qq_shot_done';
+function getShotDone(){ try{ return new Set(JSON.parse(localStorage.getItem(SHOT_KEY)||'[]')); }catch(e){ return new Set(); } }
+function saveShotDone(s){ try{ localStorage.setItem(SHOT_KEY, JSON.stringify([...s])); }catch(e){} }
+// 紫鹊界日出/日落近似（NOAA 简化式，误差约几分钟）
+function sunTimes(lat,lng,tz){
+  const d=new Date();
+  const doy=Math.floor((d-new Date(d.getFullYear(),0,0))/86400000);
+  const rad=Math.PI/180;
+  const decl=23.44*rad*Math.sin(2*Math.PI*(284+doy)/365);
+  const latR=lat*rad;
+  let cosH=Math.cos(90.833*rad)/(Math.cos(latR)*Math.cos(decl))-Math.tan(latR)*Math.tan(decl);
+  cosH=Math.max(-1,Math.min(1,cosH));
+  const H=Math.acos(cosH)/rad/15;
+  const noon=12-lng/15+tz;
+  return {rise:noon-H, set:noon+H};
+}
+function photoHudHtml(){
+  const t=sunTimes(27.7019,110.929,8);
+  const now=new Date(), nowMin=now.getHours()*60+now.getMinutes();
+  const rise=t.rise*60, set=t.set*60, gold=set-60;
+  const fmt=m=>{ m=((Math.round(m)%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+  const dur=m=>{ m=Math.max(1,Math.round(m)); return m>=60?(Math.floor(m/60)+' 小时 '+(m%60)+' 分'):(m+' 分钟'); };
+  let msg, tone='day';
+  if(nowMin<rise-60){ msg='距日出 '+dur(rise-nowMin); tone='dawn'; }
+  else if(nowMin<gold){ msg='距黄金时刻 '+dur(gold-nowMin); }
+  else if(nowMin<set){ msg='黄金时刻进行中 · 距日落 '+dur(set-nowMin); tone='gold'; }
+  else { msg='光线已收工 · 明晨 '+fmt(rise)+' 日出'; tone='night'; }
+  const t0=rise-75, t1=set+30;
+  const pos=m=>Math.max(3,Math.min(97,(m-t0)/(t1-t0)*100));
+  const showNow=nowMin>=t0&&nowMin<=t1;
+  return `<div class="photo-hud tone-${tone}">
+    <div class="ph-top"><span>今日光线</span><span>黄金 ${fmt(gold)}—${fmt(set)}</span></div>
+    <div class="ph-msg">${msg}</div>
+    <div class="lux-rail">
+      <i class="lux-gold" style="left:${pos(gold).toFixed(1)}%;width:${(pos(set)-pos(gold)).toFixed(1)}%"></i>
+      ${showNow?`<i class="lux-now" style="left:${pos(nowMin).toFixed(1)}%"></i>`:''}
+      <span class="lux-tick tick-l" style="left:${pos(rise).toFixed(1)}%">日出</span>
+      <span class="lux-tick tick-r" style="left:${pos(set).toFixed(1)}%">日落</span>
+    </div>
+  </div>`;
+}
+function shotListHtml(){
+  const done=getShotDone();
+  return `<div class="shot-list">
+    <div class="shot-head"><span>出片清单</span><span class="shot-count">${done.size}/${SHOT_LIST.length}</span></div>
+    <div class="shot-progress"><i style="width:${(done.size/SHOT_LIST.length*100).toFixed(0)}%"></i></div>
+    <div class="shot-items">${SHOT_LIST.map(s=>`<button type="button" class="shot-item ${done.has(s.id)?'on':''}" data-shot="${s.id}"><i>✓</i><span>${s.label}</span></button>`).join('')}</div>
+  </div>`;
+}
+async function exportShotCard(card,label){
+  if(typeof window.html2canvas!=='function'){ toast('长图组件还在加载，请稍后再试'); return; }
+  const wrap=document.createElement('div');
+  wrap.style.cssText='position:fixed;left:-99999px;top:0;width:600px;background:#fffdf8;padding:20px;box-sizing:border-box;border-radius:20px';
+  const clone=card.cloneNode(true);
+  clone.style.width='560px';
+  const rw=clone.querySelector('.aud-route-wrap'); if(rw) rw.removeAttribute('hidden');
+  const tb=clone.querySelector('.aud-toggle'); if(tb) tb.remove();
+  wrap.appendChild(clone); document.body.appendChild(wrap);
+  try{
+    await new Promise(r=>setTimeout(r,500));
+    const canvas=await window.html2canvas(wrap,{scale:2,backgroundColor:'#fffdf8',useCORS:true,logging:false});
+    const a=document.createElement('a');
+    a.href=canvas.toDataURL('image/png');
+    a.download='紫鹊界·出片作战卡.png';
+    a.click();
+    toast('出片长图已生成');
+  }catch(e){ toast('长图生成失败，请重试'); }
+  wrap.remove();
+}
+
 function audDayLabel(i){
   const l=curLang();
   if(l==='en') return 'Day '+(i+1);
@@ -510,11 +597,14 @@ function buildAudCard(a, poiMap, foodMap, planHandler){
     const displayName=isLocal?localName:zhName;
     const ph = n.poiId ? '🌾' : '🍲';
     const thumb = `<span class="route-thumb" data-ph="${ph}">${linked&&linked.img?`<img src="${esc(assetUrl(linked.img))}" alt="" onerror="this.remove()">`:''}</span>`;
-    return `<div class="route-node">
+    const shot=(a.id==='a-photo'&&SHOT_INFO[n.poiId])?SHOT_INFO[n.poiId]:null;
+    const shotHtml=shot?`<span class="route-shot"><span class="sh-tech">${shot.lens} · ${shot.ap} · ${shot.sh} · ${shot.iso}</span><span class="sh-compose">${esc(shot.comp)}</span></span>`:'';
+    return `<div class="route-node${shot?' has-shot':''}">
       ${thumb}
       <span class="route-slot">${esc(rn.slot)}</span>
       <span class="route-name">${esc(displayName)}</span>
       <span class="route-note">${esc(n.note||'')}</span>
+      ${shotHtml}
     </div>`;
   }).join('');
 
@@ -543,23 +633,27 @@ function buildAudCard(a, poiMap, foodMap, planHandler){
     </div>` : '';
 
   const card=document.createElement('div'); card.className='aud-card';
+  const isPhoto=a.id==='a-photo';
   card.innerHTML=`
     <div class="aud-head"><span class="aud-label">${esc(label)}</span>${a.bestDays?`<span class="aud-days">${esc(a.bestDays)}</span>`:''}</div>
     <div class="aud-brief">
       ${fitFor?`<p class="aud-fit"><b>${TT('audFit')}</b>${esc(fitFor)}</p>`:''}
       ${pace?`<p class="aud-pace"><b>${TT('audPace')}</b>${esc(pace)}</p>`:''}
     </div>
+    ${isPhoto?photoHudHtml():''}
     <button class="aud-toggle" type="button" aria-expanded="false">
       <span class="aud-toggle-label">${esc(TT('audExpand'))}</span>
       <span class="aud-toggle-ic" aria-hidden="true">▾</span>
     </button>
     <div class="aud-route-wrap" hidden>${tabs}${panes}</div>
+    ${isPhoto?shotListHtml():''}
     ${foodHtml}
     ${cautions?`<details class="aud-caution"><summary>⚠ ${TT('audNote')}</summary><p>${esc(cautions)}</p></details>`:''}
     <div class="aud-actions">
       <button class="aud-map-btn" type="button">${esc(TT('audMap'))}</button>
       <button class="aud-plan-btn" type="button">${TT('planForMe')}</button>
-    </div>`;
+    </div>
+    ${isPhoto?`<button class="aud-export" type="button">一键生成出片长图</button>`:''}`;
 
   // 展开 / 收起线路（默认收起）
   const toggleBtn=card.querySelector('.aud-toggle');
@@ -581,6 +675,19 @@ function buildAudCard(a, poiMap, foodMap, planHandler){
   card.querySelectorAll('.aud-food').forEach(btn=>btn.addEventListener('click',()=>{
     const f=foodMap[btn.dataset.food]; if(f) openDetail('food', f);
   }));
+  // 摄影卡：出片清单勾选
+  card.querySelectorAll('.shot-item').forEach(btn=>btn.addEventListener('click',()=>{
+    const done=getShotDone(), id=btn.dataset.shot;
+    if(done.has(id)) done.delete(id); else done.add(id);
+    saveShotDone(done);
+    btn.classList.toggle('on', done.has(id));
+    const cnt=card.querySelector('.shot-count'), bar=card.querySelector('.shot-progress i');
+    if(cnt) cnt.textContent=done.size+'/'+SHOT_LIST.length;
+    if(bar) bar.style.width=(done.size/SHOT_LIST.length*100)+'%';
+    if(done.size===SHOT_LIST.length) toast('全部机位都出片了，今天收工');
+  }));
+  const expBtn=card.querySelector('.aud-export');
+  if(expBtn) expBtn.addEventListener('click',()=>exportShotCard(card,label));
   card.querySelector('.aud-plan-btn').addEventListener('click',()=>{
     const q=`我属于「${label}」：${fitFor||''}，请按这个人群和节奏安排行程`;
     if(typeof planHandler==='function') planHandler(q); else submit(q);

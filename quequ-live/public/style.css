@@ -539,6 +539,37 @@ table.budget th{color:var(--muted);font-weight:600}
 .aud-plan-btn{flex:1;background:var(--green);color:#fff;border-color:var(--green);font-weight:700}
 .aud-plan-btn:active,.aud-map-btn:active{transform:scale(.98)}
 
+/* 摄影出片卡：光线时间轴 */
+.photo-hud{position:relative;overflow:hidden;border-radius:14px;padding:11px 13px 30px;background:linear-gradient(120deg,#1d2742 0%,#3b2b3f 55%,#7a3b2e 100%);color:#fff}
+.photo-hud::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 82% 18%,rgba(255,214,143,.35),transparent 42%),radial-gradient(circle at 12% 88%,rgba(120,150,220,.25),transparent 46%);pointer-events:none}
+.ph-top{display:flex;justify-content:space-between;font-size:.68rem;letter-spacing:.4px;opacity:.82;position:relative}
+.ph-msg{font-size:.9rem;font-weight:800;margin-top:3px;position:relative}
+.lux-rail{position:relative;height:7px;border-radius:99px;margin-top:16px;background:linear-gradient(90deg,#26324f,#4b6ea8,#e8a87c,#ffd89b,#f08a5d,#7a3b2e)}
+.lux-gold{position:absolute;top:-2px;bottom:-2px;border-radius:99px;background:linear-gradient(90deg,rgba(255,207,112,.18),rgba(255,207,112,.72));box-shadow:0 0 10px rgba(255,207,112,.45)}
+.lux-now{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid #ffcf70;transform:translate(-50%,-50%);box-shadow:0 0 0 4px rgba(255,207,112,.28);z-index:2}
+.lux-tick{position:absolute;top:11px;font-size:.6rem;white-space:nowrap;opacity:.9;color:#ffe6bf}
+.lux-tick.tick-l{transform:translateX(0)}
+.lux-tick.tick-r{transform:translateX(-100%)}
+/* 机位参数胶囊 */
+.route-node.has-shot{grid-template-areas:"thumb slot name" "thumb slot note" "thumb slot shot"}
+.route-shot{grid-area:shot;display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.route-shot span{font-size:.6rem;padding:2px 7px;border-radius:6px;background:rgba(44,83,66,.07);color:var(--green-dark);letter-spacing:.2px;white-space:nowrap}
+.route-shot .sh-compose{background:#fff3e4;color:#a4642b}
+/* 出片清单 */
+.shot-list{border-top:1px dashed var(--line);padding-top:9px;display:flex;flex-direction:column;gap:8px}
+.shot-head{display:flex;align-items:center;justify-content:space-between;font-size:.78rem;font-weight:800;color:var(--green-dark)}
+.shot-count{font-size:.72rem;color:#a4642b;background:#fff3e4;border-radius:999px;padding:2px 9px}
+.shot-progress{height:6px;border-radius:99px;background:rgba(44,83,66,.12);overflow:hidden}
+.shot-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e0a04a,#c96b3c);transition:width .3s ease}
+.shot-items{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.shot-item{display:flex;align-items:center;gap:6px;font-family:inherit;font-size:.74rem;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;cursor:pointer;text-align:left;transition:border-color .15s,background .15s,color .15s}
+.shot-item i{width:14px;height:14px;border-radius:4px;border:1.5px solid #c9bfae;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.64rem;font-style:normal;color:#fff;line-height:1}
+.shot-item.on{border-color:#c96b3c;background:#fff6ee;color:var(--ink);font-weight:700}
+.shot-item.on i{background:#c96b3c;border-color:#c96b3c}
+/* 出片长图按钮 */
+.aud-export{width:100%;border:0;border-radius:12px;padding:9px 12px;background:linear-gradient(90deg,#c96b3c,#e0a04a);color:#fff;font-family:inherit;font-size:.82rem;font-weight:800;letter-spacing:.3px;cursor:pointer;box-shadow:0 10px 22px -14px rgba(201,107,60,.9)}
+.aud-export:active{transform:scale(.99)}
+
 /* ===== 预算分档 ===== */
 .budget-guide{display:flex;flex-direction:column;gap:10px}
 .budget-level{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}
@@ -634,6 +665,7 @@ body[data-theme=dark] .w-now{color:var(--ink)}
 /* 电子集章册（票券印章风） */
 .stamp-modal{max-width:500px}
 .audience-modal{max-width:640px}
+.audience-modal .stamp-body{padding-bottom:96px}
 .stamp-body{padding:16px 16px 20px;overflow-y:auto}
 .stamp-progress-meta{display:flex;align-items:center;justify-content:space-between;font-weight:700;color:var(--green-dark);margin-bottom:8px}
 #stampAllDone{color:var(--gold);font-weight:700}
