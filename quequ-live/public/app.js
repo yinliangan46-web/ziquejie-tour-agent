@@ -378,6 +378,30 @@ function openDetail(kind, item){
     html += `<div class="detail-grid">${cells.map(c=>`<div class="grid-cell"><div class="cell-ic">${c[0]}</div><div class="cell-meta"><div class="cell-label">${c[1]}</div><div class="cell-value">${esc(c[2])}</div></div></div>`).join('')}</div>`;
   }
 
+  // v95 创新：景点「此刻出片指数」+ 一键出片卡/排行程；美食「出片贴士 + 排进饭点」
+  if((kind==='poi'||kind==='surround') && item.id && typeof window.spotShotScore==='function'){
+    const sc=window.spotShotScore(item);
+    html += `<div class="detail-live">
+      <div class="dl-ring" style="--p:${sc.score}"><span>${sc.score}</span><i>出片指数</i></div>
+      <div class="dl-info">
+        <div class="dl-phase">现在 · ${esc(sc.phase)}</div>
+        <p class="dl-advice">${esc(sc.advice)}</p>
+        <div class="dl-actions">
+          <button class="dl-btn primary" id="dlShot">📸 生成此刻出片卡</button>
+          <button class="dl-btn" id="dlPlan">排进行程</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  if(kind==='food'){
+    const hr=new Date().getHours();
+    const meal=hr<10?'早餐':(hr<15?'午餐':'晚餐');
+    html += `<div class="detail-live food-live">
+      <p class="dl-advice">📸 美食出片：趁热上桌时拍，侧逆光加一丝热气最诱人；饭点前往更地道。</p>
+      <div class="dl-actions"><button class="dl-btn primary" id="dlFoodPlan">🍚 排进${meal}</button></div>
+    </div>`;
+  }
+
   // 标签云
   if(item.tags && item.tags.length){
     html += `<div class="detail-badges">${item.tags.map(t=>`<span class="item-badge">${esc(t)}</span>`).join('')}</div>`;
@@ -411,6 +435,12 @@ function openDetail(kind, item){
     if(ut){ ut.onend=()=>{ guideSpeak.classList.remove('speaking'); guideSpeak.textContent=TT('listen'); }; }
     guideSpeak.classList.add('speaking'); guideSpeak.textContent=TT('stop');
   });
+  const dlShot=document.getElementById('dlShot');
+  if(dlShot) dlShot.addEventListener('click',()=>{ closeDetail(); if(window.openShotFor) setTimeout(()=>window.openShotFor(item.id),180); });
+  const dlPlan=document.getElementById('dlPlan');
+  if(dlPlan) dlPlan.addEventListener('click',()=>{ const inp=document.getElementById('input'); if(inp){ inp.value='把'+dName+'排进行程'+(item.bestTime?'，最好在'+item.bestTime+'前后':''); closeDetail(); inp.focus(); toast('已放进输入框，点发送让鹊渠重排'); } });
+  const dlFoodPlan=document.getElementById('dlFoodPlan');
+  if(dlFoodPlan) dlFoodPlan.addEventListener('click',()=>{ const hr=new Date().getHours(); const meal=hr<10?'早餐':(hr<15?'午餐':'晚餐'); const inp=document.getElementById('input'); if(inp){ inp.value='把'+dName+'安排进'+meal+'，顺路就好'; closeDetail(); inp.focus(); toast('已放进输入框，点发送让鹊渠安排'); } });
   detailModal.classList.add('open');
 }
 function closeDetail(){ detailModal.classList.remove('open'); detailBody.innerHTML=''; }

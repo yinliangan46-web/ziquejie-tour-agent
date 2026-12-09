@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</title>
-<link rel="stylesheet" href="style.css?v=94" />
+<link rel="stylesheet" href="style.css?v=95" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
@@ -214,6 +214,7 @@
         <p class="foot-hint" data-i18n="stampTip">走到、拍到，才算真正到过。点亮点位，在地图上连成你的足迹。</p>
         <div class="foot-unlock" id="stampUnlock">还差 12 枚 · 集齐解锁「渠长章」</div>
       </div>
+      <div class="foot-sec"><span>点亮记录</span><i id="footYearB">2026</i></div>
       <div class="foot-grid" id="stampGrid"></div>
       <div class="foot-actions">
         <button class="stamp-action-btn" id="stampNearby">定位附近点位</button>
@@ -251,6 +252,7 @@
           <button class="vf-locate" id="shotLocate">定位</button>
         </div>
       </div>
+      <div class="shot-spot-strip" id="shotSpotStrip"></div>
       <div class="shot-shutter-row">
         <button class="shot-shutter" id="shotShutter" type="button"><i></i><span>拍一张出片</span></button>
         <span class="shot-shutter-hint">盖上参数印章，生成可分享的出片卡</span>
@@ -388,10 +390,10 @@
 <script src="en-data.js?v=88"></script>
 <script src="ja-data.js?v=88"></script>
 <script src="ko-data.js?v=88"></script>
-<script src="app.js?v=93"></script>
+<script src="app.js?v=94"></script>
 <script src="welcome.js?v=67"></script>
 <script src="enhance.js?v=66"></script>
-<script src="features-live.js?v=70"></script>
-<script src="guide.js?v=88"></script>
+<script src="features-live.js?v=71"></script>
+<script src="guide.js?v=89"></script>
 </body>
 </html>

@@ -899,8 +899,76 @@ body[data-theme=dark] .w-now{color:var(--ink)}
 .foot-empty{grid-column:1/-1;color:var(--muted);font-size:.82rem;text-align:center;padding:22px 0}
 .foot-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 
+/* ===== v95 足迹地图：完全对标高德「点亮」深色主题（高对比、白字、暗底） ===== */
+#stampModal .modal{background:#0d130f;color:#eef4f0;border:1px solid rgba(255,255,255,.08)}
+#stampModal .modal-head{background:transparent;border-bottom:1px solid rgba(255,255,255,.07)}
+#stampModal .modal-head h3{color:#f3f6f2;font-weight:800;letter-spacing:1px}
+#stampModal .modal-close{color:#c9d6cd}
+#stampModal .modal-close:hover{color:#fff}
+#stampModal .stamp-body{background:#0d130f}
+#stampModal .foot-cover{background:transparent;box-shadow:none;margin-bottom:6px}
+#stampModal .foot-map-bg{background:radial-gradient(120% 82% at 82% 6%,rgba(74,214,255,.10),transparent 60%),radial-gradient(110% 75% at 8% 96%,rgba(217,164,65,.10),transparent 60%),linear-gradient(180deg,#0a1418,#0c1f18 60%,#0a1710);border-radius:16px}
+#stampModal .foot-cover{padding:16px 15px 14px}
+#stampModal .foot-count b{color:#ffffff;font-size:2.9rem;text-shadow:0 2px 18px rgba(74,214,255,.25)}
+#stampModal .foot-count span{color:#b9c8bf}
+#stampModal .foot-title{color:#ffffff;opacity:1;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+#stampModal .foot-top{color:#9fb3a8;opacity:.85}
+#stampModal .foot-pill{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#e7efe9}
+#stampModal .foot-tabs button{background:#1a231c;border-color:rgba(255,255,255,.06);color:#c2cfc6}
+#stampModal .foot-tabs button i{background:rgba(255,255,255,.1);color:#d7e1da}
+#stampModal .foot-tabs button.active{background:#ece7da;border-color:#ece7da;color:#16241a;box-shadow:0 6px 16px -8px rgba(0,0,0,.6)}
+#stampModal .foot-tabs button.active i{background:rgba(22,36,26,.16);color:#16241a}
+#stampModal .foot-bar{background:rgba(255,255,255,.14)}
+#stampModal .foot-progress span{color:#b9c8bf}
+#stampModal .foot-hint{color:#a9bab0;opacity:.9}
+#stampModal .foot-unlock{border-color:rgba(255,255,255,.28);color:#c7d4cb;opacity:.95}
+#stampModal .foot-unlock.done{background:rgba(217,164,65,.22);border-color:#d9a441;color:#f0d9a6}
+#stampModal .foot-rank .pr-text b{color:#f0d9a6}
+#stampModal .foot-rank .pr-text i{color:#9fb3a8}
+#stampModal .foot-sec{display:flex;align-items:baseline;justify-content:space-between;margin:6px 2px 12px;color:#f3f6f2;font-weight:800;font-size:1.06rem;letter-spacing:1px}
+#stampModal .foot-sec i{font-style:normal;font-family:var(--mono,monospace);font-size:1.3rem;font-weight:800;color:#7e8f85;letter-spacing:2px}
+#stampModal .foot-grid{grid-template-columns:repeat(2,1fr);gap:12px}
+#stampModal .foot-card{background:#151d17;border-color:rgba(255,255,255,.07);border-radius:14px;padding-bottom:9px}
+#stampModal .foot-card.on{border-color:rgba(217,164,65,.35)}
+#stampModal .fc-photo{aspect-ratio:4/3;border-radius:14px 14px 0 0}
+#stampModal .fc-name{color:#f3f6f2;font-size:.92rem;padding:0 10px}
+#stampModal .foot-card.on .fc-name{color:#ffffff}
+#stampModal .foot-card.off .fc-name{color:#8d9c93}
+#stampModal .fc-date{color:#9aa9a0;font-size:.72rem;padding:0 10px}
+#stampModal .foot-card.off .fc-date{color:#7d8c83}
+#stampModal .fc-stamp{top:8px;left:8px;right:auto;bottom:auto;width:60px;height:60px;transform:rotate(-15deg)}
+#stampModal .fc-plus,#stampModal .fc-lock{top:auto;bottom:auto;top:8px;left:8px}
+#stampModal .foot-empty{color:#8d9c93}
+#stampModal .foot-actions .stamp-action-btn{background:#1a231c;border:1px solid rgba(255,255,255,.12);color:#dfe7e1}
+#stampModal .foot-actions .stamp-action-btn.primary{background:linear-gradient(135deg,#d9a441,#c98a2b);color:#16241a;border-color:#f0d9a6;font-weight:700}
+#stampModal .stamp-tip{color:#7d8c83}
+@media (max-width:380px){ #stampModal .foot-grid{grid-template-columns:repeat(2,1fr)} }
+
 /* ================= v66 新增：此刻出片卡 ================= */
 .shot-modal{max-width:540px}
+/* v95 出片卡：全部点位缩略图选择条 */
+.shot-spot-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;margin-bottom:12px;scrollbar-width:none}
+.shot-spot-strip::-webkit-scrollbar{display:none}
+.shot-spot-dot{flex:none;width:60px;display:flex;flex-direction:column;align-items:center;gap:4px;border:none;background:transparent;cursor:pointer;font-family:inherit;padding:0}
+.shot-spot-dot img{width:56px;height:56px;border-radius:14px;object-fit:cover;border:2px solid transparent;opacity:.55;transition:all .15s;background:#1c3a2c}
+.shot-spot-dot span{font-size:.62rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60px}
+.shot-spot-dot.active img{border-color:var(--green);opacity:1;box-shadow:0 0 0 3px rgba(47,107,79,.18)}
+.shot-spot-dot.active span{color:var(--green-dark);font-weight:700}
+
+/* v95 详情创新：此刻出片指数 + 快捷操作（景点/美食） */
+.detail-live{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#102b1f,#1e4a36);color:#eef4f0;border-radius:16px;padding:14px;margin:12px 0;box-shadow:var(--shadow-sm)}
+.dl-ring{position:relative;flex:none;width:84px;height:84px;border-radius:50%;background:conic-gradient(#e2b45c calc(var(--p,0)*1%),rgba(255,255,255,.12) 0);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dl-ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#132a1f}
+.dl-ring span{position:relative;font-size:1.7rem;font-weight:800;line-height:1;color:#f0d9a6}
+.dl-ring i{position:relative;font-style:normal;font-size:.54rem;color:#c9d6cd;letter-spacing:1px;margin-top:2px}
+.dl-info{flex:1;min-width:0}
+.dl-phase{font-size:.82rem;color:#f0d9a6;font-weight:700;margin-bottom:3px}
+.dl-advice{font-size:.76rem;line-height:1.55;color:#d4e0d7;margin:0 0 9px}
+.dl-actions{display:flex;gap:7px;flex-wrap:wrap}
+.dl-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#eef4f0;font-size:.74rem;padding:7px 11px;border-radius:10px;cursor:pointer;font-family:inherit}
+.dl-btn.primary{background:linear-gradient(135deg,#e2b45c,#d9a441);color:#16241a;border-color:#f0d9a6;font-weight:700}
+.food-live{flex-direction:column;align-items:stretch;gap:8px}
+.food-live .dl-advice{margin:0}
 .vf{position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(150deg,#102b1f,#1e4a36 62%,#2f6b4f);color:#f7f4ec;padding:14px 15px 13px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
 .vf::after{content:"";position:absolute;right:-40px;bottom:-80px;width:220px;height:220px;border:1px solid rgba(247,244,236,.1);border-radius:50%;box-shadow:0 0 0 26px rgba(247,244,236,.04),0 0 0 56px rgba(247,244,236,.03);pointer-events:none}
 .vf-top{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono,monospace);font-size:0.62rem;letter-spacing:1.6px;opacity:.72}
@@ -1089,7 +1157,32 @@ body[data-theme=dark] .w-now{color:var(--ink)}
 .gls-grid button{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 3px;cursor:pointer;font-family:inherit;font-size:.68rem;color:var(--muted);transition:all .15s}
 .gls-grid button.active{border-color:var(--green);background:var(--green-soft);color:var(--green-dark);font-weight:700}
 .gls-ic{font-size:1.1rem;line-height:1}
-.guide-weather-layer{position:absolute;inset:0;z-index:460;pointer-events:none;display:none;border-radius:14px}
+.guide-weather-layer{position:absolute;inset:0;z-index:460;pointer-events:none;display:none;border-radius:14px;overflow:hidden}
+
+/* v95 热力图例（冷→热渐变条） + 天气动效 */
+.heat-legend{position:absolute;left:12px;top:42%;z-index:470;display:none;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.heat-legend .hl-bar{width:11px;height:132px;border-radius:6px;background:linear-gradient(to top,#2b6cb0 0%,#35c0a0 32%,#8fd14f 58%,#f4d03f 80%,#e8543d 100%);border:1px solid rgba(255,255,255,.65);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.heat-legend .hl-t{font-size:.68rem;font-weight:800;padding:1px 7px;border-radius:6px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.heat-legend .hl-t.hot{background:rgba(232,84,61,.92)}
+.heat-legend .hl-t.cold{background:rgba(43,108,176,.92)}
+.heat-legend .hl-cap{font-size:.58rem;color:#fff;background:rgba(0,0,0,.5);padding:1px 5px;border-radius:5px}
+.wx-dim{position:absolute;inset:0;background:#0a1418}
+.wx-night{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,16,32,.24),rgba(8,16,32,.42))}
+.wx-sun{position:absolute;top:6%;right:12%;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#fff6d8 0%,#ffe9a8 35%,rgba(255,214,120,.5) 55%,transparent 72%);box-shadow:0 0 40px 10px rgba(255,214,120,.45);animation:wxGlow 4s ease-in-out infinite}
+.wx-cloud{position:absolute;left:-30%;width:120px;height:38px;background:rgba(255,255,255,.92);border-radius:40px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.18));animation-name:wxDrift;animation-timing-function:linear;animation-iteration-count:infinite}
+.wx-cloud::before,.wx-cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
+.wx-cloud::before{width:52px;height:52px;top:-24px;left:18px}
+.wx-cloud::after{width:38px;height:38px;top:-16px;left:58px}
+.wx-fogband{position:absolute;left:-20%;width:140%;height:34px;background:linear-gradient(90deg,transparent,rgba(240,244,240,.55),transparent);filter:blur(6px);animation-name:wxFog;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}
+.wx-rain,.wx-snow{position:absolute;inset:0;overflow:hidden}
+.wx-drop{position:absolute;top:-12%;width:1.6px;height:14px;background:linear-gradient(transparent,rgba(174,214,255,.85));animation-name:wxRain;animation-timing-function:linear;animation-iteration-count:infinite}
+.wx-flake{position:absolute;top:-6%;width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.9);animation-name:wxSnow;animation-timing-function:linear;animation-iteration-count:infinite}
+.wx-badge{position:absolute;left:12px;bottom:12px;background:rgba(13,25,18,.62);color:#fff;font-size:.72rem;padding:4px 10px;border-radius:999px;backdrop-filter:blur(4px)}
+@keyframes wxGlow{0%,100%{opacity:.82}50%{opacity:1}}
+@keyframes wxDrift{from{left:-30%}to{left:110%}}
+@keyframes wxFog{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
+@keyframes wxRain{from{transform:translateY(-10vh)}to{transform:translateY(120vh)}}
+@keyframes wxSnow{from{transform:translateY(-6vh) translateX(0)}to{transform:translateY(112vh) translateX(20px)}}
 .gd-marker.fav .gd-dot{box-shadow:0 0 0 3px rgba(217,164,65,.65),0 0 12px -2px rgba(217,164,65,.85)}
 .gd-marker.fav .gd-name{color:#9c3b2c;font-weight:700;border-color:rgba(156,59,44,.55)}
 .guide-dark .guide-sunbar{background:rgba(24,34,28,.92);color:#eef4f0}

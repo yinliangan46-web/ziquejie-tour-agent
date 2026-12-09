@@ -76,6 +76,7 @@
     var got = gotSpots().length;
     var total = list.length;
     var fy = $('footYear'); if (fy) fy.textContent = new Date().getFullYear();
+    var fy2 = $('footYearB'); if (fy2) fy2.textContent = new Date().getFullYear();
     var hc = $('stampHeroCount'); if (hc) hc.textContent = got;
     var sc = $('stampCount'); if (sc) sc.textContent = got + '/' + total;
     var bf = $('stampBarFill'); if (bf) bf.style.width = Math.round(got / total * 100) + '%';
@@ -380,11 +381,16 @@
   };
 
   function shotCandidates(slot, wk) {
-    var over = SHOT_WEATHER_SPOTS && SHOT_WEATHER_SPOTS[wk];
-    var ids = (over && over.length ? over : (SHOT_SLOTS[slot] ? SHOT_SLOTS[slot].ids : [])) || [];
+    var all = stampSpots || [];
     var byId = {};
-    (stampSpots || []).forEach(function (s) { byId[s.id] = s; });
-    return ids.map(function (id) { return byId[id]; }).filter(Boolean);
+    all.forEach(function (s) { byId[s.id] = s; });
+    // 推荐优先：当前时段 / 天气最契合的机位排最前，其余点位全部保留，可切到任意一个（不止 3 个）
+    var over = SHOT_WEATHER_SPOTS && SHOT_WEATHER_SPOTS[wk];
+    var pref = (over && over.length ? over : (SHOT_SLOTS[slot] ? SHOT_SLOTS[slot].ids : [])) || [];
+    var seen = {}, ordered = [];
+    pref.forEach(function (id) { if (byId[id] && !seen[id]) { seen[id] = 1; ordered.push(byId[id]); } });
+    all.forEach(function (s) { if (!seen[s.id]) { seen[s.id] = 1; ordered.push(s); } });
+    return ordered;
   }
 
   function renderShot() {
@@ -445,11 +451,60 @@
         b.addEventListener('click', function () { shotSlotPref = b.dataset.slot; shotIndex = 0; renderShot(); });
       });
     }
+    // 全部点位缩略图选择条：不止 3 个，可任意点选；当前时段推荐排在最前
+    var strip = $('shotSpotStrip');
+    if (strip) {
+      strip.innerHTML = list.map(function (sp, i) {
+        var img = sp.img && typeof assetUrl === 'function' ? '<img src="' + E(assetUrl(sp.img)) + '" alt="" loading="lazy">' : '';
+        return '<button type="button" class="shot-spot-dot' + (i === shotIndex ? ' active' : '') + '" data-i="' + i + '">' + img + '<span>' + E(sp.name.replace('观景台', '')) + '</span></button>';
+      }).join('');
+      strip.querySelectorAll('.shot-spot-dot').forEach(function (b) {
+        b.addEventListener('click', function () { shotIndex = +b.dataset.i; renderShot(); });
+      });
+      var act = strip.querySelector('.shot-spot-dot.active');
+      if (act && act.scrollIntoView) { try { act.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} }
+    }
+    var vlabel = document.querySelector('#shotModal .vf-label');
+    if (vlabel) vlabel.textContent = '机位 ' + (shotIndex + 1) + ' / ' + list.length;
     shotCurrent = s;
   }
 
   var shotCurrent = null;
   window.renderShot = renderShot;
+
+  // 供景点详情调用：一键跳到指定点位的出片卡
+  window.openShotFor = function (id) {
+    var m = $('shotModal'); if (m) m.classList.add('open');
+    var now = new Date();
+    var slotKey = shotSlotPref === 'auto' ? slotOfHour(now.getHours()) : shotSlotPref;
+    var wk = (weatherKind && weatherKind(liveWeather ? liveWeather.code : null)) || 'unknown';
+    var list = shotCandidates(slotKey, wk);
+    var idx = -1;
+    list.forEach(function (s, i) { if (s.id === id) idx = i; });
+    shotIndex = idx >= 0 ? idx : 0;
+    renderShot();
+  };
+  // 供景点详情调用：实时出片指数（光线 + 天气 + 该点位的时段契合度）
+  window.spotShotScore = function (s) {
+    var now = new Date();
+    var wk = (weatherKind && weatherKind(liveWeather ? liveWeather.code : null)) || 'unknown';
+    var base = brightnessScore(now, wk);
+    var slot = slotOfHour(now.getHours());
+    var kind = kindOf(s);
+    var fit = 0.65;
+    if (kind === 'sunrise') fit = slot === 'morning' ? 1 : (slot === 'night' ? 0.55 : 0.45);
+    else if (kind === 'sunset') fit = slot === 'sunset' ? 1 : (slot === 'afternoon' ? 0.72 : 0.5);
+    else if (kind === 'village') fit = (wk === 'rain' || wk === 'overcast') ? 0.95 : 0.78;
+    if (wk === 'fog' && kind === 'sunrise') fit = Math.max(fit, 0.92);
+    var score = Math.round(Math.max(0.05, Math.min(1, base * 0.45 + fit * 0.55)) * 100);
+    var advice;
+    if (wk === 'rain') advice = '雨天路滑，檐下与古村人文更出片，注意防滑';
+    else if (wk === 'fog') advice = '山间有雾，守一场云海，慢门更出片';
+    else if (kind === 'sunrise') advice = slot === 'morning' ? '此刻正是日出机位的黄金期，别错过' : '建议清晨日出前 40 分钟到位占机位';
+    else if (kind === 'sunset') advice = slot === 'sunset' ? '此刻正是日落黄金光，曲线最柔和' : '建议傍晚日落前 1 小时到位';
+    else advice = '柔和光线下的人文与梯田曲线最耐看';
+    return { score: score, phase: lightPhase(now), wk: wk, kind: kind, advice: advice };
+  };
 
   function locateShot() {
     if (!shotCurrent) return;

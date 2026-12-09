@@ -209,6 +209,14 @@
     applyFavHighlight(layerOn.fav);
     syncLayerSheet();
   }
+  function ensureHeatLegend() {
+    if ($('guideHeatLegend')) return;
+    var body = document.querySelector('#guideModal .guide-body'); if (!body) return;
+    var lg = document.createElement('div');
+    lg.className = 'heat-legend'; lg.id = 'guideHeatLegend';
+    lg.innerHTML = '<span class="hl-t hot">热</span><div class="hl-bar"></div><span class="hl-t cold">冷</span><span class="hl-cap">点亮热度</span>';
+    body.appendChild(lg);
+  }
   function toggleHeat() {
     if (engine !== 'amap' || !map) { toast('热力图需高德地图'); return; }
     layerOn.heat = !layerOn.heat;
@@ -216,33 +224,82 @@
       var AMap = window.AMap;
       var lit = typeof favs !== 'undefined' && favs;
       var show = function () {
-        if (!heatLayer) { heatLayer = new AMap.HeatMap(map, { radius: 36, opacity: [0, 0.75], gradient: { 0.4: '#2c5342', 0.65: '#d9a441', 0.9: '#9c3b2c' } }); }
+        if (!heatLayer) { heatLayer = new AMap.HeatMap(map, { radius: 40, opacity: [0, 0.8], gradient: { 0.35: '#35c0a0', 0.55: '#8fd14f', 0.75: '#f4d03f', 1.0: '#e8543d' } }); }
         var data = (stampSpots || []).filter(hasCoord).map(function (s) { return { lng: s.lng, lat: s.lat, count: (lit && lit.has(s.id)) ? 3 : 1 }; });
         heatLayer.setDataSet({ data: data, max: 3 });
         heatLayer.show();
       };
       if (AMap.HeatMap) show(); else AMap.plugin(['AMap.HeatMap'], show);
-    } else if (heatLayer) { heatLayer.hide(); }
+      ensureHeatLegend();
+      var lg = $('guideHeatLegend'); if (lg) lg.style.display = 'flex';
+    } else {
+      if (heatLayer) heatLayer.hide();
+      var lg2 = $('guideHeatLegend'); if (lg2) lg2.style.display = 'none';
+    }
     syncLayerSheet();
   }
-  function updateWeatherTint() {
+  // 天气图层：按实时天气在地图上叠加真实动效（晴出太阳、多云/阴出云、雾起雾带、雨落雨丝、雪飘雪）
+  function renderWeatherFx() {
     if (!weatherTint) return;
-    var w = weatherNow(), text = w ? (w.text || '') : '';
+    var w = weatherNow();
+    var code = w && typeof w.code === 'number' ? w.code : null;
     var hr = new Date().getHours();
-    var bg = 'transparent';
-    if (/雨|雪|雷/.test(text)) bg = 'linear-gradient(180deg,rgba(70,130,210,.10),rgba(70,130,210,.22))';
-    else if (/雾|霾/.test(text)) bg = 'linear-gradient(180deg,rgba(238,244,240,.16),rgba(238,244,240,.32))';
-    else if (hr >= 19 || hr < 6) bg = 'linear-gradient(180deg,rgba(10,20,40,.08),rgba(10,20,40,.32))';
-    else bg = 'linear-gradient(180deg,rgba(255,210,120,.04),rgba(255,210,120,.12))';
-    weatherTint.style.background = bg;
+    var night = hr >= 19 || hr < 6;
+    var clouds = 0, rain = 0, snow = 0, fog = 0, sun = false, dim = 0;
+    if (code === 0 || code === 1) { sun = !night; clouds = night ? 0 : 1; }
+    else if (code === 2) { sun = !night; clouds = 2; }
+    else if (code === 3) { clouds = 4; dim = 0.12; }
+    else if (code === 45 || code === 48) { fog = 3; dim = 0.06; }
+    else if (code != null && code >= 71 && code <= 77) { clouds = 3; snow = 26; dim = 0.08; }
+    else if (code != null && code >= 95) { clouds = 4; rain = 40; dim = 0.16; }
+    else if (code != null && code >= 51 && code <= 99) { clouds = 3; rain = 30; dim = 0.12; }
+    else { clouds = night ? 0 : 2; sun = !night; }
+    var html = '';
+    if (dim) html += '<div class="wx-dim" style="opacity:' + dim + '"></div>';
+    if (night) html += '<div class="wx-night"></div>';
+    if (sun) html += '<div class="wx-sun"></div>';
+    for (var i = 0; i < clouds; i++) {
+      var top = 6 + (i * 13) % 30;
+      var scale = (0.7 + (i % 3) * 0.25).toFixed(2);
+      var dur = 46 + i * 12;
+      var delay = -i * 9;
+      var op = (0.55 + (i % 2) * 0.2).toFixed(2);
+      html += '<div class="wx-cloud" style="top:' + top + '%;animation-duration:' + dur + 's;animation-delay:' + delay + 's;opacity:' + op + ';transform:scale(' + scale + ')"></div>';
+    }
+    for (var f = 0; f < fog; f++) {
+      html += '<div class="wx-fogband" style="top:' + (18 + f * 22) + '%;animation-duration:' + (16 + f * 6) + 's;animation-delay:' + (-f * 4) + 's"></div>';
+    }
+    if (rain) {
+      var drops = '';
+      for (var r = 0; r < rain; r++) {
+        var left = (r * 37 % 100);
+        var dur2 = (0.6 + (r % 5) * 0.12).toFixed(2);
+        var delay2 = (-(r % 20) * 0.07).toFixed(2);
+        drops += '<i class="wx-drop" style="left:' + left + '%;animation-duration:' + dur2 + 's;animation-delay:' + delay2 + 's"></i>';
+      }
+      html += '<div class="wx-rain">' + drops + '</div>';
+    }
+    if (snow) {
+      var flakes = '';
+      for (var s2 = 0; s2 < snow; s2++) {
+        var left2 = (s2 * 53 % 100);
+        var dur3 = (4 + (s2 % 6)).toFixed(1);
+        var delay3 = (-(s2 % 12) * 0.5).toFixed(2);
+        flakes += '<i class="wx-flake" style="left:' + left2 + '%;animation-duration:' + dur3 + 's;animation-delay:' + delay3 + 's"></i>';
+      }
+      html += '<div class="wx-snow">' + flakes + '</div>';
+    }
+    var label = w ? ((w.icon || '') + ' ' + (w.text || '')) : '天气';
+    html += '<div class="wx-badge">' + label + ' · 天气图层</div>';
+    weatherTint.innerHTML = html;
   }
   function toggleWeather() {
     var body = document.querySelector('#guideModal .guide-body');
     if (!body) return;
     if (!weatherTint) { weatherTint = document.createElement('div'); weatherTint.className = 'guide-weather-layer'; weatherTint.setAttribute('aria-hidden', 'true'); body.appendChild(weatherTint); }
     layerOn.weather = !layerOn.weather;
-    if (layerOn.weather) { updateWeatherTint(); weatherTint.style.display = 'block'; }
-    else weatherTint.style.display = 'none';
+    if (layerOn.weather) { renderWeatherFx(); weatherTint.style.display = 'block'; }
+    else { weatherTint.style.display = 'none'; weatherTint.innerHTML = ''; }
     syncLayerSheet();
   }
   function closeLayerSheet() { if (layerSheet) layerSheet.classList.remove('open'); syncTools(); }
@@ -523,7 +580,7 @@
     if (recBtn) recBtn.addEventListener('click', function () { focusSpot(rec.spot); });
     if (!sunTimer) sunTimer = setInterval(function () {
       var m = $('guideModal');
-      if (m && m.classList.contains('open')) { renderSunbar(); if (layerOn.weather) updateWeatherTint(); }
+      if (m && m.classList.contains('open')) { renderSunbar(); if (layerOn.weather) renderWeatherFx(); }
     }, 60000);
     if (!w && !sunWxTimer) sunWxTimer = setTimeout(function () {
       sunWxTimer = null;
