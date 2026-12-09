@@ -146,115 +146,702 @@ var DB = {
   // 人群分流方案：引用已有景点 id，不新增编造点位；route 为该人群的顺路具体线路
   audiencePlans: [
     {
-      id: "a-family",
-      label: "\u4EB2\u5B50 / \u5E26\u957F\u8F88",
-      fitFor: "\u540C\u884C\u6709\u8001\u4EBA\u6216\u5B69\u5B50\u3001\u4F53\u529B\u4E00\u822C\u3001\u4E0D\u60F3\u8D76\u8DEF\u7684\u5BB6\u5EAD",
-      bestDays: "1\u20142 \u5929",
-      pace: "\u8212\u7F13\uFF1A\u6BCF\u65E5 1\u20142 \u4E2A\u5E73\u7F13\u70B9\u4F4D\uFF0C\u591A\u7559\u4F11\u606F\u4E0E\u62CD\u7167\u65F6\u95F4",
-      poiIds: ["zhenglong", "baguachong", "yueyashan"],
-      foodIds: ["gongmi", "yudong", "fenzhenrou", "leicha"],
-      cautions: "\u7530\u57C2\u4E0E\u77F3\u677F\u8DEF\u6709\u5761\u5EA6\uFF0C\u63A8\u8F66\u3001\u8F6E\u6905\u901A\u884C\u53D7\u9650\uFF1B\u7A7F\u9632\u6ED1\u978B\uFF0C\u96E8\u5929\u614E\u53BB\u6E7F\u6ED1\u7530\u57C2\uFF1B\u907F\u5F00\u6B63\u5348\u66B4\u6652\u3002",
-      route: [
-        { slot: "\u4E0A\u5348", poiId: "zhenglong", name: "\u6B63\u9F99\u53E4\u6751", note: "\u77F3\u677F\u5DF7\u3001\u8001\u5C4B\u6162\u901B\uFF0C\u4E0D\u8D76\u65F6\u95F4\uFF0C\u9002\u5408\u8001\u4EBA\u5B69\u5B50\u8FB9\u8D70\u6B47\u811A\u3002" },
-        { slot: "\u5348\u9910", poiId: null, name: "\u53E4\u6751\u519C\u5BB6\u9910", note: "\u65B0\u5316\u4E09\u5408\u6C64\u3001\u6C34\u8F66\u9C7C\u51BB\u3001\u7D2B\u9E4A\u754C\u8D21\u7C73\uFF0C\u8FA3\u5EA6\u53EF\u63D0\u524D\u5907\u6CE8\u3002" },
-        { slot: "\u4E0B\u5348", poiId: "baguachong", name: "\u516B\u5366\u51B2\u89C2\u666F\u53F0", note: "\u770B\u516B\u5366\u9635\u578B\u68AF\u7530\uFF0C\u6808\u9053\u5E73\u7F13\uFF0C\u9002\u5408\u8FD1\u8DDD\u79BB\u770B\u7530\u5784\u3002" },
-        { slot: "\u508D\u665A", poiId: "yueyashan", name: "\u6708\u7259\u5C71\u89C2\u666F\u53F0", note: "\u987A\u5149\u770B\u68AF\u7530\u66F2\u7EBF\uFF0C\u770B\u5B8C\u65E9\u56DE\u6C11\u5BBF\u4F11\u606F\uFF0C\u4E0D\u5B89\u6392\u65E5\u843D\u957F\u5B88\u3002" }
+      "id": "a-family",
+      "label": "亲子 / 带长辈",
+      "fitFor": "同行有老人或孩子、体力一般、不想赶路的家庭",
+      "bestDays": "1—2 天",
+      "pace": "舒缓：每日 1—2 个平缓点位，多留休息与拍照时间",
+      "poiIds": [
+        "zhenglong",
+        "baguachong",
+        "yueyashan"
+      ],
+      "foodIds": [
+        "gongmi",
+        "yudong",
+        "fenzhenrou",
+        "leicha"
+      ],
+      "cautions": "田埂与石板路有坡度，推车、轮椅通行受限；穿防滑鞋，雨天慎去湿滑田埂；避开正午暴晒。",
+      "route": [
+        {
+          "slot": "上午",
+          "poiId": "zhenglong",
+          "name": "正龙古村",
+          "note": "石板巷、老屋慢逛，不赶时间，适合老人孩子边走歇脚。"
+        },
+        {
+          "slot": "午餐",
+          "poiId": null,
+          "name": "古村农家餐",
+          "note": "新化三合汤、水车鱼冻、紫鹊界贡米，辣度可提前备注。"
+        },
+        {
+          "slot": "下午",
+          "poiId": "baguachong",
+          "name": "八卦冲观景台",
+          "note": "看八卦阵型梯田，栈道平缓，适合近距离看田垄。"
+        },
+        {
+          "slot": "傍晚",
+          "poiId": "yueyashan",
+          "name": "月牙山观景台",
+          "note": "顺光看梯田曲线，看完早回民宿休息，不安排日落长守。"
+        }
+      ],
+      "days": [
+        [
+          {
+            "slot": "上午",
+            "poiId": "zhenglong",
+            "name": "正龙古村",
+            "note": "石板巷、老屋慢逛，不赶时间，适合老人孩子边走歇脚。"
+          },
+          {
+            "slot": "午餐",
+            "poiId": null,
+            "name": "古村农家餐",
+            "note": "新化三合汤、水车鱼冻、紫鹊界贡米，辣度可提前备注。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "baguachong",
+            "name": "八卦冲观景台",
+            "note": "看八卦阵型梯田，栈道平缓，适合近距离看田垄。"
+          },
+          {
+            "slot": "傍晚",
+            "poiId": "yueyashan",
+            "name": "月牙山观景台",
+            "note": "顺光看梯田曲线，看完早回民宿休息，不安排日落长守。"
+          }
+        ],
+        [
+          {
+            "slot": "上午",
+            "poiId": "changshi",
+            "name": "长石梯田观景台",
+            "note": "坡度平缓，老人孩子都能慢慢走。"
+          },
+          {
+            "slot": "午餐",
+            "poiId": null,
+            "name": "景区农家餐",
+            "note": "点不辣的家常菜，午休一会儿。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "yaorenchong",
+            "name": "瑶人冲观景台",
+            "note": "看瑶寨遗迹与田垄，栈道平缓好走。"
+          },
+          {
+            "slot": "傍晚",
+            "poiId": null,
+            "name": "返程 / 县城住宿",
+            "note": "避开夜路，看完就返程或住县城，第二天从容离开。"
+          }
+        ]
       ]
     },
     {
-      id: "a-photo",
-      label: "\u6444\u5F71\u51FA\u7247",
-      fitFor: "\u4EE5\u65E5\u51FA\u4E91\u6D77\u3001\u68AF\u7530\u66F2\u7EBF\u3001\u65E5\u843D\u5149\u5F71\u4E3A\u76EE\u6807\u7684\u6444\u5F71\u7231\u597D\u8005",
-      bestDays: "2 \u5929\uFF08\u542B\u4E00\u6B21\u65E5\u51FA\uFF09",
-      pace: "\u6309\u5149\u7EBF\u4E32\u7EBF\uFF1A\u6E05\u6668\u65E5\u51FA\u3001\u5348\u540E\u4FA7\u5149\u3001\u508D\u665A\u65E5\u843D\uFF0C\u70B9\u4F4D\u95F4\u7559\u8DB3\u673A\u4F4D\u7B49\u5F85\u65F6\u95F4",
-      poiIds: ["yajizhai", "laomadang", "yaorenchong", "baguachong", "jiulongpo", "yueyashan"],
-      foodIds: ["sanhetang", "lairou", "xuezhawa", "gongmi"],
-      cautions: "\u65E5\u51FA\u70B9\u63D0\u524D 30 \u5206\u949F\u5360\u4F4D\uFF1B\u65E5\u843D\u70B9\u516B\u5366\u51B2\u4E0E\u4E5D\u9F99\u5761\u4E8C\u9009\u4E00\uFF1B\u6D45\u8272\u8863\u7269\u66F4\u51FA\u7247\uFF1B\u65E0\u4EBA\u673A\u987B\u5148\u786E\u8BA4\u7A7A\u57DF\u3002",
-      route: [
-        { slot: "\u6E05\u6668", poiId: "yajizhai", name: "\u4E2B\u9AFB\u5BE8\u89C2\u666F\u53F0", note: "\u65E5\u51FA\u524D 30 \u5206\u949F\u5230\u4F4D\uFF0C\u62CD\u6668\u96FE\u4E91\u6D77\u4E0E\u8FDC\u5C71\u5C42\u6B21\u3002" },
-        { slot: "\u4E0A\u5348", poiId: "laomadang", name: "\u8001\u9A6C\u51FC\u89C2\u666F\u53F0", note: "\u5927\u573A\u666F\u4FEF\u77B0\uFF0C\u7530\u5784\u843D\u5DEE\u6700\u5927\uFF0C\u5149\u7EBF\u5145\u8DB3\u65F6\u8865\u62CD\u5168\u666F\u3002" },
-        { slot: "\u4E0B\u5348", poiId: "yaorenchong", name: "\u7476\u4EBA\u51B2\u89C2\u666F\u53F0", note: "\u4FA7\u5149\u4E0B\u62CD\u7530\u5784\u808C\u7406\u4E0E\u7476\u5BE8\u9057\u8FF9\uFF0C\u517C\u987E\u6C11\u4FD7\u753B\u9762\u3002" },
-        { slot: "\u508D\u665A", poiId: "jiulongpo", name: "\u4E5D\u9F99\u5761\u89C2\u666F\u53F0", note: "\u9F99\u9CDE\u66F2\u7EBF\u4E0E\u6751\u843D\u540C\u6846\uFF0C\u7B49\u5915\u9633\u67D3\u7EA2\u68AF\u7530\uFF1B\u4E0E\u516B\u5366\u51B2\u6309\u5149\u7EBF\u4E8C\u9009\u4E00\u3002" }
+      "id": "a-photo",
+      "label": "摄影出片",
+      "fitFor": "以日出云海、梯田曲线、日落光影为目标的摄影爱好者",
+      "bestDays": "2 天（含一次日出）",
+      "pace": "按光线串线：清晨日出、午后侧光、傍晚日落，点位间留足机位等待时间",
+      "poiIds": [
+        "yajizhai",
+        "laomadang",
+        "yaorenchong",
+        "baguachong",
+        "jiulongpo",
+        "yueyashan"
+      ],
+      "foodIds": [
+        "sanhetang",
+        "lairou",
+        "xuezhawa",
+        "gongmi"
+      ],
+      "cautions": "日出点提前 30 分钟占位；日落点八卦冲与九龙坡二选一；浅色衣物更出片；无人机须先确认空域。",
+      "route": [
+        {
+          "slot": "清晨",
+          "poiId": "yajizhai",
+          "name": "丫髻寨观景台",
+          "note": "日出前 30 分钟到位，拍晨雾云海与远山层次。"
+        },
+        {
+          "slot": "上午",
+          "poiId": "laomadang",
+          "name": "老马凼观景台",
+          "note": "大场景俯瞰，田垄落差最大，光线充足时补拍全景。"
+        },
+        {
+          "slot": "下午",
+          "poiId": "yaorenchong",
+          "name": "瑶人冲观景台",
+          "note": "侧光下拍田垄肌理与瑶寨遗迹，兼顾民俗画面。"
+        },
+        {
+          "slot": "傍晚",
+          "poiId": "jiulongpo",
+          "name": "九龙坡观景台",
+          "note": "龙鳞曲线与村落同框，等夕阳染红梯田；与八卦冲按光线二选一。"
+        }
+      ],
+      "days": [
+        [
+          {
+            "slot": "清晨",
+            "poiId": "yajizhai",
+            "name": "丫髻寨观景台",
+            "note": "日出前 30 分钟到位，拍晨雾云海与远山层次。"
+          },
+          {
+            "slot": "上午",
+            "poiId": "laomadang",
+            "name": "老马凼观景台",
+            "note": "大场景俯瞰，田垄落差最大，光线充足时补拍全景。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "yaorenchong",
+            "name": "瑶人冲观景台",
+            "note": "侧光下拍田垄肌理与瑶寨遗迹，兼顾民俗画面。"
+          },
+          {
+            "slot": "傍晚",
+            "poiId": "jiulongpo",
+            "name": "九龙坡观景台",
+            "note": "龙鳞曲线与村落同框，等夕阳染红梯田；与八卦冲按光线二选一。"
+          }
+        ],
+        [
+          {
+            "slot": "清晨",
+            "poiId": "yueyashan",
+            "name": "月牙山观景台",
+            "note": "换一个日出机位，拍侧逆光下的梯田曲线。"
+          },
+          {
+            "slot": "上午",
+            "poiId": "baguachong",
+            "name": "八卦冲观景台",
+            "note": "补拍八卦田俯视构图，柔光下层次更干净。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "zhenglong",
+            "name": "正龙古村",
+            "note": "拍青瓦木屋与晒秋人文，避开正午硬光。"
+          },
+          {
+            "slot": "傍晚",
+            "poiId": "jiulongpo",
+            "name": "九龙坡观景台",
+            "note": "收尾日落；前一日机位不理想可在此补拍。"
+          }
+        ]
       ]
     },
     {
-      id: "a-hike",
-      label: "\u5F92\u6B65\u6DF1\u5EA6",
-      fitFor: "\u4F53\u529B\u8F83\u597D\u3001\u559C\u6B22\u53E4\u9053\u4E0E\u5C71\u5F84\u3001\u60F3\u89C2\u5BDF\u81EA\u6D41\u704C\u6E89\u6C34\u7CFB\u7684\u6E38\u5BA2",
-      bestDays: "2\u20143 \u5929",
-      pace: "\u6CBF\u53E4\u9053\u4E32\u8054\u591A\u89C2\u666F\u53F0\uFF0C\u6B65\u9053\u6709\u722C\u5347\uFF0C\u6309\u4F53\u529B\u5220\u51CF\u70B9\u4F4D",
-      poiIds: ["qinren", "yaorenchong", "changshi", "jiulongpo"],
-      foodIds: ["sanhetang", "lairou", "fenzhenrou", "gongmi"],
-      cautions: "\u5907\u6C34\u4E0E\u9632\u6ED1\u5F92\u6B65\u978B\uFF1B\u5C71\u95F4\u4FE1\u53F7\u5F31\uFF0C\u7ED3\u4F34\u800C\u884C\uFF1B\u96E8\u5B63\u6CE8\u610F\u843D\u77F3\u4E0E\u6E7F\u6ED1\u3002",
-      route: [
-        { slot: "\u4E0A\u5348", poiId: "qinren", name: "\u79E6\u4EBA\u53E4\u9053", note: "\u6CBF\u77F3\u677F\u53E4\u9053\u5F92\u6B65\u8FDB\u5C71\uFF0C\u4E32\u8054\u6751\u5BE8\u4E0E\u89C2\u666F\u53F0\uFF0C\u89C2\u5BDF\u5C71\u95F4\u6E20\u9053\u3002" },
-        { slot: "\u5348\u9910", poiId: null, name: "\u5C71\u4E2D\u519C\u5BB6\u9910", note: "\u8865\u5145\u4F53\u529B\uFF0C\u907F\u6652\u6B47\u811A\uFF0C\u907F\u5F00\u8FDE\u7EED\u722C\u5347\u5B89\u6392\u5728\u6B63\u5348\u3002" },
-        { slot: "\u4E0B\u5348", poiId: "changshi", name: "\u957F\u77F3\u68AF\u7530\u89C2\u666F\u53F0", note: "\u770B V \u578B\u7530\u5784\u4E0E\u5C71\u6CC9\u6C34\u81EA\u6D41\u704C\u6E89\u7684\u5343\u5E74\u519C\u8015\u667A\u6167\u3002" },
-        { slot: "\u508D\u665A", poiId: "jiulongpo", name: "\u4E5D\u9F99\u5761\u89C2\u666F\u53F0", note: "\u6CBF\u5C71\u810A\u7EBF\u6536\u5C3E\uFF0C\u770B\u9F99\u9CDE\u66F2\u7EBF\u4E0E\u66AE\u8272\u6751\u843D\u3002" }
+      "id": "a-hike",
+      "label": "徒步深度",
+      "fitFor": "体力较好、喜欢古道与山径、想观察自流灌溉水系的游客",
+      "bestDays": "2—3 天",
+      "pace": "沿古道串联多观景台，步道有爬升，按体力删减点位",
+      "poiIds": [
+        "qinren",
+        "yaorenchong",
+        "changshi",
+        "jiulongpo"
+      ],
+      "foodIds": [
+        "sanhetang",
+        "lairou",
+        "fenzhenrou",
+        "gongmi"
+      ],
+      "cautions": "备水与防滑徒步鞋；山间信号弱，结伴而行；雨季注意落石与湿滑。",
+      "route": [
+        {
+          "slot": "上午",
+          "poiId": "qinren",
+          "name": "秦人古道",
+          "note": "沿石板古道徒步进山，串联村寨与观景台，观察山间渠道。"
+        },
+        {
+          "slot": "午餐",
+          "poiId": null,
+          "name": "山中农家餐",
+          "note": "补充体力，避晒歇脚，避开连续爬升安排在正午。"
+        },
+        {
+          "slot": "下午",
+          "poiId": "changshi",
+          "name": "长石梯田观景台",
+          "note": "看 V 型田垄与山泉水自流灌溉的千年农耕智慧。"
+        },
+        {
+          "slot": "傍晚",
+          "poiId": "jiulongpo",
+          "name": "九龙坡观景台",
+          "note": "沿山脊线收尾，看龙鳞曲线与暮色村落。"
+        }
+      ],
+      "days": [
+        [
+          {
+            "slot": "上午",
+            "poiId": "qinren",
+            "name": "秦人古道",
+            "note": "沿石板古道徒步进山，串联村寨与观景台，观察山间渠道。"
+          },
+          {
+            "slot": "午餐",
+            "poiId": null,
+            "name": "山中农家餐",
+            "note": "补充体力，避晒歇脚，避开连续爬升安排在正午。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "changshi",
+            "name": "长石梯田观景台",
+            "note": "看 V 型田垄与山泉水自流灌溉的千年农耕智慧。"
+          },
+          {
+            "slot": "傍晚",
+            "poiId": "jiulongpo",
+            "name": "九龙坡观景台",
+            "note": "沿山脊线收尾，看龙鳞曲线与暮色村落。"
+          }
+        ],
+        [
+          {
+            "slot": "清晨",
+            "poiId": "yajizhai",
+            "name": "丫髻寨步行道",
+            "note": "沿步道上山，看晨雾漫过梯田。"
+          },
+          {
+            "slot": "上午",
+            "poiId": "laomadang",
+            "name": "老马凼观景台",
+            "note": "高处俯瞰梯田落差，补充体力后继续。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "yaorenchong",
+            "name": "瑶人冲观景台",
+            "note": "侧光看田垄肌理与瑶寨遗迹。"
+          },
+          {
+            "slot": "傍晚",
+            "poiId": "yueyashan",
+            "name": "月牙山观景台",
+            "note": "收尾看暮色，回民宿休息保存体力。"
+          }
+        ],
+        [
+          {
+            "slot": "清晨",
+            "poiId": "jiulongpo",
+            "name": "九龙坡观景台",
+            "note": "再拍一次晨光梯田，雾气升起时层次最好。"
+          },
+          {
+            "slot": "上午",
+            "poiId": "zhenglong",
+            "name": "正龙古村",
+            "note": "拍青瓦木屋、晒秋与村民生活，收一组人文片。"
+          },
+          {
+            "slot": "午餐",
+            "poiId": null,
+            "name": "古村农家餐",
+            "note": "三合汤、腊肉、贡米饭，吃饱再慢慢返程。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "changshi",
+            "name": "长石梯田观景台",
+            "note": "顺路看 V 形梯田，随后按体力安排返程。"
+          }
+        ]
       ]
     },
     {
-      id: "a-relax",
-      label: "\u4F11\u95F2\u6162\u6E38",
-      fitFor: "\u60F3\u653E\u677E\u3001\u4F4F\u6C11\u5BBF\u3001\u4E0D\u8D76\u65E9\u573A\uFF0C\u770B\u91CD\u7530\u56ED\u6C1B\u56F4\u7684\u6E38\u5BA2",
-      bestDays: "2 \u5929",
-      pace: "\u53E4\u6751\u6C11\u5BBF + \u508D\u665A\u66AE\u8272\uFF0C\u767D\u5929\u95F2\u901B\u3001\u559D\u8336\u3001\u62CD\u6162\u95E8\uFF0C\u4E0D\u5B89\u6392\u6E05\u6668\u96C6\u5408",
-      poiIds: ["zhenglong", "qinren", "baguachong"],
-      foodIds: ["fenzhenrou", "yudong", "leicha", "gongmi"],
-      cautions: "\u65FA\u5B63\u6C11\u5BBF\u63D0\u524D\u8BA2\uFF1B\u591C\u95F4\u5C71\u95F4\u51C9\uFF0C\u5907\u8584\u5916\u5957\uFF1B\u6162\u6E38\u4E0D\u8FFD\u70B9\u4F4D\u6570\u91CF\u3002",
-      route: [
-        { slot: "\u4E0A\u5348", poiId: "zhenglong", name: "\u6B63\u9F99\u53E4\u6751", note: "\u81EA\u7136\u9192\uFF0C\u53E4\u6751\u559D\u8336\u3001\u901B\u8001\u5C4B\uFF0C\u4E0D\u8BBE\u6E05\u6668\u96C6\u5408\u3002" },
-        { slot: "\u5348\u9910", poiId: null, name: "\u53E4\u6751\u6C11\u5BB6\u83DC", note: "\u575B\u5B50\u7C89\u84B8\u8089\u3001\u5C71\u7B0B\u3001\u8D21\u7C73\u996D\uFF0C\u6162\u6162\u5403\u3002" },
-        { slot: "\u4E0B\u5348", poiId: "baguachong", name: "\u516B\u5366\u51B2\u89C2\u666F\u53F0", note: "\u62CD\u7530\u56ED\u4EBA\u50CF\u4E0E\u5C40\u90E8\u7279\u5199\uFF0C\u7530\u95F4\u6563\u6B65\uFF0C\u7559\u8DB3\u559D\u8336\u53D1\u5446\u65F6\u95F4\u3002" },
-        { slot: "\u508D\u665A", poiId: "qinren", name: "\u79E6\u4EBA\u53E4\u9053", note: "\u66AE\u8272\u65F6\u5206\u6CBF\u53E4\u9053\u6162\u8D70\u4E00\u6BB5\uFF0C\u56DE\u6C11\u5BBF\u9732\u53F0\u770B\u68AF\u7530\u591C\u8272\u3002" }
+      "id": "a-relax",
+      "label": "休闲慢游",
+      "fitFor": "想放松、住民宿、不赶早场，看重田园氛围的游客",
+      "bestDays": "2 天",
+      "pace": "古村民宿 + 傍晚暮色，白天闲逛、喝茶、拍慢门，不安排清晨集合",
+      "poiIds": [
+        "zhenglong",
+        "qinren",
+        "baguachong"
+      ],
+      "foodIds": [
+        "fenzhenrou",
+        "yudong",
+        "leicha",
+        "gongmi"
+      ],
+      "cautions": "旺季民宿提前订；夜间山间凉，备薄外套；慢游不追点位数量。",
+      "route": [
+        {
+          "slot": "上午",
+          "poiId": "zhenglong",
+          "name": "正龙古村",
+          "note": "自然醒，古村喝茶、逛老屋，不设清晨集合。"
+        },
+        {
+          "slot": "午餐",
+          "poiId": null,
+          "name": "古村民家菜",
+          "note": "坛子粉蒸肉、山笋、贡米饭，慢慢吃。"
+        },
+        {
+          "slot": "下午",
+          "poiId": "baguachong",
+          "name": "八卦冲观景台",
+          "note": "拍田园人像与局部特写，田间散步，留足喝茶发呆时间。"
+        },
+        {
+          "slot": "傍晚",
+          "poiId": "qinren",
+          "name": "秦人古道",
+          "note": "暮色时分沿古道慢走一段，回民宿露台看梯田夜色。"
+        }
+      ],
+      "days": [
+        [
+          {
+            "slot": "上午",
+            "poiId": "zhenglong",
+            "name": "正龙古村",
+            "note": "自然醒，古村喝茶、逛老屋，不设清晨集合。"
+          },
+          {
+            "slot": "午餐",
+            "poiId": null,
+            "name": "古村民家菜",
+            "note": "坛子粉蒸肉、山笋、贡米饭，慢慢吃。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "baguachong",
+            "name": "八卦冲观景台",
+            "note": "拍田园人像与局部特写，田间散步，留足喝茶发呆时间。"
+          },
+          {
+            "slot": "傍晚",
+            "poiId": "qinren",
+            "name": "秦人古道",
+            "note": "暮色时分沿古道慢走一段，回民宿露台看梯田夜色。"
+          }
+        ],
+        [
+          {
+            "slot": "上午",
+            "poiId": "yueyashan",
+            "name": "月牙山观景台",
+            "note": "睡到自然醒，慢走到观景台看梯田曲线。"
+          },
+          {
+            "slot": "午餐",
+            "poiId": null,
+            "name": "民宿农家饭",
+            "note": "回民宿吃一顿慢午餐，喝茶休息。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "changshi",
+            "name": "长石梯田观景台",
+            "note": "找一处田埂坐着看云，不追点位。"
+          },
+          {
+            "slot": "傍晚",
+            "poiId": null,
+            "name": "返程 / 民宿晚餐",
+            "note": "收拾行李，按路况从容返程。"
+          }
+        ]
       ]
     },
     {
-      id: "a-couple",
-      label: "情侣 / 蜜月",
-      fitFor: "想拍合照、等日落、住有氛围的民宿，节奏浪漫不赶路的情侣",
-      bestDays: "2 天",
-      pace: "每天 2—3 个点上限，日出与日落各留一段专属时光，不排满不赶场",
-      poiIds: ["zhenglong", "yueyashan", "baguachong", "jiulongpo"],
-      foodIds: ["yudong", "fenzhenrou", "leicha", "gongmi"],
-      cautions: "日落观景台人多，提前占位；夜间山路无路灯，返程结伴并带手电；民宿露台晚风凉，备一件外套。",
-      route: [
-        { slot: "上午", poiId: "zhenglong", name: "正龙古村", note: "青瓦木屋小巷慢逛，在石板路拍合照，找家小店喝杯茶。" },
-        { slot: "午餐", poiId: null, name: "古村民宿餐", note: "水车鱼冻、粉蒸肉、贡米饭，两人份点菜不浪费。" },
-        { slot: "下午", poiId: "yueyashan", name: "月牙山观景台", note: "顺光拍梯田曲线与人像合影，午后光线柔和。" },
-        { slot: "傍晚", poiId: "jiulongpo", name: "九龙坡观景台", note: "等日落染红梯田，拍剪影与晚霞，一天里最出片的时刻。" }
+      "id": "a-couple",
+      "label": "情侣 / 蜜月",
+      "fitFor": "想拍合照、等日落、住有氛围的民宿，节奏浪漫不赶路的情侣",
+      "bestDays": "2 天",
+      "pace": "每天 2—3 个点上限，日出与日落各留一段专属时光，不排满不赶场",
+      "poiIds": [
+        "zhenglong",
+        "yueyashan",
+        "baguachong",
+        "jiulongpo"
+      ],
+      "foodIds": [
+        "yudong",
+        "fenzhenrou",
+        "leicha",
+        "gongmi"
+      ],
+      "cautions": "日落观景台人多，提前占位；夜间山路无路灯，返程结伴并带手电；民宿露台晚风凉，备一件外套。",
+      "route": [
+        {
+          "slot": "上午",
+          "poiId": "zhenglong",
+          "name": "正龙古村",
+          "note": "青瓦木屋小巷慢逛，在石板路拍合照，找家小店喝杯茶。"
+        },
+        {
+          "slot": "午餐",
+          "poiId": null,
+          "name": "古村民宿餐",
+          "note": "水车鱼冻、粉蒸肉、贡米饭，两人份点菜不浪费。"
+        },
+        {
+          "slot": "下午",
+          "poiId": "yueyashan",
+          "name": "月牙山观景台",
+          "note": "顺光拍梯田曲线与人像合影，午后光线柔和。"
+        },
+        {
+          "slot": "傍晚",
+          "poiId": "jiulongpo",
+          "name": "九龙坡观景台",
+          "note": "等日落染红梯田，拍剪影与晚霞，一天里最出片的时刻。"
+        }
+      ],
+      "days": [
+        [
+          {
+            "slot": "上午",
+            "poiId": "zhenglong",
+            "name": "正龙古村",
+            "note": "青瓦木屋小巷慢逛，在石板路拍合照，找家小店喝杯茶。"
+          },
+          {
+            "slot": "午餐",
+            "poiId": null,
+            "name": "古村民宿餐",
+            "note": "水车鱼冻、粉蒸肉、贡米饭，两人份点菜不浪费。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "yueyashan",
+            "name": "月牙山观景台",
+            "note": "顺光拍梯田曲线与人像合影，午后光线柔和。"
+          },
+          {
+            "slot": "傍晚",
+            "poiId": "jiulongpo",
+            "name": "九龙坡观景台",
+            "note": "等日落染红梯田，拍剪影与晚霞，一天里最出片的时刻。"
+          }
+        ],
+        [
+          {
+            "slot": "清晨",
+            "poiId": "yajizhai",
+            "name": "丫髻寨观景台",
+            "note": "早起看云海日出，人少安静，适合拍合影。"
+          },
+          {
+            "slot": "上午",
+            "poiId": "baguachong",
+            "name": "八卦冲观景台",
+            "note": "平缓栈道散步，拍八卦田全景与双人合照。"
+          },
+          {
+            "slot": "午餐",
+            "poiId": null,
+            "name": "民宿慢餐",
+            "note": "回民宿吃午饭，露台喝茶晒太阳。"
+          },
+          {
+            "slot": "傍晚",
+            "poiId": "zhenglong",
+            "name": "正龙古村",
+            "note": "古村黄昏散步，青瓦炊烟里收尾返程。"
+          }
+        ]
       ]
     },
     {
-      id: "a-daytrip",
-      label: "自驾一日 / 快打卡",
-      fitFor: "时间紧、自驾出行、想一天看完紫鹊界核心梯田的游客",
-      bestDays: "1 天",
-      pace: "一天串 3 个核心观景台，车程短、每点停留 30—60 分钟，快进快出",
-      poiIds: ["yajizhai", "baguachong", "jiulongpo"],
-      foodIds: ["niuroufen", "sanhetang", "gongmi", "lairou"],
-      cautions: "山路弯多，雨后雾大要减速慢行；单日行程紧，日出与日落只能二选一；旺季停车位紧张，尽量早到。",
-      route: [
-        { slot: "清晨", poiId: "yajizhai", name: "丫髻寨观景台", note: "赶日出先到此处看云海；不赶日出也建议 9 点前抵达避开人流。" },
-        { slot: "上午", poiId: "baguachong", name: "八卦冲观景台", note: "平缓栈道快速看八卦田，车可直接停在观景台附近。" },
-        { slot: "午餐", poiId: null, name: "景区农家餐", note: "三合汤、腊肉、贡米饭，半小时解决继续赶路。" },
-        { slot: "下午", poiId: "jiulongpo", name: "九龙坡观景台", note: "看龙鳞曲线俯拍大片，时间充裕可等到日落再返程。" }
+      "id": "a-daytrip",
+      "label": "自驾一日 / 快打卡",
+      "fitFor": "时间紧、自驾出行、想一天看完紫鹊界核心梯田的游客",
+      "bestDays": "1 天",
+      "pace": "一天串 3 个核心观景台，车程短、每点停留 30—60 分钟，快进快出",
+      "poiIds": [
+        "yajizhai",
+        "baguachong",
+        "jiulongpo"
+      ],
+      "foodIds": [
+        "niuroufen",
+        "sanhetang",
+        "gongmi",
+        "lairou"
+      ],
+      "cautions": "山路弯多，雨后雾大要减速慢行；单日行程紧，日出与日落只能二选一；旺季停车位紧张，尽量早到。",
+      "route": [
+        {
+          "slot": "清晨",
+          "poiId": "yajizhai",
+          "name": "丫髻寨观景台",
+          "note": "赶日出先到此处看云海；不赶日出也建议 9 点前抵达避开人流。"
+        },
+        {
+          "slot": "上午",
+          "poiId": "baguachong",
+          "name": "八卦冲观景台",
+          "note": "平缓栈道快速看八卦田，车可直接停在观景台附近。"
+        },
+        {
+          "slot": "午餐",
+          "poiId": null,
+          "name": "景区农家餐",
+          "note": "三合汤、腊肉、贡米饭，半小时解决继续赶路。"
+        },
+        {
+          "slot": "下午",
+          "poiId": "jiulongpo",
+          "name": "九龙坡观景台",
+          "note": "看龙鳞曲线俯拍大片，时间充裕可等到日落再返程。"
+        }
+      ],
+      "days": [
+        [
+          {
+            "slot": "清晨",
+            "poiId": "yajizhai",
+            "name": "丫髻寨观景台",
+            "note": "赶日出先到此处看云海；不赶日出也建议 9 点前抵达避开人流。"
+          },
+          {
+            "slot": "上午",
+            "poiId": "baguachong",
+            "name": "八卦冲观景台",
+            "note": "平缓栈道快速看八卦田，车可直接停在观景台附近。"
+          },
+          {
+            "slot": "午餐",
+            "poiId": null,
+            "name": "景区农家餐",
+            "note": "三合汤、腊肉、贡米饭，半小时解决继续赶路。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "jiulongpo",
+            "name": "九龙坡观景台",
+            "note": "看龙鳞曲线俯拍大片，时间充裕可等到日落再返程。"
+          }
+        ]
       ]
     },
     {
-      id: "a-budget",
-      label: "学生党 / 背包客",
-      fitFor: "预算优先、能徒步、坐班车或拼车、主要玩免费观景台的年轻游客",
-      bestDays: "1—2 天",
-      pace: "以免费观景台与古村步行为主，住青旅或县城，早出晚归省交通与门票",
-      poiIds: ["zhenglong", "baguachong", "changshi", "yueyashan"],
-      foodIds: ["niuroufen", "gongmi", "leicha", "xuezhawa"],
-      cautions: "班车间隔长，务必提前查好末班时间；部分观景台无商店，自备水和干粮；夜间下山注意安全。",
-      route: [
-        { slot: "上午", poiId: "zhenglong", name: "正龙古村", note: "古村不进收费院落即可自由逛，石板路拍照不花钱。" },
-        { slot: "午餐", poiId: null, name: "向东街牛肉粉 / 农家小炒", note: "一碗红汤牛肉粉管饱，人均十几块最省。" },
-        { slot: "下午", poiId: "baguachong", name: "八卦冲观景台", note: "免费观景台看八卦田，栈道平缓省体力。" },
-        { slot: "傍晚", poiId: "changshi", name: "长石梯田观景台", note: "免费看 V 形梯田，日落前坐班车回县城住宿。" }
+      "id": "a-budget",
+      "label": "学生党 / 背包客",
+      "fitFor": "预算优先、能徒步、坐班车或拼车、主要玩免费观景台的年轻游客",
+      "bestDays": "1—2 天",
+      "pace": "以免费观景台与古村步行为主，住青旅或县城，早出晚归省交通与门票",
+      "poiIds": [
+        "zhenglong",
+        "baguachong",
+        "changshi",
+        "yueyashan"
+      ],
+      "foodIds": [
+        "niuroufen",
+        "gongmi",
+        "leicha",
+        "xuezhawa"
+      ],
+      "cautions": "班车间隔长，务必提前查好末班时间；部分观景台无商店，自备水和干粮；夜间下山注意安全。",
+      "route": [
+        {
+          "slot": "上午",
+          "poiId": "zhenglong",
+          "name": "正龙古村",
+          "note": "古村不进收费院落即可自由逛，石板路拍照不花钱。"
+        },
+        {
+          "slot": "午餐",
+          "poiId": null,
+          "name": "向东街牛肉粉 / 农家小炒",
+          "note": "一碗红汤牛肉粉管饱，人均十几块最省。"
+        },
+        {
+          "slot": "下午",
+          "poiId": "baguachong",
+          "name": "八卦冲观景台",
+          "note": "免费观景台看八卦田，栈道平缓省体力。"
+        },
+        {
+          "slot": "傍晚",
+          "poiId": "changshi",
+          "name": "长石梯田观景台",
+          "note": "免费看 V 形梯田，日落前坐班车回县城住宿。"
+        }
+      ],
+      "days": [
+        [
+          {
+            "slot": "上午",
+            "poiId": "zhenglong",
+            "name": "正龙古村",
+            "note": "古村不进收费院落即可自由逛，石板路拍照不花钱。"
+          },
+          {
+            "slot": "午餐",
+            "poiId": null,
+            "name": "向东街牛肉粉 / 农家小炒",
+            "note": "一碗红汤牛肉粉管饱，人均十几块最省。"
+          },
+          {
+            "slot": "下午",
+            "poiId": "baguachong",
+            "name": "八卦冲观景台",
+            "note": "免费观景台看八卦田，栈道平缓省体力。"
+          },
+          {
+            "slot": "傍晚",
+            "poiId": "changshi",
+            "name": "长石梯田观景台",
+            "note": "免费看 V 形梯田，日落前坐班车回县城住宿。"
+          }
+        ],
+        [
+          {
+            "slot": "清晨",
+            "poiId": "yueyashan",
+            "name": "月牙山观景台",
+            "note": "步行到观景台看日出，省下包车钱。"
+          },
+          {
+            "slot": "上午",
+            "poiId": "yaorenchong",
+            "name": "瑶人冲观景台",
+            "note": "免费看瑶寨遗迹与田垄，徒步栈道。"
+          },
+          {
+            "slot": "午餐",
+            "poiId": null,
+            "name": "农家小炒",
+            "note": "拼桌吃家常菜，人均很低。"
+          },
+          {
+            "slot": "下午",
+            "poiId": null,
+            "name": "县城返程",
+            "note": "按班车时刻从容返程，不误末班车。"
+          }
+        ]
       ]
     }
   ],
@@ -1148,7 +1735,17 @@ var worker_default = {
     if (request.method === "GET" && url.pathname === "/api/ai-status") return Response.json(await probeAI(env), { headers: CORS_HEADERS });
     if (request.method === "GET" && url.pathname === "/api/embed-build") return buildVectors(env);
     if (request.method === "GET") {
-      if (env.ASSETS) return env.ASSETS.fetch(request);
+      if (env.ASSETS) {
+        const res = await env.ASSETS.fetch(request);
+        const p = url.pathname;
+        // HTML 不缓存：保证刷新后立即拿到最新版本号，否则旧页会一直引用旧 JS
+        if (p === "/" || p === "/index.html" || p.endsWith(".html")) {
+          const h = new Headers(res.headers);
+          h.set("Cache-Control", "no-store, no-cache, must-revalidate");
+          return new Response(res.body, { status: res.status, headers: h });
+        }
+        return res;
+      }
       return new Response("\u9759\u6001\u8D44\u6E90\u5C1A\u672A\u6302\u8F7D\u5230\u8FD0\u884C\u65F6", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
     return new Response("Method Not Allowed", { status: 405, headers: CORS_HEADERS });

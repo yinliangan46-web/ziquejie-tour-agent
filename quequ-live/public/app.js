@@ -474,44 +474,7 @@ if(stampModal) stampModal.addEventListener('click', e=>{ if(e.target===stampModa
 if(stampShare) stampShare.addEventListener('click', shareStamps);
 function refreshStamps(){ if(stampModal && stampModal.classList.contains('open')) renderStamps(); }
 
-// 第二天线路：与「2 天 / 2—3 天」标签严格对应，避免卡片写 2 天却只排 1 天
-const AUD_DAY2={
-  'a-photo':[
-    {slot:'清晨',poiId:'yueyashan',name:'月牙山观景台',note:'换一个日出机位，拍侧逆光下的梯田曲线。'},
-    {slot:'上午',poiId:'baguachong',name:'八卦冲观景台',note:'补拍八卦田俯视构图，柔光下层次更干净。'},
-    {slot:'下午',poiId:'zhenglong',name:'正龙古村',note:'拍青瓦木屋与晒秋人文，避开正午硬光。'},
-    {slot:'傍晚',poiId:'jiulongpo',name:'九龙坡观景台',note:'收尾日落；前一日机位不理想可在此补拍。'}
-  ],
-  'a-relax':[
-    {slot:'上午',poiId:'yueyashan',name:'月牙山观景台',note:'睡到自然醒，慢走到观景台看梯田曲线。'},
-    {slot:'午餐',poiId:null,name:'民宿农家饭',note:'回民宿吃一顿慢午餐，喝茶休息。'},
-    {slot:'下午',poiId:'changshi',name:'长石梯田观景台',note:'找一处田埂坐着看云，不追点位。'},
-    {slot:'傍晚',poiId:null,name:'返程 / 民宿晚餐',note:'收拾行李，按路况从容返程。'}
-  ],
-  'a-hike':[
-    {slot:'清晨',poiId:'yajizhai',name:'丫髻寨步行道',note:'沿步道上山，看晨雾漫过梯田。'},
-    {slot:'上午',poiId:'laomadang',name:'老马凼观景台',note:'高处俯瞰梯田落差，补充体力后继续。'},
-    {slot:'下午',poiId:'yaorenchong',name:'瑶人冲观景台',note:'侧光看田垄肌理与瑶寨遗迹。'},
-    {slot:'傍晚',poiId:'yueyashan',name:'月牙山观景台',note:'收尾看暮色；体力好可再加第 3 天。'}
-  ],
-  'a-family':[
-    {slot:'上午',poiId:'changshi',name:'长石梯田观景台',note:'坡度平缓，老人孩子都能慢慢走。'},
-    {slot:'午餐',poiId:null,name:'景区农家餐',note:'点不辣的家常菜，午休一会儿。'},
-    {slot:'下午',poiId:'yaorenchong',name:'瑶人冲观景台',note:'看完早点返程，不安排日落长守。'}
-  ],
-  'a-couple':[
-    {slot:'清晨',poiId:'yajizhai',name:'丫髻寨观景台',note:'早起看云海日出，人少安静，适合拍合影。'},
-    {slot:'上午',poiId:'baguachong',name:'八卦冲观景台',note:'平缓栈道散步，拍八卦田全景与双人合照。'},
-    {slot:'午餐',poiId:null,name:'民宿慢餐',note:'回民宿吃午饭，露台喝茶晒太阳。'},
-    {slot:'傍晚',poiId:'zhenglong',name:'正龙古村',note:'古村黄昏散步，青瓦炊烟里收尾返程。'}
-  ],
-  'a-budget':[
-    {slot:'清晨',poiId:'yueyashan',name:'月牙山观景台',note:'步行到观景台看日出，省下包车钱。'},
-    {slot:'上午',poiId:'yaorenchong',name:'瑶人冲观景台',note:'免费看瑶寨遗迹与田垄，徒步栈道。'},
-    {slot:'午餐',poiId:null,name:'农家小炒',note:'拼桌吃家常菜，人均很低。'},
-    {slot:'下午',poiId:null,name:'县城返程',note:'按班车时刻从容返程，不误末班车。'}
-  ]
-};
+// 多天线路完全由后端 audiencePlans.days 提供，标签写几天就排几天
 function audDayLabel(i){
   const l=curLang();
   if(l==='en') return 'Day '+(i+1);
@@ -529,13 +492,14 @@ function buildAudCard(a, poiMap, foodMap, planHandler){
   const pace=pick(a,'pace','audience');
   const cautions=pick(a,'cautions','audience');
   const suf=CONTENT_SUF[curLang()];
-  const routeLocal=(ar&&ar['route'+suf])||[];
   const isLocal=!!suf;
+  // 每天线路的本地化副本文本：Day1 用 route，Day2/3 用 day2/day3
+  const routeOf=(i)=> i===0 ? ((ar&&ar['route'+suf])||[]) : ((ar&&ar['day'+(i+1)+suf])||[]);
 
   // 线路节点：左侧点位缩略图（取 poiMap.img），无关联点位时显示占位图标
-  const nodeHtml=(route)=>route.map((n,i)=>{
-    const rn=isLocal?(routeLocal[i]||n):n;
-    let zhName=n.name, localName=(routeLocal[i]&&routeLocal[i].name)||n.name;
+  const nodeHtml=(route,routeLocal)=>route.map((n,i)=>{
+    const rn=(isLocal&&routeLocal&&routeLocal[i])?routeLocal[i]:n;
+    let zhName=n.name, localName=(isLocal&&routeLocal&&routeLocal[i]&&routeLocal[i].name)||n.name;
     const linked=n.poiId?poiMap[n.poiId]:null;
     if(linked){
       zhName=linked.name||zhName;
@@ -554,14 +518,13 @@ function buildAudCard(a, poiMap, foodMap, planHandler){
     </div>`;
   }).join('');
 
-  const days=[{route:a.route||[], label:audDayLabel(0)}];
-  if(AUD_DAY2[a.id] && /2|两|二/.test(a.bestDays||'')){
-    days.push({route:AUD_DAY2[a.id], label:audDayLabel(1), optional:/1\s*[—\-~]\s*2/.test(a.bestDays||'')});
-  }
+  // 天数以数据为准：标签写几天就渲染几天，不再出现“写 2 天只排 1 天”
+  const dayList=(Array.isArray(a.days)&&a.days.length)?a.days:[(a.route||[])];
+  const days=dayList.map((r,i)=>({route:r, label:audDayLabel(i)}));
   const tabs=days.length>1
-    ? `<div class="aud-tabs">${days.map((d,i)=>`<button type="button" class="aud-tab ${i===0?'active':''}" data-i="${i}">${esc(d.label)}${d.optional?`<em>${esc(TT('audOptional'))}</em>`:''}</button>`).join('')}</div>`
+    ? `<div class="aud-tabs">${days.map((d,i)=>`<button type="button" class="aud-tab ${i===0?'active':''}" data-i="${i}">${esc(d.label)}</button>`).join('')}</div>`
     : '';
-  const panes=days.map((d,i)=>`<div class="aud-route" data-day="${i}"${i?' hidden':''}>${nodeHtml(d.route)}</div>`).join('');
+  const panes=days.map((d,i)=>`<div class="aud-route" data-day="${i}"${i?' hidden':''}>${nodeHtml(d.route,routeOf(i))}</div>`).join('');
 
   // 美食推荐：取自 a.foodIds，点击打开美食详情
   const foods=(a.foodIds||[]).map(id=>foodMap[id]).filter(Boolean);
