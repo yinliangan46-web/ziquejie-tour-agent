@@ -55,6 +55,12 @@
       if (e.target === picker) { picker.classList.remove('open'); return; }
       var item = e.target && e.target.closest ? e.target.closest('.pano-pick') : null;
       if (!item) return;
+      var action = item.getAttribute('data-action');
+      if (action === 'guide3d') {
+        picker.classList.remove('open');
+        if (typeof window.openGuide3D === 'function') window.openGuide3D();
+        return;
+      }
       var url = item.getAttribute('data-url');
       if (url) window.open(url, '_blank', 'noopener,referrer');
     });

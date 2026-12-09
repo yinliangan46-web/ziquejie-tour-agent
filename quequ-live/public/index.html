@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</title>
-<link rel="stylesheet" href="style.css?v=93" />
+<link rel="stylesheet" href="style.css?v=94" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
@@ -108,7 +108,7 @@
         </button>
         <button class="hub-card" id="stampEntry">
           <span class="hub-ic">📮</span>
-          <span class="hub-body"><span class="hub-main" data-i18n="stampEntryMain">电子集章册</span><span class="hub-sub" data-i18n="stampEntrySub">打卡 12 处梯田点位 · 集齐你的山旅印章</span></span>
+          <span class="hub-body"><span class="hub-main" data-i18n="stampEntryMain">足迹地图</span><span class="hub-sub" data-i18n="stampEntrySub">点亮 12 处点位 · 连成你的梯田足迹</span></span>
           <span class="hub-arrow">↗</span>
         </button>
         <button class="hub-card" id="shotEntry">
@@ -167,6 +167,11 @@
         <span class="pano-pick-body"><span class="pano-pick-main" data-i18n="panoSunsetMain">落日观景台版</span><span class="pano-pick-sub" data-i18n="panoSunsetSub">夕阳梯田曲线 · 观景台</span></span>
         <span class="pano-pick-arrow">↗</span>
       </button>
+      <button class="pano-pick pano-pick-3d" data-action="guide3d">
+        <span class="pano-pick-ic">🛰️</span>
+        <span class="pano-pick-body"><span class="pano-pick-main" data-i18n="pano3dMain">高德 3D 实景</span><span class="pano-pick-sub" data-i18n="pano3dSub">卫星底图 · 立体楼块 · 可旋转俯仰</span></span>
+        <span class="pano-pick-arrow">↗</span>
+      </button>
     </div>
   </div>
 </div>
@@ -184,35 +189,38 @@
 <div class="modal-mask" id="stampModal">
   <div class="modal stamp-modal">
     <div class="modal-head">
-      <h3 data-i18n="stampTitle">我的集章册</h3>
+      <h3 data-i18n="stampTitle">我的足迹</h3>
       <button class="modal-close" id="stampClose" aria-label="关闭">✕</button>
     </div>
     <div class="modal-body stamp-body">
-      <div class="passport-cover">
-        <div class="pc-top"><span>ZIQUEJIE · TERRACE PASSPORT</span><span>NO. 001</span></div>
-        <div class="pc-main">
-          <div class="pc-count"><b id="stampHeroCount">0</b><span>/ 12 枚</span></div>
-          <div class="pc-cover-title">梯田护照</div>
+      <div class="foot-cover">
+        <div class="foot-map-bg" aria-hidden="true"></div>
+        <div class="foot-top"><span>ZIQUEJIE · FOOTPRINT MAP</span><span class="foot-pill">足迹 · <span id="footYear">2026</span></span></div>
+        <div class="foot-hero">
+          <div class="foot-count"><b id="stampHeroCount">0</b><span data-i18n="stampHeroLabel">/ 12 处足迹</span></div>
+          <div class="foot-title" data-i18n="stampTitle">我的足迹</div>
         </div>
-        <div class="pc-rank" id="stampRank"></div>
-        <div class="pc-progress"><div class="pc-bar"><i id="stampBarFill"></i></div><span id="stampCount">0/12</span></div>
-        <div class="pc-terraces" id="stampTerraces" aria-hidden="true"></div>
-        <p class="pc-hint">走到、拍到，才算真正到过。点任意印章查看盖章方式。</p>
-        <div class="pc-unlock" id="stampUnlock">集齐 12 枚，解锁「渠长章」</div>
+        <div class="foot-rank" id="stampRank"></div>
+        <div class="foot-tabs" id="stampFilter">
+          <button class="active" data-filter="all">全部<i data-c="all">12</i></button>
+          <button data-filter="sunrise">日出<i data-c="sunrise">0</i></button>
+          <button data-filter="sunset">日落<i data-c="sunset">0</i></button>
+          <button data-filter="village">古村<i data-c="village">0</i></button>
+          <button data-filter="surround">周边<i data-c="surround">0</i></button>
+          <button data-filter="got">已点亮<i data-c="got">0</i></button>
+        </div>
+        <div class="foot-progress"><div class="foot-bar"><i id="stampBarFill"></i></div><span id="stampCount">0/12</span></div>
+        <div class="foot-terraces" id="stampTerraces" aria-hidden="true"></div>
+        <p class="foot-hint" data-i18n="stampTip">走到、拍到，才算真正到过。点亮点位，在地图上连成你的足迹。</p>
+        <div class="foot-unlock" id="stampUnlock">还差 12 枚 · 集齐解锁「渠长章」</div>
       </div>
-      <div class="stamp-filter" id="stampFilter">
-        <button class="active" data-filter="all">全部</button>
-        <button data-filter="poi">梯田点位</button>
-        <button data-filter="surround">周边</button>
-        <button data-filter="got">已盖章</button>
-      </div>
-      <div class="passport-grid" id="stampGrid"></div>
-      <div class="passport-actions">
+      <div class="foot-grid" id="stampGrid"></div>
+      <div class="foot-actions">
         <button class="stamp-action-btn" id="stampNearby">定位附近点位</button>
-        <button class="stamp-action-btn" id="stampShare">复制打卡清单</button>
-        <button class="stamp-action-btn primary" id="stampSaveImg">保存集章长图</button>
+        <button class="stamp-action-btn" id="stampShare" data-i18n="stampShare">复制我的足迹</button>
+        <button class="stamp-action-btn primary" id="stampSaveImg">保存足迹长图</button>
       </div>
-      <p class="stamp-tip">盖章方式：点位 1.2 km 内定位、上传一张现场照片，或体验盖章。记录只存在你的浏览器里。</p>
+      <p class="stamp-tip">点亮方式：点位 1.2 km 内定位、上传一张现场照片，或体验点亮。记录只存在你的浏览器里。</p>
     </div>
   </div>
 </div>
@@ -228,12 +236,24 @@
         <div class="vf-top"><span class="vf-live"><i></i> LIVE</span><span class="vf-clock" id="shotClock">--:--</span></div>
         <div class="vf-reticle" aria-hidden="true"><span class="vf-corner tl"></span><span class="vf-corner tr"></span><span class="vf-corner bl"></span><span class="vf-corner br"></span></div>
         <div class="vf-main">
+          <video id="shotCamera" autoplay playsinline muted></video>
+          <img id="shotRefImg" class="vf-ref-img" alt="参考机位" />
+          <div class="vf-grid-over" aria-hidden="true"></div>
           <span class="vf-label">此刻推荐机位</span>
           <div class="vf-spot-row"><h4 class="vf-spot-name" id="shotSpotName">--</h4><button class="vf-swap" id="shotSwap">换一个</button></div>
           <div class="vf-meta" id="shotMeta"></div>
           <div class="vf-countdown" id="shotCountdown">正在计算光线…</div>
+          <div class="vf-meter" aria-hidden="true"><span class="vm-tick"></span><i id="shotMeterNeedle"></i><span class="vm-min">暗</span><span class="vm-max">亮</span></div>
         </div>
-        <div class="vf-bottom"><span id="shotGps">定位后可估算车程</span><button class="vf-locate" id="shotLocate">定位</button></div>
+        <div class="vf-bottom">
+          <button class="vf-compare" id="shotCompare" type="button">参考构图</button>
+          <span id="shotGps">定位后可估算车程</span>
+          <button class="vf-locate" id="shotLocate">定位</button>
+        </div>
+      </div>
+      <div class="shot-shutter-row">
+        <button class="shot-shutter" id="shotShutter" type="button"><i></i><span>拍一张出片</span></button>
+        <span class="shot-shutter-hint">盖上参数印章，生成可分享的出片卡</span>
       </div>
       <div class="shot-slot-bar" id="shotSlotBar"></div>
       <div class="shot-params" id="shotParams"></div>
@@ -296,7 +316,10 @@
 <div class="modal-mask" id="imgPreviewModal">  <div class="modal preview-modal">
     <div class="modal-head">
       <h3 id="imgPreviewTitle">长图预览</h3>
-      <button class="modal-close" id="imgPreviewClose" aria-label="关闭">✕</button>
+      <div class="modal-head-actions">
+        <button class="modal-download" id="imgPreviewDownload" aria-label="下载图片">⬇ 下载</button>
+        <button class="modal-close" id="imgPreviewClose" aria-label="关闭">✕</button>
+      </div>
     </div>
     <div class="modal-body preview-body">
       <img id="imgPreviewImg" alt="行程长图" />
@@ -361,14 +384,14 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-<script src="i18n.js?v=88"></script>
+<script src="i18n.js?v=89"></script>
 <script src="en-data.js?v=88"></script>
 <script src="ja-data.js?v=88"></script>
 <script src="ko-data.js?v=88"></script>
-<script src="app.js?v=92"></script>
-<script src="welcome.js?v=66"></script>
+<script src="app.js?v=93"></script>
+<script src="welcome.js?v=67"></script>
 <script src="enhance.js?v=66"></script>
-<script src="features-live.js?v=69"></script>
-<script src="guide.js?v=87"></script>
+<script src="features-live.js?v=70"></script>
+<script src="guide.js?v=88"></script>
 </body>
 </html>

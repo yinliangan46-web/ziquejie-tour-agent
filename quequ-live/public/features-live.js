@@ -41,6 +41,13 @@
   var HIDDEN_AT = 6;
   var stampFilter = 'all';
   var stampSheet = null;
+  var KIND_BY_ID = {
+    yajizhai: 'sunrise', laomadang: 'sunrise', changshi: 'sunrise',
+    yueyashan: 'sunset', baguachong: 'sunset', jiulongpo: 'sunset',
+    zhenglong: 'village', qinren: 'village', yaorenchong: 'village',
+    meishanlonggong: 'surround', daxiongshan: 'surround', youxi: 'surround'
+  };
+  function kindOf(s) { if (s && KIND_BY_ID[s.id]) return KIND_BY_ID[s.id]; if (s && s.kind === 'surround') return 'surround'; return 'village'; }
 
   // 集章称号：让进度不只是数字，而是一段“从田埂走到渠首”的身份
   var RANKS = [
@@ -68,6 +75,7 @@
     var dates = getDates();
     var got = gotSpots().length;
     var total = list.length;
+    var fy = $('footYear'); if (fy) fy.textContent = new Date().getFullYear();
     var hc = $('stampHeroCount'); if (hc) hc.textContent = got;
     var sc = $('stampCount'); if (sc) sc.textContent = got + '/' + total;
     var bf = $('stampBarFill'); if (bf) bf.style.width = Math.round(got / total * 100) + '%';
@@ -76,7 +84,7 @@
       un.textContent = got === total ? '渠长章已解锁 · 整片梯田都留下了你的脚印' : ('还差 ' + (total - got) + ' 枚 · 集齐解锁「渠长章」');
       un.classList.toggle('done', got === total);
     }
-    var cover = document.querySelector('.passport-cover');
+    var cover = document.querySelector('.foot-cover');
     if (cover) cover.classList.toggle('all-done', got === total);
     var rank = rankOf(got);
     var rk = $('stampRank');
@@ -90,6 +98,11 @@
       }
       ter.innerHTML = bars;
     }
+    // 分类计数（学习高德足迹：标签上直接显示数量）
+    var counts = { all: total, sunrise: 0, sunset: 0, village: 0, surround: 0, got: got };
+    list.forEach(function (s) { var k = kindOf(s); if (counts[k] != null) counts[k]++; });
+    var tabs = $('stampFilter');
+    if (tabs) tabs.querySelectorAll('[data-c]').forEach(function (el) { var k = el.dataset.c; if (counts[k] != null) el.textContent = counts[k]; });
     // 老收藏补记日期
     list.forEach(function (s) {
       if (favs.has(s.id) && !dates[s.id]) { setDate(s.id); dates = getDates(); }
@@ -97,33 +110,40 @@
 
     var shown = list.filter(function (s) {
       if (stampFilter === 'got') return favs.has(s.id);
-      if (stampFilter === 'poi') return s.kind !== 'surround';
-      if (stampFilter === 'surround') return s.kind === 'surround';
-      return true;
+      if (stampFilter === 'all') return true;
+      return kindOf(s) === stampFilter;
     });
     grid.innerHTML = '';
     if (!shown.length) {
-      grid.innerHTML = '<p class="passport-empty">这一栏还空着，先去梯田里走走吧。</p>';
+      grid.innerHTML = '<p class="foot-empty">这一栏还空着，先去梯田里走走吧。</p>';
       return;
     }
     shown.forEach(function (s) {
-      var idx = list.indexOf(s) + 1;
       var on = favs.has(s.id);
       var hidden = isHidden(s);
       var meta = STAMP_META[s.id] || { glyph: '印', line: '到过，才算数' };
       var b = document.createElement('button');
-      b.className = 'passport-stamp ' + (on ? 'on' : hidden ? 'locked' : 'off');
+      b.className = 'foot-card ' + (on ? 'on' : hidden ? 'locked' : 'off');
       b.dataset.id = s.id;
+      var photo = '';
+      if (!hidden && s.img && typeof assetUrl === 'function') {
+        photo = '<img src="' + E(assetUrl(s.img)) + '" alt="" onerror="this.style.visibility=\'hidden\'">';
+      }
+      var badge;
+      if (on) badge = '<span class="fc-stamp"><i>Arrived</i><b>到达</b></span>';
+      else if (hidden) badge = '<span class="fc-lock">?</span>';
+      else badge = '<span class="fc-plus">+</span>';
+      var dateLine;
+      if (on) dateLine = (dates[s.id] ? dates[s.id].slice(5) + ' 首次点亮' : '已点亮');
+      else if (hidden) dateLine = '集满 ' + HIDDEN_AT + ' 枚显现';
+      else dateLine = '去点亮';
       b.innerHTML =
-        '<span class="ps-top"><span>NO.' + pad(idx) + '</span><span class="ps-state">' +
-          (on ? '已盖章' : hidden ? '待解锁' : '未到访') + '</span></span>' +
-        '<span class="ps-seal"><span class="ps-glyph">' + (hidden ? '?' : meta.glyph) + '</span>' +
-          (on ? '<span class="ps-date">' + E(dates[s.id] || '') + '</span>' : '') + '</span>' +
-        '<span class="ps-name">' + E(hidden ? '未解锁点位' : s.name.replace('观景台', '')) + '</span>' +
-        '<span class="ps-line">' + E(hidden ? '集满 ' + HIDDEN_AT + ' 枚后显现' : meta.line) + '</span>';
+        '<span class="fc-photo">' + photo + badge + '</span>' +
+        '<span class="fc-name">' + E(hidden ? '未解锁点位' : s.name.replace('观景台', '')) + '</span>' +
+        '<span class="fc-date">' + E(dateLine) + '</span>';
       b.addEventListener('click', function () {
         if (on) { openDetail(s.kind === 'surround' ? 'surround' : 'poi', s); return; }
-        if (hidden) { toast('再集 ' + (HIDDEN_AT - got) + ' 枚，这枚隐藏印章才会显现'); return; }
+        if (hidden) { toast('再点亮 ' + (HIDDEN_AT - got) + ' 处，这个隐藏点位才会显现'); return; }
         openStampSheet(s);
       });
       grid.appendChild(b);
@@ -137,9 +157,9 @@
     closeStampSheet();
     renderStamps();
     var s = (stampSpots || []).filter(function (x) { return x.id === id; })[0];
-    var label = via === 'gps' ? '定位成功，已盖章' : via === 'photo' ? '照片已存档，盖章完成' : '体验盖章完成';
+    var label = via === 'gps' ? '定位成功，已点亮' : via === 'photo' ? '照片已存档，点亮完成' : '体验点亮完成';
     toast(label + (s ? ' · ' + s.name : ''));
-    var tile = document.querySelector('.passport-stamp[data-id="' + id + '"]');
+    var tile = document.querySelector('.foot-card[data-id="' + id + '"]');
     if (tile) { tile.classList.add('just-stamped'); setTimeout(function () { tile.classList.remove('just-stamped'); }, 700); }
   }
 
@@ -156,9 +176,9 @@
       '<div class="stamp-sheet">' +
         '<div class="ss-head"><span class="ss-seal">' + meta.glyph + '</span><div><b>' + E(s.name) + '</b><span>' + E(meta.line) + ' · ' + E(s.bestTime || '') + '</span></div></div>' +
         '<div class="ss-methods">' +
-          '<button class="ss-method" data-m="gps"><b>定位盖章</b><span>站在点位 1.2 km 内</span></button>' +
-          '<button class="ss-method" data-m="photo"><b>照片盖章</b><span>上传一张现场照片</span></button>' +
-          '<button class="ss-method" data-m="demo"><b>体验盖章</b><span>先看看集章册的样子</span></button>' +
+          '<button class="ss-method" data-m="gps"><b>定位点亮</b><span>站在点位 1.2 km 内</span></button>' +
+          '<button class="ss-method" data-m="photo"><b>照片点亮</b><span>上传一张现场照片</span></button>' +
+          '<button class="ss-method" data-m="demo"><b>体验点亮</b><span>先看看足迹地图的样子</span></button>' +
         '</div>' +
         '<button class="ss-cancel">取消</button>' +
       '</div>';
@@ -191,14 +211,14 @@
   }
 
   function gpsStamp(s) {
-    if (!navigator.geolocation) { toast('当前浏览器不支持定位，改用照片盖章吧'); return; }
+    if (!navigator.geolocation) { toast('当前浏览器不支持定位，改用照片点亮吧'); return; }
     toast('正在定位…');
     navigator.geolocation.getCurrentPosition(function (pos) {
       var me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       var d = distanceM(me, s);
       if (d <= 1200) { stampSpot(s.id, 'gps'); return; }
-      toast('离 ' + s.name + ' 还有 ' + (d / 1000).toFixed(1) + ' km，到了再盖');
-    }, function () { toast('定位失败，可以上传照片或体验盖章'); }, { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 });
+      toast('离 ' + s.name + ' 还有 ' + (d / 1000).toFixed(1) + ' km，到了再点亮');
+    }, function () { toast('定位失败，可以上传照片或体验点亮'); }, { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 });
   }
 
   function locateNearby() {
@@ -217,9 +237,9 @@
   function shareStamps() {
     var got = gotSpots();
     var total = (stampSpots || []).length || 12;
-    var list = got.length ? got.map(function (s) { var m = STAMP_META[s.id] || {}; return s.name + '「' + (m.glyph || '印') + '」'; }).join('、') : '（还没盖章，先去梯田里走走）';
-    copy('紫鹊界梯田 · 我的集章册 ' + got.length + '/' + total + '\n' + list).then(function () {
-      toast('打卡清单已复制');
+    var list = got.length ? got.map(function (s) { var m = STAMP_META[s.id] || {}; return s.name + '「' + (m.glyph || '印') + '」'; }).join('、') : '（还没点亮，先去梯田里走走）';
+    copy('紫鹊界梯田 · 我的足迹地图 ' + got.length + '/' + total + '\n' + list).then(function () {
+      toast('足迹已复制');
     });
   }
 
@@ -242,18 +262,18 @@
     }
     g.restore();
     g.fillStyle = 'rgba(247,244,236,.6)'; g.font = '500 22px ' + MONO;
-    g.fillText('ZIQUEJIE · TERRACE PASSPORT', 72, 76);
+    g.fillText('ZIQUEJIE · FOOTPRINT MAP', 72, 76);
     g.fillStyle = '#f7f4ec'; g.font = '700 66px ' + SERIF;
-    g.fillText('梯田护照', 72, 176);
+    g.fillText('足迹地图', 72, 176);
     g.fillStyle = '#b08a45'; g.fillRect(72, 204, 58, 4);
     g.fillStyle = 'rgba(247,244,236,.86)'; g.font = '400 28px ' + SANS;
     var got = gotSpots().length;
-    g.fillText('已集 ' + got + ' / ' + list.length + ' 枚 · ' + todayStr(), 72, 260);
+    g.fillText('已点亮 ' + got + ' / ' + list.length + ' 处 · ' + todayStr(), 72, 260);
     var rk = rankOf(got);
     g.fillStyle = '#c9a25e'; g.font = '600 24px ' + SANS;
     g.fillText('称号 · ' + rk.name, 72, 306);
     g.textAlign = 'right'; g.fillStyle = 'rgba(247,244,236,.55)'; g.font = '400 14px ' + MONO;
-    g.fillText('TERRACE STAMP BOOK', W - 72, 306); g.textAlign = 'left';
+    g.fillText('FOOTPRINT MAP · ZIQUEJIE', W - 72, 306); g.textAlign = 'left';
     // 网格 3×4
     var dates = getDates();
     var cols = 3, rows = Math.ceil(list.length / cols);
@@ -285,14 +305,14 @@
       g.fillStyle = '#1d2a24'; g.font = '700 26px ' + SANS;
       g.fillText(clip(s.name.replace('观景台', ''), 8), x + cellW / 2, y + 210);
       g.fillStyle = '#6a756d'; g.font = '400 18px ' + SANS;
-      g.fillText(on ? (meta.line || '') : '未到访', x + cellW / 2, y + 240);
+      g.fillText(on ? (meta.line || '') : '未点亮', x + cellW / 2, y + 240);
     });
     g.textAlign = 'left';
     g.fillStyle = '#b08a45'; g.fillRect(64, H - 118, W - 128, 1);
     g.fillStyle = '#6a756d'; g.font = '400 22px ' + SANS;
     g.fillText('走过一丘一丘，才算真正到过紫鹊界。', 64, H - 70);
     seal(g, W - 168, H - 132, 74, '#9c3b2c', '鹊');
-    exportCanvas(c, 'ziquejie-passport.png', '集章长图');
+    exportCanvas(c, 'ziquejie-footprint.png', '足迹长图');
   }
 
   /* ================= 此刻出片卡 ================= */
@@ -375,6 +395,8 @@
     if (!list.length) return;
     shotIndex = shotIndex % list.length;
     var s = list[shotIndex];
+    var refImg = $('shotRefImg');
+    if (refImg && typeof assetUrl === 'function') refImg.src = assetUrl(s.img);
     var sea = SEASON_TEXT[seasonOf(now.getMonth() + 1)];
     var light = lightPhase(now);
     var gold = goldenInfo(now);
@@ -397,6 +419,8 @@
         : '距 ' + gold.name + ' ' + Math.floor(gold.mins / 60) + ' 小时 ' + (gold.mins % 60) + ' 分';
     }
     var gps = $('shotGps'); if (gps) gps.textContent = '定位后可估算车程';
+    var needle = $('shotMeterNeedle');
+    if (needle) { var score = brightnessScore(now, wk); needle.style.transform = 'rotate(' + ((score * 2 - 1) * 42).toFixed(1) + 'deg)'; }
 
     var params = $('shotParams');
     if (params) {
@@ -438,6 +462,106 @@
       var mins = Math.max(5, Math.round(km / 25 * 60 + 8));
       if (gps) gps.textContent = '距 ' + s.name + ' ' + km.toFixed(1) + ' km · 山路约 ' + mins + ' 分钟';
     }, function () { if (gps) gps.textContent = '定位失败，请检查浏览器权限'; }, { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 });
+  }
+
+  // 测光针评分：0=暗（夜色/蓝调），1=亮（正午），黄金光/侧光居中
+  function brightnessScore(now, wk) {
+    var lp = lightPhase(now);
+    var s = 0.5;
+    if (lp.indexOf('夜') >= 0 || lp.indexOf('蓝调') >= 0) s = 0.08;
+    else if (lp.indexOf('日出') >= 0 || lp.indexOf('日落') >= 0) s = 0.55;
+    else if (lp.indexOf('正午') >= 0) s = 0.92;
+    else if (lp.indexOf('上午') >= 0) s = 0.72;
+    else s = 0.6;
+    if (wk === 'rain' || wk === 'fog' || wk === 'overcast') s *= 0.55;
+    return Math.max(0, Math.min(1, s));
+  }
+
+  var shotStream = null;
+  function startShotCamera() {
+    var v = $('shotCamera'); if (!v) return;
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { stopShotCamera(); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+      .then(function (stream) {
+        shotStream = stream; v.srcObject = stream; v.classList.add('on');
+        var ref = $('shotRefImg'); if (ref) ref.classList.remove('show');
+      })
+      .catch(function () { stopShotCamera(); });
+  }
+  function stopShotCamera() {
+    var v = $('shotCamera'); if (v) { v.srcObject = null; v.classList.remove('on'); }
+    if (shotStream) { shotStream.getTracks().forEach(function (t) { t.stop(); }); shotStream = null; }
+    var ref = $('shotRefImg'); if (ref) ref.classList.add('show');
+  }
+  function drawCover(g, media, w, h) {
+    var iw = media.videoWidth || media.naturalWidth || w;
+    var ih = media.videoHeight || media.naturalHeight || h;
+    if (!iw || !ih) return;
+    var scale = Math.max(w / iw, h / ih);
+    var dw = iw * scale, dh = ih * scale;
+    g.drawImage(media, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+  function captureShotPhoto() {
+    if (!shotCurrent) return;
+    var s = shotCurrent, now = new Date();
+    var slotKey = shotSlotPref === 'auto' ? slotOfHour(now.getHours()) : shotSlotPref;
+    var cam = Object.assign({}, CAM[slotKey] || CAM.afternoon);
+    var wk = (weatherKind && weatherKind(liveWeather ? liveWeather.code : null)) || 'unknown';
+    if (wk === 'fog') cam.ev = '+0.7EV';
+    if (wk === 'rain') { cam.sh = '1/320s'; cam.iso = 'ISO 400'; }
+    var sea = SEASON_TEXT[seasonOf(now.getMonth() + 1)];
+    var light = lightPhase(now);
+    var W = 1080, H = 1350;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    g.fillStyle = '#0f1a14'; g.fillRect(0, 0, W, H);
+    var v = $('shotCamera');
+    var srcImg = null, useVideo = false;
+    if (v && v.classList.contains('on') && v.videoWidth > 0) useVideo = true;
+    else { var ref = $('shotRefImg'); if (ref && ref.naturalWidth > 0) srcImg = ref; }
+    if (useVideo) drawCover(g, v, W, H - 380);
+    else if (srcImg) drawCover(g, srcImg, W, H - 380);
+    var grad = g.createLinearGradient(0, H - 480, 0, H - 380);
+    grad.addColorStop(0, 'rgba(15,26,20,0)'); grad.addColorStop(1, 'rgba(15,26,20,.96)');
+    g.fillStyle = grad; g.fillRect(0, H - 480, W, 100);
+    g.fillStyle = 'rgba(15,26,20,.55)'; drawRound(g, 44, 44, 250, 60, 14); g.fill();
+    g.fillStyle = '#f0d9a6'; g.font = '700 26px ' + SERIF; g.textBaseline = 'middle';
+    g.fillText('紫鹊界 · 此刻出片', 64, 74);
+    g.fillStyle = 'rgba(15,26,20,.55)'; drawRound(g, W - 230, 44, 186, 60, 14); g.fill();
+    g.fillStyle = '#f7f4ec'; g.font = '600 22px ' + MONO; g.textAlign = 'right';
+    g.fillText('LIVE  ' + pad(now.getHours()) + ':' + pad(now.getMinutes()), W - 60, 74);
+    g.textAlign = 'left';
+    g.fillStyle = '#f7f3e8'; g.fillRect(0, H - 380, W, 380);
+    g.fillStyle = '#16382b'; g.font = '800 74px ' + SERIF; g.textBaseline = 'alphabetic';
+    g.fillText(clip(s.name, 9), 60, H - 280);
+    var chip = light + (liveWeather ? '  ·  ' + (liveWeather.text || '') : '');
+    var chipW = Math.min(560, 14 * chip.length + 44);
+    g.fillStyle = '#eef3ea'; drawRound(g, 60, H - 258, chipW, 40, 20); g.fill();
+    g.fillStyle = '#2c5342'; g.font = '600 19px ' + SANS; g.textBaseline = 'middle';
+    g.fillText(chip, 82, H - 238); g.textBaseline = 'alphabetic';
+    var px = [['焦段', cam.lens], ['光圈', cam.ap], ['快门', cam.sh], ['ISO', cam.iso.replace('ISO ', '')], ['曝光', cam.ev]];
+    var cellW = 178, gap2 = 12, startX = 60, cy2 = H - 180;
+    px.forEach(function (x, i) {
+      var x0 = startX + i * (cellW + gap2);
+      g.fillStyle = '#fff'; drawRound(g, x0, cy2, cellW, 92, 14); g.fill();
+      g.strokeStyle = '#e3dcc8'; g.lineWidth = 1; drawRound(g, x0, cy2, cellW, 92, 14); g.stroke();
+      g.fillStyle = '#9a917c'; g.font = '500 18px ' + SANS; g.fillText(x[0], x0 + 16, cy2 + 34);
+      g.fillStyle = '#16382b'; g.font = '700 24px ' + MONO; g.fillText(x[1], x0 + 16, cy2 + 68);
+    });
+    var swX = W - 60; g.textAlign = 'right';
+    g.fillStyle = '#9a917c'; g.font = '500 18px ' + SANS; g.fillText('当季色卡', swX, cy2 + 34);
+    for (var i = 0; i < sea.colors.length; i++) {
+      g.fillStyle = sea.colors[i]; g.beginPath(); g.arc(swX - (sea.colors.length - 1 - i) * 32, cy2 + 66, 13, 0, Math.PI * 2); g.fill();
+    }
+    g.textAlign = 'left';
+    g.fillStyle = '#9a917c'; g.font = '500 18px ' + SANS;
+    g.fillText('最佳时段 ' + (s.bestTime || ''), 60, H - 56);
+    g.textAlign = 'right';
+    g.fillText(pad(now.getMonth() + 1) + '.' + pad(now.getDate()) + '  鹊渠 · 紫鹊界梯田', W - 60, H - 56);
+    g.textAlign = 'left';
+    seal(g, W - 210, H - 360, 120, '#9c3b2c', '出片');
+    if (typeof presentShotCanvas === 'function') presentShotCanvas(c, '紫鹊界·此刻出片.png', '此刻出片 · 长按保存');
+    else toast('出片完成，可在预览中长按保存');
   }
 
   /* ================= 海报长图（Canvas） ================= */
@@ -1046,6 +1170,19 @@
     });
     var shotEntry = $('shotEntry');
     if (shotEntry) shotEntry.addEventListener('click', function () { setTimeout(renderShot, 40); });
+    var shutter = $('shotShutter'); if (shutter) shutter.addEventListener('click', captureShotPhoto);
+    var cmp = $('shotCompare');
+    if (cmp) cmp.addEventListener('click', function () {
+      var vf = document.querySelector('#shotModal .vf');
+      if (vf) { vf.classList.toggle('compare'); cmp.classList.toggle('active'); }
+    });
+    var sm = $('shotModal');
+    if (sm) {
+      new MutationObserver(function () {
+        if (sm.classList.contains('open')) startShotCamera(); else stopShotCamera();
+      }).observe(sm, { attributes: true, attributeFilter: ['class'] });
+      if (sm.classList.contains('open')) startShotCamera();
+    }
     setInterval(function () { var m = $('shotModal'); if (m && m.classList.contains('open')) renderShot(); }, 45000);
   });
 })();

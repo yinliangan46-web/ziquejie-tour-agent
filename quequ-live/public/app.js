@@ -574,6 +574,32 @@ function shotListHtml(){
     <div class="shot-items">${SHOT_LIST.map(s=>`<button type="button" class="shot-item ${done.has(s.id)?'on':''}" data-shot="${s.id}"><i>✓</i><span>${s.label}</span></button>`).join('')}</div>
   </div>`;
 }
+// 把生成的画布展示为可「长按保存到相册」的预览图；移动端再调起系统分享，
+// 解决直接用 <a download> 下载 dataURL 在手机端无法写入相册的问题。
+function openShotImgPreview(src, label){
+  const modal=document.getElementById('imgPreviewModal');
+  if(!modal) return false;
+  const img=document.getElementById('imgPreviewImg');
+  const title=document.getElementById('imgPreviewTitle');
+  if(title) title.textContent=label||'图片预览';
+  if(img) img.src=src;
+  modal.classList.add('open');
+  return true;
+}
+async function presentShotCanvas(canvas, filename, label){
+  try{
+    const dataUrl=canvas.toDataURL('image/png');
+    openShotImgPreview(dataUrl, label);
+    toast('长按图片保存到相册，桌面端可点右上角下载');
+    if(navigator.canShare && typeof canvas.toBlob==='function'){
+      const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+      if(blob){
+        const file=new File([blob], filename, {type:'image/png'});
+        try{ if(navigator.canShare({files:[file]})) await navigator.share({files:[file], title:filename, text:label}); }catch(e){}
+      }
+    }
+  }catch(e){ toast('图片生成失败，请重试'); }
+}
 async function exportShotCard(card,label){
   if(typeof window.html2canvas!=='function'){ toast('长图组件还在加载，请稍后再试'); return; }
   const wrap=document.createElement('div');
@@ -584,13 +610,9 @@ async function exportShotCard(card,label){
   const tb=clone.querySelector('.aud-toggle'); if(tb) tb.remove();
   wrap.appendChild(clone); document.body.appendChild(wrap);
   try{
-    await new Promise(r=>setTimeout(r,500));
+    await new Promise(r=>setTimeout(r,700));
     const canvas=await window.html2canvas(wrap,{scale:2,backgroundColor:'#fffdf8',useCORS:true,logging:false});
-    const a=document.createElement('a');
-    a.href=canvas.toDataURL('image/png');
-    a.download='紫鹊界·出片作战卡.png';
-    a.click();
-    toast('出片长图已生成');
+    await presentShotCanvas(canvas, '紫鹊界·出片作战卡.png', '出片作战卡 · 长按保存');
   }catch(e){ toast('长图生成失败，请重试'); }
   wrap.remove();
 }
@@ -623,13 +645,12 @@ async function exportNineGrid(card){
   ].join('');
   document.body.appendChild(wrap);
   try{
-    await new Promise(r=>setTimeout(r,900));
+    // 等单元格图片真正加载完成再截图，避免截到空白导致相册里看不了
+    const imgs=[...wrap.querySelectorAll('img')];
+    await Promise.all(imgs.map(im=>new Promise(r=>{ if(im.complete && im.naturalWidth) r(); else { im.onload=r; im.onerror=r; } })));
+    await new Promise(r=>setTimeout(r,350));
     const canvas=await window.html2canvas(wrap,{scale:2,backgroundColor:'#0f1a14',useCORS:true,logging:false});
-    const a=document.createElement('a');
-    a.href=canvas.toDataURL('image/png');
-    a.download='紫鹊界·出片九宫格.png';
-    a.click();
-    toast('九宫格已生成');
+    await presentShotCanvas(canvas, '紫鹊界·出片九宫格.png', '出片九宫格 · 长按保存');
   }catch(e){ toast('九宫格生成失败，请重试'); }
   wrap.remove();
 }
@@ -1556,6 +1577,16 @@ function renderMap(pois, box){
 const imgPreviewModal=document.getElementById('imgPreviewModal'), imgPreviewClose=document.getElementById('imgPreviewClose');
 imgPreviewClose.addEventListener('click',()=>{ imgPreviewModal.classList.remove('open'); });
 imgPreviewModal.addEventListener('click',e=>{ if (e.target===imgPreviewModal){ imgPreviewModal.classList.remove('open'); } });
+const imgPreviewDownload=document.getElementById('imgPreviewDownload');
+if(imgPreviewDownload) imgPreviewDownload.addEventListener('click',()=>{
+  const img=document.getElementById('imgPreviewImg');
+  const src=img&&img.src;
+  if(!src) return;
+  const title=(document.getElementById('imgPreviewTitle')&&document.getElementById('imgPreviewTitle').textContent)||'image';
+  const a=document.createElement('a');
+  a.href=src; a.download='紫鹊界·'+title.replace(/[·\s]+/g,'_')+'.png';
+  document.body.appendChild(a); a.click(); a.remove();
+});
 
 async function callApi(payload, timeoutMs=25000){
   const ctrl=new AbortController();

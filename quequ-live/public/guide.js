@@ -6,6 +6,8 @@
   var engine = null, map = null, amapOverlays = [], leafletLayers = null, meOverlays = [], currentSheet = null, resizeBound = false, activeKey = 'all';
   var focusIds = null, focusLabel = '', focusDays = null;
   var trafficLayer = null, satLayer = null, roadNetLayer = null, is3D = false;
+  var layerSheet = null, heatLayer = null, weatherTint = null, mapStyleMode = 'classic';
+  var layerOn = { fav: false, heat: false, weather: false };
   var COLORS = { sunrise: '#b08a45', sunset: '#9c3b2c', village: '#2c5342', surround: '#6b756d' };
   var KIND_BY_ID = {
     yajizhai: 'sunrise', laomadang: 'sunrise', changshi: 'sunrise',
@@ -101,7 +103,7 @@
       mapStyle: 'amap://styles/whitesmoke',
       showLabel: true
     });
-    map.on('click', function () { closeSheet(); });
+    map.on('click', function () { closeSheet(); closeLayerSheet(); });
     setBadge('© 高德地图 · 导览示意');
     addZoomCtl();
     addTools(AMap);
@@ -125,7 +127,8 @@
     box.innerHTML =
       '<button type="button" data-t="3d" title="3D 视角">3D</button>' +
       '<button type="button" data-t="traffic" title="实时路况">路况</button>' +
-      '<button type="button" data-t="sat" title="卫星影像">卫星</button>';
+      '<button type="button" data-t="sat" title="卫星影像">卫星</button>' +
+      '<button type="button" data-t="layer" title="图层">图层</button>';
     $('guideMap').parentNode.appendChild(box);
     box.querySelector('[data-t="3d"]').addEventListener('click', function () {
       if (!map) return;
@@ -152,27 +155,9 @@
       }
       syncTools();
     });
-    box.querySelector('[data-t="traffic"]').addEventListener('click', function () {
-      if (!map) return;
-      if (!trafficLayer) {
-        trafficLayer = new AMap.TileLayer.Traffic({ autoRefresh: true, interval: 180, zIndex: 10 });
-      }
-      var on = !trafficLayer.getMap();
-      trafficLayer.setMap(on ? map : null);
-      if (on) toast('已叠加实时路况 · 山区路段数据可能较少');
-      syncTools();
-    });
-    box.querySelector('[data-t="sat"]').addEventListener('click', function () {
-      if (!map) return;
-      if (!satLayer) {
-        satLayer = new AMap.TileLayer.Satellite({ zIndex: 5 });
-        roadNetLayer = new AMap.TileLayer.RoadNet({ zIndex: 6 });
-      }
-      var on = !satLayer.getMap();
-      satLayer.setMap(on ? map : null);
-      roadNetLayer.setMap(on ? map : null);
-      syncTools();
-    });
+    box.querySelector('[data-t="traffic"]').addEventListener('click', toggleTraffic);
+    box.querySelector('[data-t="sat"]').addEventListener('click', toggleSat);
+    box.querySelector('[data-t="layer"]').addEventListener('click', openLayerSheet);
   }
 
   function syncTools() {
@@ -181,9 +166,136 @@
     box.querySelector('[data-t="3d"]').classList.toggle('active', is3D);
     box.querySelector('[data-t="traffic"]').classList.toggle('active', !!(trafficLayer && trafficLayer.getMap()));
     box.querySelector('[data-t="sat"]').classList.toggle('active', !!(satLayer && satLayer.getMap()));
+    box.querySelector('[data-t="layer"]').classList.toggle('active', !!(layerSheet && layerSheet.classList.contains('open')));
     if (satLayer && satLayer.getMap()) setBadge('© 高德地图 · 卫星影像');
     else if (trafficLayer && trafficLayer.getMap()) setBadge('© 高德地图 · 实时路况');
     else setBadge('© 高德地图 · 导览示意');
+  }
+
+  /* ---------- 图层面板（学习高德「图层」：风格切换 + 路况/卫星/收藏/热力/天气） ---------- */
+  function toggleTraffic() {
+    if (!map) return;
+    if (!trafficLayer) { trafficLayer = new window.AMap.TileLayer.Traffic({ autoRefresh: true, interval: 180, zIndex: 10 }); }
+    var on = !trafficLayer.getMap();
+    trafficLayer.setMap(on ? map : null);
+    if (on) toast('已叠加实时路况 · 山区路段数据可能较少');
+    syncTools(); syncLayerSheet();
+  }
+  function toggleSat() {
+    if (!map) return;
+    if (!satLayer) { satLayer = new window.AMap.TileLayer.Satellite({ zIndex: 5 }); roadNetLayer = new window.AMap.TileLayer.RoadNet({ zIndex: 6 }); }
+    var on = !satLayer.getMap();
+    satLayer.setMap(on ? map : null); roadNetLayer.setMap(on ? map : null);
+    syncTools(); syncLayerSheet();
+  }
+  function toggleStyle(name) {
+    if (engine !== 'amap' || !map) { toast('地图风格切换需高德地图'); return; }
+    mapStyleMode = name;
+    try { map.setMapStyle(name === 'dark' ? 'amap://styles/dark' : 'amap://styles/whitesmoke'); } catch (e) {}
+    var shell = $('guideShell'); if (shell) shell.classList.toggle('guide-dark', name === 'dark');
+    syncLayerSheet();
+  }
+  function applyFavHighlight(on) {
+    var wrap = $('guideMap'); if (!wrap) return;
+    var lit = typeof favs !== 'undefined' && favs;
+    wrap.querySelectorAll('.gd-marker').forEach(function (m) {
+      var id = m.dataset.id;
+      m.classList.toggle('fav', !!on && !!lit && !!id && favs.has(id));
+    });
+  }
+  window.guideRefreshFavs = applyFavHighlight;
+  function toggleFavHighlight() {
+    layerOn.fav = !layerOn.fav;
+    applyFavHighlight(layerOn.fav);
+    syncLayerSheet();
+  }
+  function toggleHeat() {
+    if (engine !== 'amap' || !map) { toast('热力图需高德地图'); return; }
+    layerOn.heat = !layerOn.heat;
+    if (layerOn.heat) {
+      var AMap = window.AMap;
+      var lit = typeof favs !== 'undefined' && favs;
+      var show = function () {
+        if (!heatLayer) { heatLayer = new AMap.HeatMap(map, { radius: 36, opacity: [0, 0.75], gradient: { 0.4: '#2c5342', 0.65: '#d9a441', 0.9: '#9c3b2c' } }); }
+        var data = (stampSpots || []).filter(hasCoord).map(function (s) { return { lng: s.lng, lat: s.lat, count: (lit && lit.has(s.id)) ? 3 : 1 }; });
+        heatLayer.setDataSet({ data: data, max: 3 });
+        heatLayer.show();
+      };
+      if (AMap.HeatMap) show(); else AMap.plugin(['AMap.HeatMap'], show);
+    } else if (heatLayer) { heatLayer.hide(); }
+    syncLayerSheet();
+  }
+  function updateWeatherTint() {
+    if (!weatherTint) return;
+    var w = weatherNow(), text = w ? (w.text || '') : '';
+    var hr = new Date().getHours();
+    var bg = 'transparent';
+    if (/雨|雪|雷/.test(text)) bg = 'linear-gradient(180deg,rgba(70,130,210,.10),rgba(70,130,210,.22))';
+    else if (/雾|霾/.test(text)) bg = 'linear-gradient(180deg,rgba(238,244,240,.16),rgba(238,244,240,.32))';
+    else if (hr >= 19 || hr < 6) bg = 'linear-gradient(180deg,rgba(10,20,40,.08),rgba(10,20,40,.32))';
+    else bg = 'linear-gradient(180deg,rgba(255,210,120,.04),rgba(255,210,120,.12))';
+    weatherTint.style.background = bg;
+  }
+  function toggleWeather() {
+    var body = document.querySelector('#guideModal .guide-body');
+    if (!body) return;
+    if (!weatherTint) { weatherTint = document.createElement('div'); weatherTint.className = 'guide-weather-layer'; weatherTint.setAttribute('aria-hidden', 'true'); body.appendChild(weatherTint); }
+    layerOn.weather = !layerOn.weather;
+    if (layerOn.weather) { updateWeatherTint(); weatherTint.style.display = 'block'; }
+    else weatherTint.style.display = 'none';
+    syncLayerSheet();
+  }
+  function closeLayerSheet() { if (layerSheet) layerSheet.classList.remove('open'); syncTools(); }
+  function openLayerSheet() {
+    if (layerSheet) { layerSheet.classList.add('open'); syncLayerSheet(); syncTools(); return; }
+    var body = document.querySelector('#guideModal .guide-body');
+    if (!body) return;
+    var sheet = document.createElement('div');
+    sheet.className = 'guide-layer-sheet';
+    sheet.id = 'guideLayerSheet';
+    sheet.innerHTML =
+      '<div class="gls-head"><b>图层</b><button class="gls-close" id="glsClose" aria-label="关闭">✕</button></div>' +
+      '<div class="gls-section"><span class="gls-label">地图风格</span>' +
+        '<div class="gls-seg"><button data-style="classic" class="active">经典</button><button data-style="dark">深色</button></div></div>' +
+      '<div class="gls-section"><span class="gls-label">地图显示</span>' +
+        '<div class="gls-grid">' +
+          '<button data-layer="traffic"><span class="gls-ic">🛣</span><span>路况</span></button>' +
+          '<button data-layer="sat"><span class="gls-ic">🛰</span><span>卫星</span></button>' +
+          '<button data-layer="fav"><span class="gls-ic">⭐</span><span>我的收藏</span></button>' +
+          '<button data-layer="heat"><span class="gls-ic">🔥</span><span>热力</span></button>' +
+          '<button data-layer="weather"><span class="gls-ic">🌤</span><span>天气</span></button>' +
+        '</div></div>';
+    body.appendChild(sheet);
+    layerSheet = sheet;
+    sheet.querySelector('#glsClose').addEventListener('click', closeLayerSheet);
+    sheet.querySelector('.gls-seg').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-style]'); if (!b) return;
+      sheet.querySelectorAll('.gls-seg button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      toggleStyle(b.dataset.style);
+    });
+    sheet.querySelector('.gls-grid').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-layer]'); if (!b) return;
+      var k = b.dataset.layer;
+      if (k === 'traffic') toggleTraffic();
+      else if (k === 'sat') toggleSat();
+      else if (k === 'fav') toggleFavHighlight();
+      else if (k === 'heat') toggleHeat();
+      else if (k === 'weather') toggleWeather();
+    });
+    sheet.classList.add('open');
+    syncLayerSheet(); syncTools();
+  }
+  function syncLayerSheet() {
+    if (!layerSheet) return;
+    layerSheet.querySelectorAll('.gls-seg button').forEach(function (b) { b.classList.toggle('active', b.dataset.style === mapStyleMode); });
+    var active = {
+      traffic: !!(trafficLayer && trafficLayer.getMap()),
+      sat: !!(satLayer && satLayer.getMap()),
+      fav: layerOn.fav, heat: layerOn.heat, weather: layerOn.weather
+    };
+    layerSheet.querySelectorAll('.gls-grid button').forEach(function (b) {
+      b.classList.toggle('active', !!active[b.dataset.layer]);
+    });
   }
 
   function initLeaflet(L) {
@@ -212,7 +324,7 @@
     }
     next();
     leafletLayers = L.layerGroup().addTo(map);
-    map.on('click', function () { closeSheet(); });
+    map.on('click', function () { closeSheet(); closeLayerSheet(); });
     map.on('zoomend moveend', function () { setTimeout(declutterLabels, 60); });
     if (!resizeBound) {
       resizeBound = true;
@@ -260,6 +372,7 @@
   function markerEl(s, num) {
     var el = document.createElement('div');
     el.className = 'gd-marker kind-' + kindOf(s) + (hotIds.indexOf(s.id) >= 0 ? ' hot' : '');
+    el.dataset.id = s.id;
     el.innerHTML =
       '<span class="gd-dot"><span>' + String(num).padStart(2, '0') + '</span></span>' +
       '<span class="gd-name">' + shortName(s) + '</span>';
@@ -287,7 +400,7 @@
       var marker = L.marker([s.lat, s.lng], {
         icon: L.divIcon({
           className: 'gd-icon',
-          html: '<div class="gd-marker kind-' + kindOf(s) + (hotIds.indexOf(s.id) >= 0 ? ' hot' : '') + '">' +
+          html: '<div class="gd-marker kind-' + kindOf(s) + (hotIds.indexOf(s.id) >= 0 ? ' hot' : '') + '" data-id="' + s.id + '">' +
             '<span class="gd-dot"><span>' + String(num).padStart(2, '0') + '</span></span>' +
             '<span class="gd-name">' + shortName(s) + '</span></div>',
           iconSize: [92, 62],
@@ -410,7 +523,7 @@
     if (recBtn) recBtn.addEventListener('click', function () { focusSpot(rec.spot); });
     if (!sunTimer) sunTimer = setInterval(function () {
       var m = $('guideModal');
-      if (m && m.classList.contains('open')) renderSunbar();
+      if (m && m.classList.contains('open')) { renderSunbar(); if (layerOn.weather) updateWeatherTint(); }
     }, 60000);
     if (!w && !sunWxTimer) sunWxTimer = setTimeout(function () {
       sunWxTimer = null;
@@ -513,7 +626,7 @@
       ? visible
       : (activeKey === 'all' ? visible.filter(function (s) { return kindOf(s) !== 'surround'; }) : visible);
     fitToSpots(fitList);
-    setTimeout(declutterLabels, 340);
+    setTimeout(function () { declutterLabels(); applyFavHighlight(layerOn.fav); }, 340);
   }
 
   /* ---------------- 点位卡 ---------------- */
@@ -598,6 +711,7 @@
     list.forEach(function (s) {
       var b = document.createElement('button');
       b.className = 'gd-marker kind-' + kindOf(s);
+      b.dataset.id = s.id;
       b.style.left = (6 + (s.lng - minLng) / (maxLng - minLng || 1) * 84) + '%';
       b.style.top = (8 + (maxLat - s.lat) / (maxLat - minLat || 1) * 76) + '%';
       b.innerHTML = '<span class="gd-dot"><span>' + String((stampSpots || []).indexOf(s) + 1).padStart(2, '0') + '</span></span><span class="gd-name">' + shortName(s) + '</span>';
@@ -669,6 +783,7 @@
   }
   function closeGuide() {
     closeSheet();
+    closeLayerSheet();
     var modal = $('guideModal');
     if (modal) modal.classList.remove('open');
   }
@@ -679,6 +794,32 @@
     focusDays = Array.isArray(dayIds) && dayIds.length ? dayIds : null;
     activeKey = 'all';
     openGuide({ focus: true });
+  };
+
+  // 全景导览 · 高德 3D 实景：打开导览地图并切到高俯仰 + 卫星 + 3D 楼块
+  window.openGuide3D = function () {
+    openGuide({ focus: false });
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (!map) { if (tries >= 40) clearInterval(iv); return; }
+      clearInterval(iv);
+      if (engine === 'amap') {
+        var AMap = window.AMap;
+        try { map.setStatus({ rotateEnable: true, pitchEnable: true }); map.setPitch(58); map.setRotation(18); is3D = true; } catch (e) {}
+        try { map.setFeatures(['bg', 'road', 'building', 'point']); } catch (e) {}
+        if (!satLayer) { satLayer = new AMap.TileLayer.Satellite({ zIndex: 5 }); roadNetLayer = new AMap.TileLayer.RoadNet({ zIndex: 6 }); }
+        satLayer.setMap(map); roadNetLayer.setMap(map);
+        map.setZoomAndCenter(15.6, [110.942, 27.708]);
+        syncTools();
+        setTimeout(function () {
+          try { if (map.getPitch && map.getPitch() < 5) { is3D = false; map.setPitch(0); map.setRotation(0); syncTools(); } } catch (e) {}
+        }, 900);
+        toast('已进入高德 3D 实景 · 双指可旋转 / 俯仰');
+      } else {
+        toast('已打开导览地图 · 3D 实景需高德地图');
+      }
+    }, 220);
   };
 
   function bind() {
