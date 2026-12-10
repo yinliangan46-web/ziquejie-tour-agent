@@ -1,0 +1,7 @@
+name = "quequ-ziquejie"
+main = "src/live_worker.js"
+compatibility_date = "2025-10-01"
+
+[assets]
+directory = "./live-public"
+binding = "ASSETS"

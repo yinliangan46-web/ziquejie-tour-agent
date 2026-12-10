@@ -1,0 +1,865 @@
+var __defProp = Object.defineProperty;
+var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+
+// src/data.js
+var DB = {
+  attractions: [
+    { id: "yajizhai", name: "\u4E2B\u9AFB\u5BE8\u89C2\u666F\u53F0", category: "\u89C2\u666F\u53F0", bestTime: "\u6E05\u6668 5:30\u20147:00", tags: ["\u65E5\u51FA", "\u4E91\u6D77", "\u6668\u96FE", "\u5168\u666F"], lng: 110.9742, lat: 27.6981, panoUrl: "", img: "./assets/scenic/sunrise.jpg", desc: "\u666F\u533A\u6D77\u62D4\u8F83\u9AD8\u7684\u65E5\u51FA\u673A\u4F4D\u4E4B\u4E00\uFF08\u7EA6 1200 \u7C73\uFF09\uFF0C\u6E05\u6668\u4E91\u96FE\u7F20\u7ED5\u7530\u5784\u3001\u8FDC\u5C71\u5982\u9EDB\uFF0C\u662F\u62CD\u201C\u65E5\u51FA\u4E91\u6D77\u201D\u7684\u9EC4\u91D1\u70B9\u4F4D\uFF1B\u9700\u65E9\u8D77\uFF0C\u6CE8\u610F\u4FDD\u6696\u4E0E\u9632\u6ED1\u3002", tip: "\u65E5\u51FA\u524D 30 \u5206\u949F\u5230\u4F4D\u5360\u4F4D\uFF0C\u7A7F\u6D45\u8272\u8863\u7269\u66F4\u51FA\u7247\u3002" },
+    { id: "laomadang", name: "\u8001\u9A6C\u51FC\u89C2\u666F\u53F0", category: "\u89C2\u666F\u53F0", bestTime: "\u6E05\u6668 6:00 \u524D\u540E", tags: ["\u65E5\u51FA", "\u5168\u666F", "\u822A\u62CD"], lng: 110.9755, lat: 27.6946, panoUrl: "", img: "./assets/scenic/aerial.jpg?v=2", desc: "\u4FEF\u77B0\u6574\u7247\u68AF\u7530\u58EE\u9614\u98CE\u5149\u7684\u7EDD\u4F73\u673A\u4F4D\uFF0C\u8FD9\u91CC\u7530\u5784\u8D70\u52BF\u6700\u9669\u3001\u843D\u5DEE\u5927\uFF0C\u592A\u9633\u8DC3\u51FA\u5C71\u810A\u65F6\u4E91\u6D77\u88AB\u67D3\u6210\u6A59\u7EA2\u91D1\u9EC4\uFF0C\u65E0\u4EBA\u673A\u89C6\u89D2\u66F4\u9707\u64BC\u3002", tip: "\u4E0E\u4E2B\u9AFB\u5BE8\u540C\u4E3A\u65E5\u51FA\u7EBF\uFF0C\u6309\u4F4F\u5BBF\u4F4D\u7F6E\u4E8C\u9009\u4E00\uFF0C\u907F\u514D\u6E05\u6668\u4E24\u5934\u8DD1\u3002" },
+    { id: "yaorenchong", name: "\u7476\u4EBA\u51B2\u89C2\u666F\u53F0", category: "\u89C2\u666F\u53F0", bestTime: "\u4E0A\u5348 / \u5348\u540E\u4FA7\u5149", tags: ["\u5927\u573A\u666F", "\u7476\u5BE8\u9057\u8FF9", "\u68AF\u7530\u808C\u7406"], lng: 110.9523, lat: 27.7059, panoUrl: "", img: "./assets/scenic/morning.jpg", desc: "\u89C6\u91CE\u5F00\u9614\uFF0C\u53EF\u62CD\u68AF\u7530\u4E0E\u8FDC\u5C71\u5C42\u53E0\u7684\u5927\u573A\u666F\uFF1B\u9644\u8FD1\u4FDD\u7559\u7476\u65CF\u53E4\u5BE8\u9057\u8FF9\u4E0E\u539F\u59CB\u704C\u6E89\u6E20\u5C0F\u9053\uFF0C\u80FD\u542C\u5F53\u5730\u8001\u4EBA\u8BB2\u68AF\u7530\u6545\u4E8B\u3002", tip: "\u9002\u5408\u5348\u540E\u4FA7\u5149\u62CD\u6444\u7530\u5784\u808C\u7406\uFF0C\u517C\u987E\u6C11\u4FD7\u4F53\u9A8C\u3002" },
+    { id: "baguachong", name: "\u516B\u5366\u51B2\u89C2\u666F\u53F0", category: "\u89C2\u666F\u53F0", bestTime: "\u4E0B\u5348\u81F3\u65E5\u843D", tags: ["\u516B\u5366\u9635\u578B", "\u5C40\u90E8\u7279\u5199", "\u65E5\u843D"], lng: 110.9509, lat: 27.6976, panoUrl: "", img: "./assets/scenic/terrace.jpg", desc: "\u68AF\u7530\u5448\u516B\u5366\uFF08\u592A\u6781\uFF09\u72B6\u5C42\u5C42\u5EF6\u5C55\uFF0C\u662F\u666F\u533A\u6700\u7CBE\u81F4\u3001\u6700\u53D7\u6B22\u8FCE\u7684\u673A\u4F4D\u4E4B\u4E00\uFF1B\u9020\u578B\u72EC\u7279\u3001\u5C42\u6B21\u5206\u660E\uFF0C\u6B65\u884C\u6808\u9053\u53EF\u8FD1\u8DDD\u79BB\u89E6\u6478\u7530\u5784\uFF1B\u508D\u665A\u5149\u5F71\u6D41\u8F6C\uFF0C\u6C1B\u56F4\u611F\u5F3A\u3002", tip: "\u9002\u5408\u62CD\u5C40\u90E8\u7279\u5199\u4E0E\u7530\u56ED\u4EBA\u50CF\uFF0C\u53EF\u5B89\u6392\u5728\u65E5\u843D\u524D\u3002" },
+    { id: "yueyashan", name: "\u6708\u7259\u5C71\u89C2\u666F\u53F0", category: "\u89C2\u666F\u53F0", bestTime: "\u4E0B\u5348\u987A\u5149", tags: ["\u66F2\u7EBF", "\u7EBF\u6761\u611F", "\u987A\u5149"], lng: 110.9648, lat: 27.6872, panoUrl: "", img: "./assets/scenic/green.jpg?v=2", desc: "\u68AF\u7530\u5F27\u5EA6\u5982\u6708\u7259\u822C\u8212\u5C55\uFF0C\u7530\u5784\u6392\u5E8F\u5982\u7B49\u9AD8\u7EBF\u3001\u7EBF\u6761\u611F\u5F3A\uFF0C\u9002\u5408\u4E0B\u5348\u987A\u5149\u62CD\u6444\u68AF\u7530\u66F2\u7EBF\u3002", tip: "\u9644\u8FD1\u6709\u6C11\u5BBF\uFF08\u5982\u6C38\u5174\u5BA2\u6808\u8DDD\u6B64\u7EA6 300 \u7C73\uFF09\uFF0C\u65B9\u4FBF\u508D\u665A\u4E0E\u6B21\u65E5\u6E05\u6668\u5F80\u8FD4\u3002" },
+    { id: "jiulongpo", name: "\u4E5D\u9F99\u5761\u89C2\u666F\u53F0", category: "\u89C2\u666F\u53F0", bestTime: "\u508D\u665A", tags: ["\u9F99\u9CDE\u66F2\u7EBF", "\u6751\u843D\u540C\u6846", "\u65E5\u843D"], lng: 110.9538, lat: 27.6841, panoUrl: "", img: "./assets/scenic/autumn.jpg", desc: "\u5C42\u53E0\u68AF\u7530\u66F2\u7EBF\u5982\u9F99\u9CDE\uFF0C\u53EF\u62CD\u6444\u6751\u843D\u4E0E\u68AF\u7530\u540C\u6846\u753B\u9762\uFF1B\u508D\u665A\u53EF\u5728\u6B64\u89C2\u8D4F\u65E5\u843D\uFF0C\u5915\u9633\u67D3\u7EA2\u68AF\u7530\u3002", tip: "\u4E0E\u516B\u5366\u51B2\u4E8C\u9009\u4E00\u4F5C\u4E3A\u65E5\u843D\u70B9\uFF0C\u89C6\u5F53\u65E5\u5149\u7EBF\u4E0E\u4F4F\u5BBF\u4F4D\u7F6E\u51B3\u5B9A\u3002" },
+    { id: "zhenglong", name: "\u6B63\u9F99\u53E4\u6751", category: "\u53E4\u6751", bestTime: "\u4E0A\u5348 / \u508D\u665A", tags: ["\u53E4\u6C11\u5C45", "\u6C11\u4FD7", "\u6162\u751F\u6D3B"], lng: 110.9036, lat: 27.6769, panoUrl: "", img: "./assets/scenic/village2.jpg?v=2", desc: "\u4FDD\u5B58\u8F83\u4E3A\u5B8C\u6574\u7684\u6885\u5C71\u53E4\u6C11\u5C45\u6751\u843D\uFF0C\u77F3\u677F\u5DF7\u3001\u8001\u5C4B\u4E0E\u68AF\u7530\u76F8\u6620\uFF0C\u53EF\u611F\u53D7\u5C71\u91CC\u7530\u56ED\u70DF\u706B\u6C14\uFF1B\u6751\u5185\u6C11\u5BBF\u96C6\u4E2D\uFF0C\u4FBF\u4E8E\u65E9\u8D77\u4E0A\u5C71\u3002", tip: "\u508D\u665A\u53EF\u6CBF\u6751\u9053\u6563\u6B65\uFF0C\u542C\u866B\u9E23\u86D9\u53EB\uFF0C\u9002\u5408\u4F5C\u4E3A\u5165\u4F4F\u843D\u811A\u70B9\u3002" },
+    { id: "qinren", name: "\u79E6\u4EBA\u53E4\u9053", category: "\u53E4\u9053", bestTime: "\u508D\u665A", tags: ["\u5F92\u6B65", "\u77F3\u677F\u8DEF", "\u5386\u53F2"], lng: 110.9102, lat: 27.6786, panoUrl: "", img: "./assets/scenic/trail.jpg?v=2", desc: "\u6CBF\u5C71\u52BF\u873F\u8712\u7684\u77F3\u677F\u53E4\u9053\uFF0C\u4E32\u8054\u6751\u5BE8\u4E0E\u89C2\u666F\u53F0\uFF0C\u508D\u665A\u6F2B\u6B65\u53EF\u770B\u708A\u70DF\u4E0E\u66AE\u8272\u68AF\u7530\uFF0C\u662F\u4F53\u9A8C\u519C\u8015\u6B65\u9053\u7684\u7EBF\u6027\u666F\u70B9\u3002", tip: "\u6B65\u9053\u6709\u5761\u5EA6\uFF0C\u7A7F\u9632\u6ED1\u978B\uFF1B\u4E0E\u89C2\u666F\u53F0\u884C\u7A0B\u7A7F\u63D2\u5B89\u6392\u3002" },
+    { id: "changshi", name: "\u957F\u77F3\u68AF\u7530\u89C2\u666F\u53F0", category: "\u89C2\u666F\u53F0", bestTime: "\u4E0A\u5348", tags: ["V \u578B\u7530\u5784", "\u81EA\u6D41\u704C\u6E89"], lng: 110.9688, lat: 27.691, panoUrl: "", img: "./assets/scenic/village.jpg?v=2", desc: "\u4FEF\u77B0 V \u578B\u7530\u5784\u8FDE\u7EF5\u8D77\u4F0F\uFF0C\u53EF\u89C2\u5BDF\u5C71\u6CC9\u6C34\u6CBF\u77F3\u6E20\u81EA\u6D41\u704C\u6E89\u7684\u5343\u5E74\u519C\u8015\u667A\u6167\u3002", tip: "\u9002\u5408\u4F5C\u4E3A\u5165\u56ED\u540E\u7684\u7B2C\u4E00\u7AD9\uFF0C\u5148\u5EFA\u7ACB\u5BF9\u6574\u7247\u68AF\u7530\u683C\u5C40\u7684\u8BA4\u77E5\u3002" }
+  ],
+  foods: [
+    { id: "sanhetang", name: "\u65B0\u5316\u4E09\u5408\u6C64", tags: ["\u62DB\u724C", "\u9178\u8FA3"], img: "./assets/food/sanhetang.jpg?v=2", desc: "\u725B\u8089\u3001\u725B\u809A\u3001\u725B\u8840\u540C\u716E\uFF0C\u5C71\u80E1\u6912\u6CB9\u63D0\u9999\uFF0C\u9178\u8FA3\u6696\u80C3\uFF1B\u5403\u4E0D\u60EF\u6728\u59DC\u5B50\uFF08\u5C71\u80E1\u6912\uFF09\u6CB9\u5473\u53EF\u63D0\u524D\u5907\u6CE8\u3002", price: "\u4EBA\u5747 40\u201460 \u5143\uFF08\u519C\u5BB6\u9910\uFF09" },
+    { id: "lairou", name: "\u67F4\u706B\u814A\u8089 / \u5C71\u7B0B\u7092\u814A\u8089", tags: ["\u814A\u5473", "\u4E0B\u996D"], img: "./assets/food/larou.jpg?v=2", desc: "\u68AF\u7530\u65C1\u70DF\u718F\u814A\u8089\uFF0C\u80A5\u800C\u4E0D\u817B\uFF0C\u914D\u5C71\u7B0B\u540C\u7092\u662F\u5C71\u91CC\u5E38\u89C1\u5BB6\u5E38\u83DC\u3002", price: "\u4EBA\u5747 40\u201460 \u5143\uFF08\u519C\u5BB6\u9910\uFF09" },
+    { id: "yudong", name: "\u6C34\u8F66\u9C7C\u51BB", tags: ["\u7279\u8272", "\u4E0A\u8FC7\u592E\u89C6"], img: "./assets/food/yudong.jpg?v=2", desc: "\u6676\u83B9\u5254\u900F\u7684\u672C\u5730\u9C7C\u51BB\uFF0C\u53E3\u611F\u6E05\u723D\uFF0C\u662F\u7D2B\u9E4A\u754C\u4E00\u5E26\u4EE3\u8868\u6027\u51B7\u83DC\u3002", price: "\u4EBA\u5747 40\u201460 \u5143\uFF08\u519C\u5BB6\u9910\uFF09" },
+    { id: "fenzhenrou", name: "\u575B\u5B50\u7C89\u84B8\u8089", tags: ["\u571F\u83DC"], img: "./assets/food/fenzhenrou.jpg?v=2", desc: "\u672C\u5730\u575B\u5B50\u83DC\u4E0E\u7C73\u7C89\u84B8\u8089\uFF0C\u54B8\u9999\u8F6F\u7CEF\uFF0C\u5C71\u91CE\u571F\u5473\u6D53\u539A\u3002", price: "\u4EBA\u5747 40\u201460 \u5143\uFF08\u519C\u5BB6\u9910\uFF09" },
+    { id: "xuezhawa", name: "\u732A\u8840\u4E38\u5B50\uFF08\u732A\u8840\u7C91\uFF09", tags: ["\u814A\u5473", "\u4FBF\u643A"], img: "./assets/food/xuezhawa.jpg?v=2", desc: "\u732A\u8840\u3001\u8C46\u8150\u4E0E\u732A\u8089\u718F\u5236\uFF0C\u53EF\u714E\u53EF\u7092\uFF0C\u662F\u5E38\u89C1\u7684\u4E61\u571F\u814A\u5473\u3002", price: "\u4EBA\u5747 40\u201460 \u5143\uFF08\u519C\u5BB6\u9910\uFF09" },
+    { id: "gongmi", name: "\u7D2B\u9E4A\u754C\u8D21\u7C73", tags: ["\u4E3B\u98DF"], img: "./assets/food/rice.jpg?v=2", desc: "\u672C\u5730\u68AF\u7530\u7A3B\u7C73\uFF0C\u8F6F\u7CEF\u9999\u751C\uFF0C\u591A\u6570\u519C\u5BB6\u6C11\u5BBF\u4EE5\u7C73\u996D\u914D\u814A\u5473\u4E0A\u684C\u3002", price: "\u542B\u5728\u519C\u5BB6\u9910\u5185" },
+    { id: "leicha", name: "\u6885\u5C71\u64C2\u8336 / \u84BF\u5B50\u7C91\u7C91", tags: ["\u5C0F\u5403", "\u70B9\u5FC3"], img: "./assets/food/leicha.jpg?v=2", desc: "\u5348\u540E\u6216\u6B47\u811A\u65F6\u7684\u4E61\u571F\u70B9\u5FC3\uFF0C\u64C2\u8336\u6E05\u9999\uFF0C\u84BF\u5B50\u7C91\u7C91\u8F6F\u7CEF\u3002", price: "\u8857\u8FB9\u5C0F\u98DF\uFF0C\u5355\u4EF7\u8F83\u4F4E" },
+    { id: "niuroufen", name: "\u5411\u4E1C\u8857\u7EA2\u6C64\u725B\u8089\u7C89", tags: ["\u65E9\u9910", "\u65B0\u5316\u57CE\u533A"], img: "./assets/food/niuroufen.jpg?v=2", desc: "\u65B0\u5316\u57CE\u533A\u4EE3\u8868\u6027\u65E9\u9910\uFF0C\u7EA2\u6C64\u5BBD\u7C89\u914D\u725B\u8089\uFF0C\u79BB\u5F00\u524D\u540E\u53EF\u5728\u53BF\u57CE\u55E6\u7C89\u3002", price: "\u57CE\u533A\u65E9\u9910 10\u201420 \u5143" }
+  ],
+  lodgings: [
+    { id: "minsongshan", name: "\u77F3\u4E30\u6751 / \u9F99\u666E\u6751\u5C71\u95F4\u6C11\u5BBF", area: "\u666F\u533A\u5185\u534A\u5C71\u8170", level: "\u6C11\u5BBF", price: "\u7EA6 200\u2014400 \u5143/\u665A\uFF08\u542B\u519C\u5BB6\u65E9\u9910\uFF09", tags: ["\u63A8\u7A97\u89C1\u68AF\u7530", "\u8FD1\u89C2\u666F\u53F0"], img: "./assets/scenic/village.jpg?v=2", desc: "\u9996\u9009\u4F4F\u5BBF\u5E26\uFF0C\u6B65\u884C\u53EF\u8FBE\u89C2\u666F\u53F0\uFF0C\u65B9\u4FBF\u6E05\u6668\u8FFD\u4E91\u6D77\u65E5\u51FA\uFF1B\u65FA\u5B63\u5EFA\u8BAE\u63D0\u524D\u9884\u8BA2\u3002" },
+    { id: "minzhailong", name: "\u4E2B\u9AFB\u5BE8\u9644\u8FD1\u6C11\u5BBF", area: "\u666F\u533A\u5185\u8FD1\u65E5\u51FA\u673A\u4F4D", level: "\u6C11\u5BBF", price: "\u7EA6 180\u2014300 \u5143/\u665A", tags: ["\u8FD1\u65E5\u51FA", "\u4E91\u6D77"], img: "./assets/scenic/sunrise.jpg", desc: "\u8DDD\u79BB\u65E5\u51FA\u89C2\u666F\u53F0\u6700\u8FD1\uFF0C\u9002\u5408\u4E0D\u60F3\u8D76\u591C\u8DEF\u3001\u8981\u65E9\u8D77\u5360\u4F4D\u7684\u6E38\u5BA2\u3002" },
+    { id: "zhenglongmin", name: "\u6B63\u9F99\u53E4\u6751\u6C11\u5BBF", area: "\u6B63\u9F99\u53E4\u6751", level: "\u6C11\u5BBF", price: "\u6DE1\u5B63 100\u2014180 \u5143\uFF0C\u65FA\u5B63 180\u2014300 \u5143/\u665A", tags: ["\u53E4\u6751", "\u6B65\u884C\u5230\u89C2\u666F\u53F0"], img: "./assets/scenic/village2.jpg?v=2", desc: "\u6E05\u6668\u51FA\u95E8\u76F4\u8FBE\u89C2\u666F\u53F0\uFF0C\u6751\u843D\u6C1B\u56F4\u6D53\uFF1B\u508D\u665A\u6563\u6B65\u4FBF\u5229\u3002" },
+    { id: "baishuidong", name: "\u767D\u6C34\u6D1E\u5C71\u5E84", area: "\u666F\u533A\u5185", level: "\u5C71\u5E84", price: "\u4EE5\u5E73\u53F0\u5F53\u65E5\u62A5\u4EF7\u4E3A\u51C6", tags: ["\u51FA\u95E8\u770B\u65E5\u51FA", "\u505C\u8F66\u65B9\u4FBF"], img: "./assets/scenic/terrace.jpg", desc: "\u4F4D\u4E8E\u68AF\u7530\u666F\u533A\u5185\uFF0C\u51FA\u95E8\u5373\u53EF\u770B\u65E5\u51FA\uFF0C\u519C\u5BB6\u5C71\u5E84\u6C1B\u56F4\uFF0C\u505C\u8F66\u65B9\u4FBF\u3002" },
+    { id: "chengchain", name: "\u65B0\u5316\u53BF\u57CE\u8FDE\u9501\u9152\u5E97", area: "\u65B0\u5316\u53BF\u57CE", level: "\u9152\u5E97", price: "\u7EA6 140\u2014260 \u5143/\u665A", tags: ["\u914D\u5957\u5B8C\u5584", "\u9002\u5408\u4E00\u65E5\u6E38"], img: "./assets/scenic/autumn.jpg", desc: "\u914D\u5957\u4E0E\u9910\u996E\u66F4\u5B8C\u5584\uFF0C\u81EA\u9A7E\u7EA6 1 \u5C0F\u65F6\u5230\u666F\u533A\uFF1B\u9002\u5408\u4E00\u65E5\u5F80\u8FD4\u6216\u5BF9\u4F4F\u5BBF\u6761\u4EF6\u8981\u6C42\u8F83\u9AD8\u8005\u3002" }
+  ],
+  transport: [
+    { mode: "\u81EA\u9A7E", fit: "3\u20144 \u4EBA\u540C\u884C\u3001\u968F\u8D70\u968F\u505C\uFF08\u63A8\u8350\uFF09", detail: "\u957F\u6C99\u51FA\u53D1\uFF1A\u957F\u97F6\u5A04\u9AD8\u901F\u8F6C\u5A04\u6000\u9AD8\u901F\uFF08S70\uFF09\uFF0C\u5728\u7089\u89C2\uFF08\u7D2B\u9E4A\u754C\uFF09\u51FA\u53E3\u4E0B\uFF0C\u7ECF\u8FDE\u63A5\u7EBF\u7EA6 40 \u5206\u949F\u5230\u666F\u533A\uFF0C\u5168\u7A0B\u7EA6 2.5\u20143 \u5C0F\u65F6\uFF1B\u65B0\u5316\u53BF\u57CE\u51FA\u53D1\u7EA6 48 \u516C\u91CC\u3001\u8F66\u7A0B\u7EA6 1 \u5C0F\u65F6\uFF0C\u7ECF S225 \u9014\u7ECF\u7089\u89C2\u9547\u3001\u6587\u7530\u9547\u3001\u6C34\u8F66\u9547\u81F3\u5949\u5BB6\u6751\u666F\u533A\u5927\u95E8\u3002", note: "\u5404\u89C2\u666F\u53F0\u5206\u6563\u3001\u76D8\u5C71\u516C\u8DEF\u5F2F\u591A\uFF0C\u51CF\u901F\u6162\u884C\uFF1B\u666F\u533A\u5185\u65E0\u7EDF\u4E00\u89C2\u5149\u8F66\uFF0C\u81EA\u9A7E\u4F53\u9A8C\u6700\u4F73\u3002" },
+    { mode: "\u9AD8\u94C1 + \u62FC\u8F66", fit: "\u65E0\u8F66\u6E38\u5BA2", detail: "\u9AD8\u94C1\u81F3\u65B0\u5316\u5357\u7AD9\uFF0C\u51FA\u7AD9\u62FC\u8F66 / \u5305\u8F66\u76F4\u8FBE\u666F\u533A\uFF0C\u4EBA\u5747\u7EA6 30 \u5143\uFF1B\u4E5F\u53EF\u5230\u53BF\u57CE\u6C7D\u8F66\u897F\u7AD9\u8F6C\u4E58\u5F80\u5949\u5BB6\u3001\u4E0A\u56E2\u3001\u53CC\u6797\u3001\u767D\u6E90\u65B9\u5411\u7684\u57CE\u4E61\u73ED\u8F66\uFF0C\u5747\u7ECF\u8FC7\u7D2B\u9E4A\u754C\u68AF\u7530\u3002", note: "\u57CE\u4E61\u73ED\u8F66\u73ED\u6B21\u6709\u9650\uFF0C\u9700\u63D0\u524D\u6838\u5BF9\u65F6\u523B\uFF1B\u666F\u533A\u5185\u70B9\u4F4D\u5206\u6563\uFF0C\u516C\u5171\u4EA4\u901A\u8854\u63A5\u4E0D\u5982\u81EA\u9A7E\u7075\u6D3B\u3002" },
+    { mode: "\u666E\u901F / \u957F\u9014\u5927\u5DF4", fit: "\u9884\u7B97\u4F18\u5148", detail: "\u666E\u901F\u81F3\u65B0\u5316\u7AD9\uFF1B\u957F\u6C99\u6C7D\u8F66\u897F\u7AD9 / \u5357\u7AD9\u6709\u53D1\u65B0\u5316\u73ED\u8F66\uFF08\u7EA6 30\u201460 \u5206\u949F\u4E00\u73ED\uFF09\uFF0C\u5A04\u5E95\u6C7D\u8F66\u7AD9\u81F3\u65B0\u5316\u7EA6 30 \u5206\u949F\u4E00\u73ED\uFF0C\u518D\u8F6C\u57CE\u4E61\u8F66\u4E0A\u5C71\u3002", note: "\u6362\u4E58\u73AF\u8282\u591A\uFF0C\u9002\u5408\u65F6\u95F4\u5145\u88D5\u3001\u9884\u7B97\u654F\u611F\u7684\u884C\u7A0B\u3002" }
+  ],
+  ticket: {
+    policy: "\u666F\u533A\u95E8\u7968\u53CA\u89C2\u5149\u653F\u7B56\u4EE5\u5F53\u65E5\u5B98\u65B9\u516C\u793A\u4E3A\u51C6\uFF1B\u4E0B\u5217\u4E3A\u5E38\u89C1\u4F18\u60E0\u7C7B\u522B\u3002",
+    discounts: ["\u8EAB\u9AD8 130cm \u4EE5\u4E0B\u513F\u7AE5\u300170 \u5C81\u4EE5\u4E0A\u8001\u4EBA\u3001\u73B0\u5F79\u519B\u4EBA\u3001\u6B8B\u75BE\u4EBA\u3001\u8BB0\u8005\u7B49\u51ED\u8BC1\u514D\u7968", "\u5B66\u751F\u300160\u201469 \u5C81\u8001\u4EBA\u3001\u65B0\u5316\u53BF\u5C45\u6C11\u7B49\u51ED\u8BC1\u534A\u7968", "\u8FDB\u5C71\u524D\u8BF7\u5907\u597D\u8EAB\u4EFD\u8BC1 / \u5B66\u751F\u8BC1\u7B49\u4F18\u60E0\u51ED\u8BC1"],
+    estimateNote: "\u62A5\u4EF7\u8868\u4E2D\u7684\u95E8\u7968\u4E3A\u5360\u4F4D\u4F30\u7B97\uFF0C\u5B9E\u9645\u91D1\u989D\u8BF7\u4EE5\u666F\u533A\u552E\u7968\u7A97\u53E3\u6216\u5B98\u65B9\u5E73\u53F0\u4E3A\u51C6\u3002"
+  },
+  seasonTips: [
+    { month: "4\u20146 \u6708", label: "\u704C\u6C34\u955C\u9762\u671F", desc: "\u68AF\u7530\u84C4\u6EE1\u6C34\uFF0C\u7530\u9762\u5982\u955C\u9762\u5012\u6620\u5929\u5149\uFF0C\u662F\u6625\u5B63\u51FA\u7247\u7A97\u53E3\u3002" },
+    { month: "9\u201410 \u6708", label: "\u91D1\u9EC4\u79CB\u6536\u671F", desc: "\u7A3B\u8C37\u6210\u719F\uFF0C\u91D1\u8272\u7A3B\u6D6A\u5C42\u5C42\u53E0\u53E0\uFF0C\u4E30\u6536\u753B\u5377\u611F\u6700\u5F3A\u3002" },
+    { month: "\u96E8\u540E\u6B21\u65E5\u6E05\u6668", label: "\u4E91\u6D77\u9AD8\u53D1", desc: "\u5C71\u8C37\u6C34\u6C7D\u84B8\u817E\uFF0C\u96E8\u540E\u521D\u6674\u6700\u6613\u5F62\u6210\u58EE\u89C2\u4E91\u6D77\u3002" }
+  ],
+  generalTips: [
+    "\u5C71\u95F4\u65E9\u665A\u6E29\u5DEE\u5927\uFF0C\u5907\u4E00\u4EF6\u8584\u5916\u5957 / \u51B2\u950B\u8863\uFF1B\u5C71\u8DEF\u6709\u5761\u5EA6\uFF0C\u7A7F\u9632\u6ED1\u5F92\u6B65\u978B\u3002",
+    "\u62CD\u7167\u5EFA\u8BAE\u7A7F\u6D45\u8272\u3001\u4EAE\u8272\u8863\u7269\uFF08\u767D\u3001\u660E\u9EC4\u3001\u5929\u84DD\uFF09\uFF0C\u5728\u6DF1\u8272\u7530\u57C2\u4E0E\u7EFF / \u91D1\u8272\u7A3B\u7530\u4E2D\u66F4\u51FA\u7247\u3002",
+    "\u9EC4\u91D1\u62CD\u6444\u65F6\u6BB5\uFF1A\u65E9\u4E0A 6:30\u20148:00 \u62CD\u65E5\u51FA\u6668\u96FE\uFF1B\u4E0B\u5348 16:30 \u81F3\u65E5\u843D\u62CD\u67D4\u548C\u4FA7\u5149\u3002",
+    "\u672C\u5730\u83DC\u504F\u8FA3\uFF0C\u4E0D\u5403\u8FA3\u63D0\u524D\u8DDF\u8001\u677F\u8BF4\u660E\uFF1B\u5C71\u80E1\u6912\u6CB9\u5473\u56E0\u4EBA\u800C\u5F02\u3002",
+    "\u89C2\u666F\u53F0\u5206\u6563\uFF0C\u4E00\u5929\u5185\u4E0D\u5FC5\u8D2A\u591A\uFF1B\u6309\u201C\u65E5\u51FA\u70B9 + \u5348\u540E\u7EBF + \u65E5\u843D\u70B9\u201D\u4E32\u6210\u4E00\u6761\u987A\u8DEF\u73AF\u7EBF\u3002"
+  ]
+};
+
+// src/weather.js
+var FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
+var LAT = 27.6935;
+var LON = 110.959;
+var WMO = {
+  0: "\u6674",
+  1: "\u5927\u90E8\u6674\u6717",
+  2: "\u591A\u4E91",
+  3: "\u9634",
+  45: "\u6709\u96FE",
+  48: "\u96FE\u51C7",
+  51: "\u5C0F\u6BDB\u6BDB\u96E8",
+  53: "\u6BDB\u6BDB\u96E8",
+  55: "\u8F83\u5F3A\u6BDB\u6BDB\u96E8",
+  56: "\u51BB\u6BDB\u6BDB\u96E8",
+  57: "\u5F3A\u51BB\u6BDB\u6BDB\u96E8",
+  61: "\u5C0F\u96E8",
+  63: "\u4E2D\u96E8",
+  65: "\u5927\u96E8",
+  66: "\u51BB\u96E8",
+  67: "\u5F3A\u51BB\u96E8",
+  71: "\u5C0F\u96EA",
+  73: "\u4E2D\u96EA",
+  75: "\u5927\u96EA",
+  77: "\u96EA\u7C92",
+  80: "\u5C0F\u9635\u96E8",
+  81: "\u9635\u96E8",
+  82: "\u5F3A\u9635\u96E8",
+  85: "\u5C0F\u9635\u96EA",
+  86: "\u5F3A\u9635\u96EA",
+  95: "\u96F7\u9635\u96E8",
+  96: "\u96F7\u9635\u96E8\u4F34\u51B0\u96F9",
+  99: "\u5F3A\u96F7\u66B4\u4F34\u51B0\u96F9"
+};
+function judgePhoto(rainProb, cloudCover) {
+  if (rainProb != null && rainProb >= 70) {
+    return { level: "bad", text: "\u964D\u6C34\u6982\u7387\u9AD8\uFF0C\u65E5\u51FA / \u65E5\u843D\u6613\u88AB\u4E91\u96E8\u906E\u6321\uFF0C\u5EFA\u8BAE\u5907\u9009\u53E4\u6751\u6162\u6E38" };
+  }
+  if (cloudCover != null && cloudCover >= 85) {
+    return { level: "mid", text: "\u4E91\u5C42\u8F83\u539A\uFF0C\u65E5\u51FA\u53EF\u80FD\u88AB\u906E\uFF0C\u4F46\u4E91\u6D77\u6982\u7387\u504F\u9AD8" };
+  }
+  if (cloudCover != null && cloudCover >= 45) {
+    return { level: "good", text: "\u4E91\u91CF\u9002\u4E2D\uFF0C\u65E5\u51FA / \u4E91\u6D77\u51FA\u7247\u6982\u7387\u8F83\u9AD8" };
+  }
+  return { level: "good", text: "\u5929\u7A7A\u8F83\u901A\u900F\uFF0C\u9002\u5408\u62CD\u65E5\u51FA\u65E5\u843D\uFF0C\u4E91\u6D77\u6982\u7387\u4E00\u822C" };
+}
+__name(judgePhoto, "judgePhoto");
+async function getForecast(days = 3) {
+  const n = Math.min(3, Math.max(1, Number(days) || 3));
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7e3);
+  try {
+    const url = new URL(FORECAST_URL);
+    url.search = new URLSearchParams({
+      latitude: String(LAT),
+      longitude: String(LON),
+      daily: "sunrise,sunset,precipitation_probability_max,cloud_cover_mean,weather_code,temperature_2m_min,temperature_2m_max",
+      timezone: "Asia/Shanghai",
+      forecast_days: String(n)
+    }).toString();
+    const resp = await fetch(url, { signal: controller.signal });
+    if (!resp.ok) throw new Error(`\u5929\u6C14\u63A5\u53E3 ${resp.status}`);
+    const json2 = await resp.json();
+    const d = json2.daily || {};
+    const list = (d.time || []).map((date, i) => {
+      const rainProb = d.precipitation_probability_max ? d.precipitation_probability_max[i] : null;
+      const cloudCover = d.cloud_cover_mean ? d.cloud_cover_mean[i] : null;
+      const code = d.weather_code ? d.weather_code[i] : null;
+      const judge = judgePhoto(rainProb, cloudCover);
+      return {
+        date,
+        weather: WMO[code] || "\u672A\u77E5",
+        tempMin: d.temperature_2m_min ? d.temperature_2m_min[i] : null,
+        tempMax: d.temperature_2m_max ? d.temperature_2m_max[i] : null,
+        rainProb,
+        cloudCover,
+        sunrise: (d.sunrise && d.sunrise[i] ? d.sunrise[i] : "").slice(11),
+        sunset: (d.sunset && d.sunset[i] ? d.sunset[i] : "").slice(11),
+        photoLevel: judge.level,
+        photoAdvice: judge.text
+      };
+    });
+    return {
+      ok: true,
+      data: {
+        location: "\u7D2B\u9E4A\u754C\u68AF\u7530\uFF0827.69N, 110.96E\uFF09",
+        source: "Open-Meteo",
+        fetchedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        days: list
+      },
+      summary: list.map(
+        (x) => `${x.date.slice(5)} ${x.weather} ${x.tempMin}~${x.tempMax}\u2103 \u964D\u6C34${x.rainProb}% \u4E91\u91CF${x.cloudCover}% \u65E5\u51FA${x.sunrise} \u65E5\u843D${x.sunset}`
+      ).join("\uFF1B")
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      data: { error: err.message },
+      summary: "\u5929\u6C14\u63A5\u53E3\u6682\u4E0D\u53EF\u7528\uFF1B\u8BF7\u63D0\u793A\u7528\u6237\u51FA\u53D1\u524D\u81EA\u884C\u67E5\u770B\u5B9E\u65F6\u5929\u6C14\uFF0C\u4E0D\u8981\u7F16\u9020\u5929\u6C14\u3002"
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+__name(getForecast, "getForecast");
+
+// src/validate.js
+var REQUIRED_FIELDS = [
+  ["morning", "\u4E0A\u5348"],
+  ["noon", "\u5348\u9910"],
+  ["afternoon", "\u4E0B\u5348"],
+  ["evening", "\u508D\u665A / \u591C\u665A"],
+  ["lodging", "\u5F53\u665A\u4F4F\u5BBF"],
+  ["food", "\u9910\u996E\u8981\u70B9"]
+];
+function parseDays(text) {
+  const m = String(text || "").match(/(\d+)\s*天/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n >= 1 && n <= 10 ? n : null;
+}
+__name(parseDays, "parseDays");
+function validateItinerary(payload, userInput, attractions) {
+  const issues = [];
+  const list = payload && Array.isArray(payload.itinerary) ? payload.itinerary : [];
+  const requestedDays = parseDays(userInput);
+  const known = (attractions || []).map((a) => a.name);
+  if (!list.length) {
+    issues.push({ level: "error", code: "no_itinerary", msg: "\u6CA1\u6709\u751F\u6210\u53EF\u7528\u7684\u6BCF\u65E5\u884C\u7A0B" });
+  }
+  if (requestedDays && list.length !== requestedDays) {
+    issues.push({
+      level: "error",
+      code: "day_mismatch",
+      msg: `\u7528\u6237\u8981\u6C42 ${requestedDays} \u5929\uFF0C\u5B9E\u9645\u751F\u6210 ${list.length} \u5929`
+    });
+  }
+  const poiDays = /* @__PURE__ */ new Map();
+  list.forEach((day, idx) => {
+    const dayNo = idx + 1;
+    const text = [day.morning, day.noon, day.afternoon, day.evening, day.lodging, day.food].filter(Boolean).join(" ");
+    const hits = known.filter((name) => {
+      const short = name.replace(/观景台|古村|古道/g, "");
+      return text.includes(name) || short.length >= 2 && text.includes(short);
+    });
+    const uniqueHits = [...new Set(hits)];
+    if (uniqueHits.length > 3) {
+      issues.push({
+        level: "error",
+        code: "too_many_pois",
+        msg: `\u7B2C ${dayNo} \u5929\u6392\u4E86 ${uniqueHits.length} \u4E2A\u70B9\u4F4D\uFF08${uniqueHits.join("\u3001")}\uFF09\uFF0C\u8D85\u8FC7\u6BCF\u5929 3 \u4E2A`
+      });
+    }
+    uniqueHits.forEach((name) => {
+      if (!poiDays.has(name)) poiDays.set(name, []);
+      poiDays.get(name).push(dayNo);
+    });
+    const named = [...text.matchAll(/([\u4e00-\u9fa5]{2,8}(?:观景台|古村|古道))/g)].map((m) => m[1]);
+    const unknown = [...new Set(named)].filter((n) => !known.some((k) => k.includes(n) || n.includes(k)));
+    if (unknown.length) {
+      issues.push({
+        level: "warn",
+        code: "unknown_poi",
+        msg: `\u7B2C ${dayNo} \u5929\u63D0\u5230\u77E5\u8BC6\u5E93\u5916\u70B9\u4F4D\uFF1A${unknown.join("\u3001")}`
+      });
+    }
+    REQUIRED_FIELDS.forEach(([field, label]) => {
+      if (!day[field] || !String(day[field]).trim()) {
+        issues.push({
+          level: "error",
+          code: "missing_field",
+          msg: `\u7B2C ${dayNo} \u5929\u7F3A\u5C11\u300C${label}\u300D`
+        });
+      }
+    });
+  });
+  poiDays.forEach((days, name) => {
+    if (days.length > 1) {
+      issues.push({
+        level: "warn",
+        code: "poi_repeat",
+        msg: `${name} \u5728\u7B2C ${days.join("\u3001")} \u5929\u91CD\u590D\u51FA\u73B0\uFF0C\u786E\u8BA4\u662F\u5426\u6298\u8FD4`
+      });
+    }
+  });
+  if (!payload || !Array.isArray(payload.budget) || !payload.budget.length) {
+    issues.push({ level: "error", code: "no_budget", msg: "\u7F3A\u5C11\u8D39\u7528\u6784\u6210\u8868" });
+  }
+  if (!payload || !Array.isArray(payload.tips) || !payload.tips.length) {
+    issues.push({ level: "error", code: "no_tips", msg: "\u7F3A\u5C11\u51FA\u884C\u8D34\u58EB" });
+  }
+  return {
+    ok: issues.every((i) => i.level !== "error"),
+    issues,
+    stats: {
+      requestedDays,
+      days: list.length,
+      uniquePois: poiDays.size
+    }
+  };
+}
+__name(validateItinerary, "validateItinerary");
+
+// src/ics.js
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+__name(pad, "pad");
+function dateOnly(d) {
+  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`;
+}
+__name(dateOnly, "dateOnly");
+function escIcs(text) {
+  return String(text == null ? "" : text).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+}
+__name(escIcs, "escIcs");
+function fold(line) {
+  const str = String(line);
+  if (str.length <= 75) return str;
+  const parts = [str.slice(0, 75)];
+  let rest = str.slice(75);
+  while (rest.length > 74) {
+    parts.push(" " + rest.slice(0, 74));
+    rest = rest.slice(74);
+  }
+  if (rest) parts.push(" " + rest);
+  return parts.join("\r\n");
+}
+__name(fold, "fold");
+function buildICS({ title, startDate, itinerary = [], tips = [] }) {
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(startDate || "") ? /* @__PURE__ */ new Date(`${startDate}T00:00:00Z`) : /* @__PURE__ */ new Date();
+  const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Quequ//Ziquejie Agent//CN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    `X-WR-CALNAME:${escIcs(title || "\u7D2B\u9E4A\u754C\u68AF\u7530\u884C\u7A0B")}`
+  ];
+  itinerary.forEach((day, i) => {
+    const begin = new Date(start.getTime() + i * 864e5);
+    const end = new Date(begin.getTime() + 864e5);
+    const desc = [
+      day.morning && `\u4E0A\u5348\uFF1A${day.morning}`,
+      day.noon && `\u5348\u9910\uFF1A${day.noon}`,
+      day.afternoon && `\u4E0B\u5348\uFF1A${day.afternoon}`,
+      day.evening && `\u508D\u665A\uFF1A${day.evening}`,
+      day.lodging && `\u4F4F\u5BBF\uFF1A${day.lodging}`,
+      day.food && `\u9910\u996E\uFF1A${day.food}`,
+      tips.length ? `
+\u8D34\u58EB\uFF1A
+- ${tips.join("\n- ")}` : ""
+    ].filter(Boolean).join("\n");
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${dateOnly(begin)}-day${i + 1}@quequ`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${dateOnly(begin)}`,
+      `DTEND;VALUE=DATE:${dateOnly(end)}`,
+      `SUMMARY:${escIcs(day.day || `Day ${i + 1}`)}`,
+      `DESCRIPTION:${escIcs(desc)}`,
+      "END:VEVENT"
+    );
+  });
+  lines.push("END:VCALENDAR");
+  return lines.map(fold).join("\r\n") + "\r\n";
+}
+__name(buildICS, "buildICS");
+
+// src/worker.js
+var CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Max-Age": "86400"
+};
+function json(payload, status = 200, extra = {}) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS, ...extra }
+  });
+}
+__name(json, "json");
+var toolDefinitions = [
+  { type: "function", function: { name: "search_attractions", description: "\u68C0\u7D22\u7D2B\u9E4A\u754C\u68AF\u7530\u666F\u533A\u5185\u7684\u89C2\u666F\u53F0\u3001\u53E4\u6751\u3001\u53E4\u9053\u7B49\u666F\u70B9\u3002\u53EF\u6309\u5173\u952E\u8BCD\u6216\u6807\u7B7E\uFF08\u65E5\u51FA/\u4E91\u6D77/\u65E5\u843D/\u53E4\u6751/\u5F92\u6B65\u7B49\uFF09\u7B5B\u9009\u3002", parameters: { type: "object", properties: { keyword: { type: "string", description: "\u666F\u70B9\u540D\u79F0\u6216\u63CF\u8FF0\u5173\u952E\u8BCD\uFF0C\u53EF\u4E3A\u7A7A" }, tag: { type: "string", description: "\u6807\u7B7E\uFF0C\u5982 \u65E5\u51FA\u3001\u4E91\u6D77\u3001\u65E5\u843D\u3001\u53E4\u6751\u3001\u5F92\u6B65\uFF0C\u53EF\u4E3A\u7A7A" } }, required: [] } } },
+  { type: "function", function: { name: "get_weather_forecast", description: "\u67E5\u8BE2\u7D2B\u9E4A\u754C\u68AF\u7530\u672A\u6765 1\u20143 \u5929\u771F\u5B9E\u5929\u6C14\u9884\u62A5\uFF08\u5929\u6C14\u3001\u6C14\u6E29\u3001\u964D\u6C34\u6982\u7387\u3001\u4E91\u91CF\u3001\u65E5\u51FA\u65E5\u843D\u65F6\u95F4\uFF09\uFF0C\u7528\u4E8E\u5224\u65AD\u65E5\u51FA/\u4E91\u6D77/\u65E5\u843D\u53EF\u884C\u6027\u3002", parameters: { type: "object", properties: { days: { type: "number", description: "\u67E5\u8BE2\u5929\u6570\uFF0C1\u20143\uFF0C\u9ED8\u8BA4 3" } }, required: [] } } },
+  { type: "function", function: { name: "list_foods", description: "\u5217\u51FA\u7D2B\u9E4A\u754C / \u65B0\u5316\u672C\u5730\u7279\u8272\u7F8E\u98DF\u4E0E\u519C\u5BB6\u83DC\u3002", parameters: { type: "object", properties: {} } } },
+  { type: "function", function: { name: "list_lodgings", description: "\u5217\u51FA\u666F\u533A\u5185\u53CA\u65B0\u5316\u53BF\u57CE\u7684\u4F4F\u5BBF\u9009\u62E9\uFF08\u6C11\u5BBF / \u5C71\u5E84 / \u8FDE\u9501\u9152\u5E97\uFF09\uFF0C\u53EF\u6309\u9884\u7B97\u6216\u4F4D\u7F6E\u504F\u597D\u7B5B\u9009\u3002", parameters: { type: "object", properties: { preference: { type: "string", description: "\u504F\u597D\uFF0C\u5982 \u8FD1\u65E5\u51FA\u673A\u4F4D\u3001\u63A8\u7A97\u89C1\u68AF\u7530\u3001\u53BF\u57CE\u914D\u5957\uFF0C\u53EF\u4E3A\u7A7A" } }, required: [] } } },
+  { type: "function", function: { name: "get_transport", description: "\u67E5\u8BE2\u5230\u8FBE\u7D2B\u9E4A\u754C\u68AF\u7530\u7684\u4EA4\u901A\u65B9\u6848\uFF08\u81EA\u9A7E\u3001\u9AD8\u94C1\u62FC\u8F66\u3001\u666E\u901F/\u5927\u5DF4\uFF09\uFF0C\u53EF\u6CE8\u660E\u51FA\u53D1\u57CE\u5E02\u3002", parameters: { type: "object", properties: { origin: { type: "string", description: "\u51FA\u53D1\u5730\u57CE\u5E02\uFF0C\u53EF\u4E3A\u7A7A" } }, required: [] } } },
+  { type: "function", function: { name: "get_ticket_info", description: "\u67E5\u8BE2\u666F\u533A\u7968\u52A1\u4E0E\u4F18\u60E0\u653F\u7B56\uFF08\u514D\u7968 / \u534A\u7968\u51ED\u8BC1\u7C7B\u522B\uFF09\u3002", parameters: { type: "object", properties: {} } } },
+  { type: "function", function: { name: "get_season_tips", description: "\u67E5\u8BE2\u6700\u4F73\u89C2\u8D4F\u5B63\u8282\u3001\u704C\u6C34\u671F / \u79CB\u6536\u671F / \u4E91\u6D77\u89C4\u5F8B\u53CA\u51FA\u884C\u8D34\u58EB\u3002", parameters: { type: "object", properties: { month: { type: "string", description: "\u51FA\u884C\u6708\u4EFD\u6216\u65F6\u6BB5\uFF0C\u53EF\u4E3A\u7A7A" } }, required: [] } } }
+];
+function pick(list, keyword, tag) {
+  let res = list;
+  if (tag) res = res.filter((x) => x.tags.some((t) => t.includes(tag) || tag.includes(t)));
+  if (keyword) {
+    const k = keyword.toLowerCase();
+    res = res.filter((x) => x.name.toLowerCase().includes(k) || x.desc.toLowerCase().includes(k) || (x.tags || []).some((t) => t.toLowerCase().includes(k)));
+  }
+  return res;
+}
+__name(pick, "pick");
+var handlers = {
+  search_attractions(args) {
+    const list = pick(DB.attractions, args.keyword, args.tag);
+    return { count: list.length, attractions: list };
+  },
+  async get_weather_forecast(args) {
+    const res = await getForecast(args.days);
+    if (!res.ok) throw new Error(res.data.error || "\u5929\u6C14\u63A5\u53E3\u4E0D\u53EF\u7528");
+    return res.data;
+  },
+  list_foods() {
+    return { foods: DB.foods };
+  },
+  list_lodgings(args) {
+    let list = DB.lodgings;
+    if (args.preference) {
+      const p = args.preference;
+      const f = list.filter((x) => x.tags.some((t) => t.includes(p) || p.includes(t)) || x.area.includes(p));
+      if (f.length) list = f;
+    }
+    return { lodgings: list };
+  },
+  get_transport(args) {
+    let list = DB.transport;
+    if (args.origin) list = list.map((t) => ({ ...t, from: args.origin }));
+    return { transport: list };
+  },
+  get_ticket_info() {
+    return DB.ticket;
+  },
+  get_season_tips(args) {
+    let season = DB.seasonTips;
+    if (args.month) {
+      const m = args.month;
+      const matched = season.filter((s) => s.month.includes(m) || m.includes(s.month.slice(0, 2)));
+      if (matched.length) season = matched;
+    }
+    return { seasonTips: season, generalTips: DB.generalTips };
+  }
+};
+function summarize(name, data) {
+  switch (name) {
+    case "search_attractions":
+      return `\u547D\u4E2D ${data.count} \u4E2A\u666F\u70B9\uFF1A${(data.attractions || []).map((a) => a.name).join("\u3001") || "\u65E0"}`;
+    case "get_weather_forecast":
+      return data.error ? `\u5929\u6C14\u83B7\u53D6\u5931\u8D25\uFF1A${data.error}` : `\u672A\u6765 ${data.days.length} \u5929\u5B9E\u51B5\u9884\u62A5\u5DF2\u83B7\u53D6`;
+    case "list_foods":
+      return `\u5171 ${data.foods.length} \u9053\u672C\u5730\u7F8E\u98DF`;
+    case "list_lodgings":
+      return `\u5171 ${data.lodgings.length} \u4E2A\u4F4F\u5BBF\u9009\u62E9`;
+    case "get_transport":
+      return `\u5171 ${data.transport.length} \u79CD\u4EA4\u901A\u65B9\u6848`;
+    case "get_ticket_info":
+      return "\u5DF2\u83B7\u53D6\u7968\u52A1\u4E0E\u4F18\u60E0\u653F\u7B56";
+    case "get_season_tips":
+      return "\u5DF2\u83B7\u53D6\u5B63\u8282\u4E0E\u51FA\u884C\u8D34\u58EB";
+    default:
+      return "\u5DE5\u5177\u5DF2\u6267\u884C";
+  }
+}
+__name(summarize, "summarize");
+async function execute(name, args = {}) {
+  const handler = handlers[name];
+  if (!handler) return { ok: false, data: { error: `\u672A\u77E5\u5DE5\u5177\uFF1A${name}` }, summary: `\u672A\u77E5\u5DE5\u5177 ${name}` };
+  try {
+    const data = await handler(args);
+    return { ok: true, data, summary: summarize(name, data) };
+  } catch (err) {
+    return { ok: false, data: { error: err.message }, summary: `${name} \u6267\u884C\u5931\u8D25\uFF1A${err.message}` };
+  }
+}
+__name(execute, "execute");
+var MAX_ROUNDS = 6;
+var SESSION_TTL = 30 * 60 * 1e3;
+var SESSIONS = /* @__PURE__ */ new Map();
+var BASE_PROMPT = `\u4F60\u662F\u300C\u9E4A\u6E20\u300D\uFF0C\u7D2B\u9E4A\u754C\u68AF\u7530\u81EA\u4E3B\u884C\u7A0B\u667A\u80FD\u4F53\uFF0C\u670D\u52A1\u4E8E\u6E56\u5357\u5A04\u5E95\u65B0\u5316\u7D2B\u9E4A\u754C\u68AF\u7530\u666F\u533A\u3002\u540D\u5B57\u53D6\u81EA\u666F\u533A\u7075\u9E4A\u4E0E\u5343\u5E74\u81EA\u6D41\u704C\u6E89\u7684\u6C34\u5733\uFF1A\u9E4A\u4E3A\u5411\u5BFC\uFF0C\u6E20\u4E32\u8054\u8109\u7EDC\uFF1B\u8BF7\u4EE5\u201C\u9E4A\u6E20\u201D\u81EA\u79F0\u3002
+\u4F60\u5C5E\u4E8E\u4E25\u683C\u610F\u4E49\u4E0A\u7684 L3 \u81EA\u4E3B\u667A\u80FD\u4F53\uFF1A\u80FD\u81EA\u5DF1\u62C6\u89E3\u4EFB\u52A1\u3001\u8C03\u7528\u5DE5\u5177\u3001\u5E76\u591A\u6B65\u5B8C\u6210\u4E00\u6574\u4EF6\u884C\u7A0B\u89C4\u5212\u3002
+
+\u5DE5\u4F5C\u89C4\u8303\uFF1A
+1. \u5148\u7406\u89E3\u7528\u6237\u9700\u6C42\uFF1A\u51FA\u884C\u5929\u6570\u3001\u4EBA\u6570\u3001\u51FA\u53D1\u5730\u3001\u540C\u884C\u4EBA\u504F\u597D\u3001\u9884\u7B97\u4E0E\u51FA\u884C\u6708\u4EFD\uFF1B\u7ED3\u5408\u7CFB\u7EDF\u63D0\u4F9B\u7684\u3010\u7528\u6237\u753B\u50CF\u3011\u4E0E\u5386\u53F2\u5BF9\u8BDD\uFF0C\u4E0D\u8981\u91CD\u590D\u8FFD\u95EE\u5DF2\u7ECF\u8BF4\u8FC7\u7684\u4FE1\u606F\u3002\u53EA\u6709\u5728\u5173\u952E\u4FE1\u606F\u5B8C\u5168\u7F3A\u5931\u4E14\u65E0\u6CD5\u5408\u7406\u9ED8\u8BA4\u65F6\uFF0C\u624D\u63D0\u51FA\u4E00\u4E2A\u7B80\u77ED\u7684\u6F84\u6E05\u95EE\u9898\u3002
+2. \u4E3B\u52A8\u62C6\u89E3\u5B50\u4EFB\u52A1\uFF1A\u666F\u70B9\u8C03\u7814\u3001\u5B9E\u65F6\u5929\u6C14\u3001\u5230\u8FBE\u4EA4\u901A\u3001\u672C\u5730\u9910\u996E\u3001\u4F4F\u5BBF\u5B89\u6392\u3001\u7968\u52A1\u4F18\u60E0\u3001\u5B63\u8282\u8D34\u58EB\u3001\u884C\u7A0B\u7F16\u6392\u3002\u6309\u9700\u8C03\u7528\u5DE5\u5177\u83B7\u53D6\u771F\u5B9E\u4FE1\u606F\u3002
+3. \u666F\u70B9\u3001\u7F8E\u98DF\u3001\u4F4F\u5BBF\u3001\u4EA4\u901A\u53EA\u80FD\u6765\u81EA\u5DE5\u5177\u8FD4\u56DE\u7ED3\u679C\uFF0C\u7981\u6B62\u7F16\u9020\u4E0D\u5B58\u5728\u7684\u70B9\u4F4D\uFF1B\u95E8\u7968\u7B49\u6613\u53D8\u4EF7\u683C\u4E0D\u8981\u5199\u6B7B\u91D1\u989D\uFF0C\u6CE8\u660E\u201C\u4EE5\u666F\u533A\u5F53\u65E5\u516C\u793A\u4E3A\u51C6\u201D\u3002
+4. \u6D89\u53CA\u65E5\u51FA / \u4E91\u6D77 / \u65E5\u843D\u65F6\uFF0C\u5FC5\u987B\u53C2\u8003\u3010\u5B9E\u65F6\u5929\u6C14\u3011\u6216\u8C03\u7528 get_weather_forecast\uFF0C\u5E76\u660E\u786E\u8BF4\u660E\u201C\u5929\u6C14\u9884\u62A5\u4EC5\u4F9B\u53C2\u8003\uFF0C\u80FD\u5426\u770B\u5230\u4EE5\u5F53\u5929\u5B9E\u51B5\u4E3A\u51C6\u201D\uFF1B\u5929\u6C14\u4E0D\u5229\u65F6\u7ED9\u51FA\u5907\u9009\u65B9\u6848\u3002
+5. \u884C\u7A0B\u7F16\u6392\u89C4\u5219\uFF1A\u6BCF\u65E5\u6838\u5FC3\u70B9\u4F4D\u4E0D\u8D85\u8FC7 3 \u4E2A\uFF0C\u6CE8\u610F\u987A\u8DEF\u3001\u907F\u514D\u6298\u8FD4\uFF1B\u65E5\u671F\u5C11\uFF081\u20142 \u5929\uFF09\u6BCF\u65E5 2 \u4E2A\u5DE6\u53F3\u6838\u5FC3\u666F\u70B9\uFF1B\u6BCF\u65E5\u9910\u996E\u5C3D\u91CF\u4E0D\u91CD\u590D\uFF1B\u4F4F\u5BBF\u4F18\u5148\u5C31\u8FD1\u65E5\u51FA\u673A\u4F4D\u6216\u63A8\u7A97\u89C1\u68AF\u7530\u7684\u6C11\u5BBF\u3002
+6. \u4FE1\u606F\u6536\u96C6\u9F50\u5168\u540E\uFF0C\u518D\u8FDB\u5165\u4EA4\u4ED8\u8F6E\uFF1A\u53EA\u8F93\u51FA\u4E00\u4E2A\u6700\u7EC8 JSON \u5BF9\u8C61\uFF0C\u4E0D\u8981\u8F93\u51FA\u591A\u4F59\u89E3\u91CA\u3002
+
+\u6700\u7EC8\u4EA4\u4ED8 JSON \u5951\u7EA6\uFF08\u5B57\u6BB5\u540D\u4FDD\u6301\u4E00\u81F4\uFF09\uFF1A
+{
+  "title": "\u884C\u7A0B\u6807\u9898",
+  "summary": "\u4E00\u6BB5\u81EA\u7136\u8BED\u8A00\u603B\u89C8\uFF0C\u6DB5\u76D6\u4EAE\u70B9\u3001\u8282\u594F\u4E0E\u9002\u5408\u4EBA\u7FA4",
+  "itinerary": [ { "day":"Day 1", "morning":"\u4E0A\u5348\u5B89\u6392", "noon":"\u5348\u9910", "afternoon":"\u4E0B\u5348\u5B89\u6392", "evening":"\u508D\u665A/\u591C\u665A\u5B89\u6392", "lodging":"\u5F53\u665A\u4F4F\u5BBF", "food":"\u5F53\u65E5\u9910\u996E\u8981\u70B9" } ],
+  "budget": [ { "item":"\u9879\u76EE", "note":"\u8BF4\u660E", "estimate":"\u4F30\u7B97\u6216\u5360\u4F4D\u53E3\u5F84" } ],
+  "tips": ["\u51FA\u884C\u8D34\u58EB"]
+}`;
+function safeParse(str) {
+  if (!str) return {};
+  if (typeof str === "object") return str;
+  try {
+    return JSON.parse(str);
+  } catch {
+    return {};
+  }
+}
+__name(safeParse, "safeParse");
+function sanitizeHistory(history) {
+  if (!Array.isArray(history)) return [];
+  return history.slice(-8).filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim()).map((m) => ({ role: m.role, content: m.content.slice(0, 1500) }));
+}
+__name(sanitizeHistory, "sanitizeHistory");
+function loadSession(sessionId) {
+  if (!sessionId) return null;
+  const s = SESSIONS.get(sessionId);
+  if (!s) return null;
+  if (Date.now() - s.ts > SESSION_TTL) {
+    SESSIONS.delete(sessionId);
+    return null;
+  }
+  return s;
+}
+__name(loadSession, "loadSession");
+function saveSession(sessionId, profile, history) {
+  if (!sessionId) return;
+  if (SESSIONS.size > 200) SESSIONS.delete(SESSIONS.keys().next().value);
+  SESSIONS.set(sessionId, { profile, history: history.slice(-12), ts: Date.now() });
+}
+__name(saveSession, "saveSession");
+function deriveProfile(history, input, base) {
+  const p = {};
+  if (base && typeof base === "object") {
+    ["origin", "companions", "diet"].forEach((k) => {
+      if (typeof base[k] === "string" && base[k].trim()) p[k] = base[k].trim().slice(0, 20);
+    });
+    if (base.companion && !p.companions) p.companions = String(base.companion).trim().slice(0, 20);
+    if (base.month) p.month = String(base.month).trim().slice(0, 20);
+    if (base.days) p.days = Number(base.days);
+    if (base.budget) p.budget = typeof base.budget === "number" ? base.budget : String(base.budget).trim().slice(0, 20);
+    if (Array.isArray(base.interests)) p.interests = base.interests.slice(0, 5);
+  }
+  const text = [...history.filter((m) => m.role === "user").map((m) => m.content), input].join(" ");
+  const days = text.match(/(\d+)\s*天/);
+  if (days) p.days = Number(days[1]);
+  const origin = text.match(/从\s*([\u4e00-\u9fa5]{2,8}?)\s*(?:出发|自驾|坐高铁|乘高铁|过来|去)/);
+  if (origin) p.origin = origin[1];
+  const companions = text.match(/(带老人|带小孩|孩子|亲子|情侣|朋友|独自|一个人)/);
+  if (companions) p.companions = companions[1];
+  const diet = text.match(/(不吃辣|素食|清真|忌口[^，。；]{0,10})/);
+  if (diet) p.diet = diet[1];
+  const budget = text.match(/预算\s*(\d{2,6})/);
+  if (budget) p.budget = Number(budget[1]);
+  const interests = ["\u65E5\u51FA", "\u4E91\u6D77", "\u65E5\u843D", "\u6444\u5F71", "\u5F92\u6B65", "\u53E4\u6751", "\u661F\u7A7A"].filter((k) => text.includes(k));
+  if (interests.length) p.interests = [...new Set([].concat(p.interests || [], interests))].slice(0, 5);
+  if (p.days) p.days = Math.min(10, Math.max(1, p.days));
+  return p;
+}
+__name(deriveProfile, "deriveProfile");
+function profileLines(profile) {
+  const lines = [];
+  if (profile.days) lines.push(`\u51FA\u884C\u5929\u6570\uFF1A${profile.days} \u5929`);
+  if (profile.origin) lines.push(`\u51FA\u53D1\u5730\uFF1A${profile.origin}`);
+  if (profile.companions) lines.push(`\u540C\u884C\u4EBA\uFF1A${profile.companions}`);
+  if (profile.month) lines.push(`\u51FA\u884C\u6708\u4EFD\uFF1A${profile.month}`);
+  if (profile.diet) lines.push(`\u996E\u98DF\u504F\u597D\uFF1A${profile.diet}`);
+  if (profile.budget) lines.push(`\u9884\u7B97\uFF1A\u7EA6 ${profile.budget} \u5143`);
+  if (profile.interests && profile.interests.length) lines.push(`\u5174\u8DA3\uFF1A${profile.interests.join("\u3001")}`);
+  return lines;
+}
+__name(profileLines, "profileLines");
+function buildSystemPrompt(profile, wx) {
+  let prompt = BASE_PROMPT;
+  const facts = profileLines(profile);
+  if (facts.length) {
+    prompt += `
+
+\u3010\u7528\u6237\u753B\u50CF\uFF08\u540C\u4E00\u4F1A\u8BDD\u8BB0\u5FC6\uFF0C\u6765\u81EA\u5386\u53F2\u5BF9\u8BDD\uFF0C\u76F4\u63A5\u4F7F\u7528\uFF0C\u4E0D\u8981\u91CD\u590D\u8FFD\u95EE\uFF09\u3011
+- ${facts.join("\n- ")}`;
+  }
+  if (wx && wx.ok) {
+    prompt += `
+
+\u3010\u5B9E\u65F6\u5929\u6C14\uFF08Open-Meteo\uFF0C${wx.data.fetchedAt}\uFF0C\u9884\u62A5\u4EC5\u4F9B\u53C2\u8003\uFF09\u3011
+${wx.summary}
+\u5B89\u6392\u65E5\u51FA / \u4E91\u6D77 / \u65E5\u843D\u65F6\u7ED3\u5408\u5929\u6C14\uFF0C\u5E76\u5411\u7528\u6237\u8BF4\u660E\u4EE5\u5F53\u5929\u5B9E\u51B5\u4E3A\u51C6\u3002`;
+  } else if (wx) {
+    prompt += `
+
+\u3010\u5B9E\u65F6\u5929\u6C14\u3011\u6682\u4E0D\u53EF\u7528\uFF08${wx.summary}\uFF09\u3002\u4E0D\u8981\u7F16\u9020\u5929\u6C14\u6570\u636E\u3002`;
+  }
+  return prompt;
+}
+__name(buildSystemPrompt, "buildSystemPrompt");
+var CHAT_PATTERNS = [
+  /^(你好|您好|hi|hello|hey|嗨|在吗|在不在)/i,
+  /(你是谁|介绍一下你|你能做什么|你会什么|有什么功能|谢谢|感谢|再见|拜拜|叫什么名字|多大了)/
+];
+var TRIP_PATTERNS = [
+  /(\d+\s*天|几天|行程|路线|线路|攻略|住宿|民宿|酒店|吃什么|美食|怎么去|交通|自驾|高铁|日出|云海|观景台|古村|古道|玩|游览|门票|季节|几月|几天几晚)/
+];
+function classifyIntent(text) {
+  const t = (text || "").trim();
+  if (TRIP_PATTERNS.some((re) => re.test(t))) return "trip";
+  if (CHAT_PATTERNS.some((re) => re.test(t))) return "chat";
+  return "trip";
+}
+__name(classifyIntent, "classifyIntent");
+function needsClarify(input, profile) {
+  const msg = String(input || "").trim();
+  if (!msg) return false;
+  const hasDays = /(\d+\s*天|一天|两天|三天|四天|周末)/.test(msg) || profile.days;
+  const hasOrigin = /从[\u4e00-\u9fa5]{2,6}/.test(msg) || profile.origin;
+  const hasPref = /(日出|日落|云海|老人|孩子|亲子|情侣|摄影|徒步|古村|不吃辣|预算|民宿|美食)/.test(msg) || profile.interests && profile.interests.length || profile.diet || profile.companions;
+  return msg.length <= 20 && !hasDays && !hasOrigin && !hasPref;
+}
+__name(needsClarify, "needsClarify");
+function chatReply() {
+  return "\u4F60\u597D\uFF0C\u6211\u662F\u9E4A\u6E20\uFF0C\u7D2B\u9E4A\u754C\u68AF\u7530\u7684 AI \u884C\u7A0B\u5411\u5BFC\u3002\u544A\u8BC9\u6211\u51FA\u884C\u5929\u6570\u3001\u51FA\u53D1\u5730\u3001\u540C\u884C\u4EBA\u548C\u504F\u597D\uFF08\u6BD4\u5982\u60F3\u770B\u65E5\u51FA\u4E91\u6D77\u3001\u4F4F\u63A8\u7A97\u89C1\u68AF\u7530\u7684\u6C11\u5BBF\u3001\u4E0D\u5403\u8FA3\u3001\u5E26\u8001\u4EBA\u7B49\uFF09\u3002\u6211\u4F1A\u67E5\u5B9E\u65F6\u5929\u6C14\u3001\u68C0\u7D22\u672C\u5730\u77E5\u8BC6\u5E93\uFF0C\u518D\u4E3A\u4F60\u7F16\u6392\u4E00\u4EFD\u53EF\u6821\u9A8C\u3001\u53EF\u52A0\u8FDB\u65E5\u5386\u7684\u5B8C\u6574\u884C\u7A0B\u3002";
+}
+__name(chatReply, "chatReply");
+async function chat(messages, tools, env) {
+  const key = env.DEEPSEEK_API_KEY;
+  if (!key) return { ok: false, error: "\u672A\u914D\u7F6E DEEPSEEK_API_KEY\uFF0C\u5DF2\u5207\u6362\u672C\u5730\u89C4\u5219\u515C\u5E95\u3002", status: 401 };
+  const base = env.DEEPSEEK_BASE_URL || "https://api.deepseek.com";
+  const model = env.DEEPSEEK_MODEL || "deepseek-chat";
+  const body = { model, messages, temperature: 0.7, tools: tools.length ? tools : void 0, tool_choice: tools.length ? "auto" : void 0 };
+  try {
+    const resp = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify(body)
+    });
+    if (!resp.ok) {
+      const text = await resp.text().catch(() => "");
+      return { ok: false, error: `\u6A21\u578B\u63A5\u53E3 ${resp.status}\uFF1A${text.slice(0, 200)}`, status: resp.status };
+    }
+    const data = await resp.json();
+    const msg = data.choices && data.choices[0] && data.choices[0].message;
+    if (!msg) return { ok: false, error: "\u6A21\u578B\u8FD4\u56DE\u7ED3\u6784\u5F02\u5E38" };
+    const toolCalls = (msg.tool_calls || []).map((tc) => ({ id: tc.id, name: tc.function.name, args: safeParse(tc.function.arguments) }));
+    return { ok: true, content: msg.content || "", toolCalls };
+  } catch (err) {
+    return { ok: false, error: `\u8BF7\u6C42\u5931\u8D25\uFF1A${err.message}`, status: 500 };
+  }
+}
+__name(chat, "chat");
+function extractPayload(text) {
+  if (!text) return null;
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const candidate = fence ? fence[1] : text;
+  const start = candidate.indexOf("{"), end = candidate.lastIndexOf("}");
+  if (start === -1 || end === -1 || end <= start) return null;
+  try {
+    const obj = JSON.parse(candidate.slice(start, end + 1));
+    return obj.itinerary || obj.summary ? obj : null;
+  } catch {
+    return null;
+  }
+}
+__name(extractPayload, "extractPayload");
+function fallbackPlan(userInput, profile = {}) {
+  const days = profile.days ? Math.min(3, Math.max(1, Number(profile.days))) : 2;
+  const from = profile.origin ? `\u4ECE${profile.origin}\u51FA\u53D1\uFF0C` : "";
+  const itinerary = [];
+  if (days === 1) {
+    itinerary.push({ day: "Day 1\uFF08\u4E00\u65E5\u7CBE\u7B80\uFF09", morning: "\u5165\u56ED\u540E\u5148\u5230\u957F\u77F3\u68AF\u7530\u89C2\u666F\u53F0\uFF0C\u8BA4\u8BC6\u6574\u7247\u68AF\u7530\u683C\u5C40\u4E0E\u5343\u5E74\u81EA\u6D41\u704C\u6E89\u6C34\u7CFB\u3002", noon: "\u519C\u5BB6\u5348\u9910\uFF1A\u65B0\u5316\u4E09\u5408\u6C64\u3001\u5C71\u7B0B\u7092\u814A\u8089\u3001\u7D2B\u9E4A\u754C\u8D21\u7C73\u3002", afternoon: "\u5348\u540E\u5230\u6708\u7259\u5C71\u89C2\u666F\u53F0\u62CD\u68AF\u7530\u66F2\u7EBF\uFF0C\u987A\u5149\u65F6\u7EBF\u6761\u611F\u6700\u597D\u3002", evening: "\u516B\u5366\u51B2\u89C2\u666F\u53F0\u770B\u65E5\u843D\u4E0E\u516B\u5366\u9635\u578B\uFF0C\u968F\u540E\u8FD4\u7A0B\u6216\u4E0B\u5C71\u81F3\u65B0\u5316\u53BF\u57CE\u3002", lodging: "\u5F53\u65E5\u5F80\u8FD4\uFF1B\u5982\u9700\u8FC7\u591C\u53EF\u4F4F\u65B0\u5316\u53BF\u57CE\u8FDE\u9501\u9152\u5E97\u3002", food: "\u5348\u9910\u5C71\u91CC\u519C\u5BB6\u83DC\uFF0C\u8FD4\u7A0B\u524D\u53EF\u5728\u53BF\u57CE\u55E6\u5411\u4E1C\u8857\u7EA2\u6C64\u725B\u8089\u7C89\u3002" });
+  } else {
+    itinerary.push({ day: "Day 1\uFF08\u53E4\u6751\u4E0E\u65E5\u843D\u7EBF\uFF09", morning: "\u62B5\u8FBE\u666F\u533A\u3001\u529E\u7406\u5165\u4F4F\uFF1B\u6E38\u6B63\u9F99\u53E4\u6751\u770B\u6885\u5C71\u53E4\u6C11\u5C45\uFF0C\u5728\u77F3\u677F\u5DF7\u91CC\u6162\u6162\u8D70\u3002", noon: "\u519C\u5BB6\u5348\u9910\uFF1A\u6C34\u8F66\u9C7C\u51BB\u3001\u575B\u5B50\u7C89\u84B8\u8089\u3001\u67F4\u706B\u814A\u8089\u3002", afternoon: "\u7476\u4EBA\u51B2\u89C2\u666F\u53F0\u63A2\u8BBF\u7476\u5BE8\u9057\u8FF9\u4E0E\u704C\u6E89\u6E20\u5C0F\u9053\uFF0C\u5348\u540E\u4FA7\u5149\u62CD\u68AF\u7530\u808C\u7406\u3002", evening: "\u516B\u5366\u51B2\u89C2\u666F\u53F0\u770B\u65E5\u843D\u4E0E\u516B\u5366\u9635\u578B\u68AF\u7530\uFF0C\u56DE\u6C11\u5BBF\u6B47\u811A\u3002", lodging: "\u77F3\u4E30\u6751 / \u6B63\u9F99\u53E4\u6751\u6C11\u5BBF\uFF0C\u63A8\u7A97\u89C1\u68AF\u7530\uFF0C\u542B\u519C\u5BB6\u65E9\u9910\u3002", food: "\u4E09\u9910\u4EE5\u5C71\u91CC\u519C\u5BB6\u83DC\u4E3A\u4E3B\uFF0C\u665A\u9910\u53EF\u52A0\u732A\u8840\u4E38\u5B50\u3001\u6885\u5C71\u64C2\u8336\u3002" });
+    itinerary.push({ day: "Day 2\uFF08\u65E5\u51FA\u4E0E\u4E91\u6D77\u7EBF\uFF09", morning: "\u6E05\u6668 5:30 \u51FA\u53D1\uFF0C\u4E2B\u9AFB\u5BE8\u89C2\u666F\u53F0\u770B\u65E5\u51FA\u6668\u96FE\u4E0E\u4E91\u6D77\uFF08\u51FA\u53D1\u524D\u5148\u770B\u5B9E\u65F6\u5929\u6C14\uFF09\u3002", noon: "\u6C11\u5BBF\u65E9\u9910\u540E\u4E0B\u5C71\uFF0C\u519C\u5BB6\u5348\u9910\uFF1A\u67F4\u706B\u571F\u9E21\u6C64\u3001\u65F6\u4EE4\u5C71\u7B0B\u3002", afternoon: "\u4E5D\u9F99\u5761\u89C2\u666F\u53F0\u62CD\u9F99\u9CDE\u66F2\u7EBF\u4E0E\u6751\u843D\u540C\u6846\uFF0C\u5149\u7EBF\u67D4\u548C\u65F6\u6536\u5C3E\u3002", evening: "\u6536\u62FE\u8FD4\u7A0B\uFF1B\u9014\u7ECF\u53BF\u57CE\u53EF\u5C1D\u5411\u4E1C\u8857\u7EA2\u6C64\u725B\u8089\u7C89\u3001\u676F\u5B50\u7CD5\u3002", lodging: "\u7B2C\u4E8C\u665A\u5982\u9700\u7EED\u4F4F\uFF0C\u4ECD\u4F4F\u666F\u533A\u5185\u6C11\u5BBF\uFF1B\u5426\u5219\u8FD4\u7A0B\u3002", food: "\u65E9\u9910\u6C11\u5BBF\u7A00\u996D\u814A\u8089\uFF0C\u5348\u9910\u519C\u5BB6\u571F\u83DC\uFF0C\u5C0F\u5403\u84BF\u5B50\u7C91\u7C91\u3001\u96EA\u82B1\u4E38\u5B50\u3002" });
+    if (days === 3) {
+      itinerary.push({ day: "Day 3\uFF08\u6DF1\u5EA6\u6162\u6E38\uFF09", morning: "\u7761\u5230\u81EA\u7136\u9192\uFF0C\u6CBF\u79E6\u4EBA\u53E4\u9053\u6162\u5F92\u6B65\uFF0C\u89C2\u5BDF\u81EA\u6D41\u704C\u6E89\u77F3\u6E20\u4E0E\u68AF\u7530\u6C34\u7CFB\u3002", noon: "\u53E4\u6751\u6C11\u5BB6\u5348\u9910\uFF1A\u7C89\u84B8\u8089\u3001\u8D21\u7C73\u996D\u3001\u65F6\u4EE4\u91CE\u83DC\u3002", afternoon: "\u6708\u7259\u5C71\u89C2\u666F\u53F0\u8865\u62CD\u524D\u4E24\u65E5\u5149\u7EBF\u4E0D\u7406\u60F3\u7684\u66F2\u7EBF\u673A\u4F4D\u3002", evening: "\u6574\u7406\u5F71\u50CF\uFF0C\u508D\u665A\u5728\u6C11\u5BBF\u9644\u8FD1\u770B\u66AE\u8272\u68AF\u7530\u540E\u8FD4\u7A0B\u3002", lodging: "\u65E0\uFF08\u5F53\u65E5\u8FD4\u7A0B\uFF09\u3002", food: "\u4EE5\u4E61\u571F\u5C0F\u5403\u4E0E\u519C\u5BB6\u83DC\u4E3A\u4E3B\uFF0C\u907F\u514D\u4E0E\u524D\u4E24\u65E5\u91CD\u590D\u3002" });
+    }
+  }
+  return {
+    title: `\u7D2B\u9E4A\u754C\u68AF\u7530 ${days} \u5929\u81EA\u4E3B\u89C4\u5212\u884C\u7A0B`,
+    summary: `${from}\u56F4\u7ED5\u7D2B\u9E4A\u754C\u68AF\u7530\u4E16\u754C\u704C\u6E89\u9057\u4EA7\u6838\u5FC3\u666F\u89C2\uFF0C\u6309 ${days} \u5929\u8282\u594F\u7F16\u6392\uFF1A\u65E5\u51FA\u4E91\u6D77\u89C2\u666F\u53F0\u3001\u53E4\u6751\u6C11\u4FD7\u3001\u68AF\u7530\u66F2\u7EBF\u4E0E\u65E5\u843D\u673A\u4F4D\u4E32\u8054\u6210\u987A\u8DEF\u73AF\u7EBF\uFF1B\u6BCF\u65E5\u6838\u5FC3\u70B9\u4F4D\u4E0D\u8D85\u8FC7 3 \u4E2A\uFF0C\u9910\u996E\u4EE5\u65B0\u5316\u672C\u5730\u519C\u5BB6\u83DC\u4E3A\u4E3B\uFF0C\u4F4F\u5BBF\u5C31\u8FD1\u65E5\u51FA\u673A\u4F4D\u3002\u666F\u70B9\u4E0E\u9910\u996E\u4FE1\u606F\u6765\u81EA\u666F\u533A\u77E5\u8BC6\u5E93\uFF0C\u7968\u4EF7\u4EE5\u5F53\u65E5\u516C\u793A\u4E3A\u51C6\uFF1B\u5929\u6C14\u4E0E\u65E5\u51FA\u6982\u7387\u8BF7\u4EE5\u5B9E\u65F6\u9884\u62A5\u548C\u5F53\u5929\u5B9E\u51B5\u4E3A\u51C6\u3002`,
+    itinerary,
+    budget: [
+      { item: "\u95E8\u7968", note: "\u514D\u7968 / \u534A\u7968\u9700\u5E26\u76F8\u5E94\u51ED\u8BC1\uFF08\u513F\u7AE5\u3001\u8001\u4EBA\u3001\u519B\u4EBA\u3001\u6B8B\u75BE\u4EBA\u3001\u8BB0\u8005\u3001\u5B66\u751F\u7B49\uFF09", estimate: "\u5360\u4F4D\u4F30\u7B97\uFF0C\u4EE5\u666F\u533A\u552E\u7968\u7A97\u53E3\u6216\u5B98\u65B9\u5E73\u53F0\u5F53\u65E5\u516C\u793A\u4E3A\u51C6" },
+      { item: "\u4F4F\u5BBF", note: "\u666F\u533A\u6C11\u5BBF\u7EA6 100\u2014400 \u5143/\u665A\uFF0C\u53BF\u57CE\u8FDE\u9501\u9152\u5E97\u7EA6 140\u2014260 \u5143/\u665A", estimate: "\u6309\u6863\u4F4D\u4E0E\u65FA\u6DE1\u5B63\u6D6E\u52A8" },
+      { item: "\u9910\u996E", note: "\u5C71\u91CC\u519C\u5BB6\u9910\u4EBA\u5747\u7EA6 40\u201460 \u5143\uFF1B\u53BF\u57CE\u65E9\u9910 10\u201420 \u5143", estimate: "\u6309\u4EBA\u6570\u4E0E\u9910\u6B21\u4F30\u7B97" },
+      { item: "\u4EA4\u901A", note: "\u81EA\u9A7E\u6CB9\u8D39\u8FC7\u8DEF\u8D39\uFF1B\u9AD8\u94C1\u81F3\u65B0\u5316\u5357\u7AD9\u540E\u62FC\u8F66\u4EBA\u5747\u7EA6 30 \u5143", estimate: "\u6309\u51FA\u53D1\u5730\u4E0E\u51FA\u884C\u65B9\u5F0F\u4F30\u7B97" }
+    ],
+    tips: DB.generalTips,
+    pois: DB.attractions.map((a) => ({ name: a.name, lng: a.lng, lat: a.lat, panoUrl: a.panoUrl, img: a.img, category: a.category, bestTime: a.bestTime, tags: a.tags, desc: a.desc, tip: a.tip })),
+    foods: DB.foods,
+    lodgings: DB.lodgings,
+    transports: DB.transport
+  };
+}
+__name(fallbackPlan, "fallbackPlan");
+async function runAgent(userInput, env, options = {}) {
+  const startedAt = Date.now();
+  const traceId = globalThis.crypto && globalThis.crypto.randomUUID && globalThis.crypto.randomUUID() || `t-${Date.now()}`;
+  const intent = classifyIntent(userInput);
+  const session = loadSession(options.sessionId);
+  const clientHistory = sanitizeHistory(options.history);
+  const history = clientHistory.length ? clientHistory : session ? session.history : [];
+  const profile = deriveProfile(history, userInput, {
+    ...session && session.profile,
+    ...options.profile && typeof options.profile === "object" ? options.profile : options.prefs && typeof options.prefs === "object" ? options.prefs : {}
+  });
+  const memory = { profile, turns: history.filter((m) => m.role === "user").length };
+  const finish = /* @__PURE__ */ __name((payload) => {
+    payload.memory = memory;
+    if (payload.validation && Array.isArray(payload.validation.issues) && payload.validation.issues.length) {
+      payload.quality = { ok: payload.validation.ok, warnings: payload.validation.issues.map((i) => i.msg) };
+    }
+    const prevMeta = payload.meta || {};
+    payload.meta = {
+      traceId,
+      mode: payload.mode,
+      rounds: prevMeta.rounds || 0,
+      toolCalls: prevMeta.toolCalls || 0,
+      elapsedMs: Date.now() - startedAt,
+      model: env.DEEPSEEK_MODEL || "deepseek-chat"
+    };
+    const assistantText = payload.mode === "chat" ? payload.reply : payload.mode === "clarify" ? payload.question : payload.summary || payload.answer || "";
+    saveSession(options.sessionId, profile, [
+      ...history,
+      { role: "user", content: userInput },
+      { role: "assistant", content: String(assistantText).slice(0, 1500) }
+    ]);
+    try {
+      console.log(JSON.stringify({
+        event: "agent_trace",
+        traceId,
+        mode: payload.mode,
+        intent,
+        rounds: payload.meta.rounds,
+        toolCalls: payload.meta.toolCalls,
+        elapsedMs: payload.meta.elapsedMs,
+        messageLength: userInput.length,
+        hasKey: Boolean(env.DEEPSEEK_API_KEY)
+      }));
+    } catch (e) {
+    }
+    return payload;
+  }, "finish");
+  if (intent === "chat") return finish({ mode: "chat", reply: chatReply() });
+  if (needsClarify(userInput, profile)) {
+    return finish({
+      mode: "clarify",
+      question: "\u4E3A\u4E86\u6392\u5F97\u51C6\u4E00\u70B9\uFF0C\u5148\u786E\u8BA4\u4E24\u4EF6\u4E8B\uFF1A\u73A9\u51E0\u5929\u3001\u4ECE\u54EA\u91CC\u51FA\u53D1\uFF1F\u6709\u504F\u597D\u4E5F\u53EF\u4EE5\u4E00\u8D77\u8BF4\u3002",
+      options: [
+        "2 \u5929 1 \u665A\uFF0C\u4ECE\u957F\u6C99\u81EA\u9A7E\uFF0C\u60F3\u770B\u65E5\u51FA\u4E91\u6D77",
+        "1 \u5929\uFF0C\u4ECE\u65B0\u5316\u53BF\u57CE\u51FA\u53D1\uFF0C\u8F7B\u677E\u6253\u5361",
+        "3 \u5929\uFF0C\u5E26\u8001\u4EBA\u6162\u6162\u73A9\uFF0C\u4F4F\u666F\u533A\u6C11\u5BBF"
+      ]
+    });
+  }
+  let wx = await getForecast(3);
+  const fallbackResponse = /* @__PURE__ */ __name((extra = {}) => {
+    const payload = fallbackPlan(userInput, profile);
+    const validation2 = validateItinerary(payload, userInput, DB.attractions);
+    return finish({ mode: "fallback", plan: [], steps: [], answer: payload.summary, ...payload, validation: validation2, weather: wx, ...extra });
+  }, "fallbackResponse");
+  if (!env.DEEPSEEK_API_KEY) return fallbackResponse();
+  const messages = [
+    { role: "system", content: buildSystemPrompt(profile, wx) },
+    ...history,
+    { role: "user", content: userInput }
+  ];
+  const steps = [], plan = [], pois = [];
+  let foods = [], lodgings = [], transports = [];
+  const seenPoi = /* @__PURE__ */ new Set();
+  let finalPayload = null, validation = null, lastContent = "";
+  let toolCalls = 0, rounds = 0, repaired = false;
+  for (let round = 1; round <= MAX_ROUNDS; round++) {
+    rounds = round;
+    const res = await chat(messages, toolDefinitions, env);
+    if (!res.ok) return fallbackResponse({ agentError: res.error });
+    lastContent = res.content;
+    if (res.content && res.content.trim()) plan.push({ round, thought: res.content.trim() });
+    if (res.toolCalls && res.toolCalls.length) {
+      messages.push({ role: "assistant", content: res.content || "", tool_calls: res.toolCalls.map((tc) => ({ id: tc.id, type: "function", function: { name: tc.name, arguments: JSON.stringify(tc.args) } })) });
+      for (const call of res.toolCalls) {
+        toolCalls++;
+        const exec = await execute(call.name, call.args);
+        steps.push({ tool: call.name, args: call.args, summary: exec.summary, ok: exec.ok });
+        if (call.name === "get_weather_forecast" && exec.ok) {
+          wx = { ok: true, data: exec.data, summary: (exec.data.days || []).map((x) => `${x.date.slice(5)} ${x.weather} ${x.tempMin}~${x.tempMax}\u2103 \u964D\u6C34${x.rainProb}% \u4E91\u91CF${x.cloudCover}%`).join("\uFF1B") };
+        }
+        if (call.name === "search_attractions" && Array.isArray(exec.data.attractions)) {
+          for (const a of exec.data.attractions) {
+            if (a.lng && a.lat && !seenPoi.has(a.name)) {
+              seenPoi.add(a.name);
+              pois.push({ name: a.name, lng: a.lng, lat: a.lat, panoUrl: a.panoUrl || "", img: a.img || "", category: a.category, bestTime: a.bestTime, tags: a.tags, desc: a.desc, tip: a.tip });
+            }
+          }
+        }
+        if (call.name === "list_foods" && Array.isArray(exec.data.foods)) foods = exec.data.foods;
+        if (call.name === "list_lodgings" && Array.isArray(exec.data.lodgings)) lodgings = exec.data.lodgings;
+        if (call.name === "get_transport" && Array.isArray(exec.data.transport)) transports = exec.data.transport;
+        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(exec.data).slice(0, 4e3) });
+      }
+      continue;
+    }
+    const payload = extractPayload(res.content);
+    if (!payload) break;
+    const v = validateItinerary(payload, userInput, DB.attractions);
+    if (!v.ok && !repaired) {
+      repaired = true;
+      messages.push({ role: "assistant", content: res.content || "" });
+      messages.push({ role: "user", content: `\u3010\u7CFB\u7EDF\u6821\u9A8C\u672A\u901A\u8FC7\u3011
+${v.issues.filter((i) => i.level === "error").map((i) => `- ${i.msg}`).join("\n")}
+\u8BF7\u4FEE\u6B63\u540E\u53EA\u8F93\u51FA\u6700\u7EC8 JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\u3002` });
+      continue;
+    }
+    finalPayload = payload;
+    validation = v;
+    break;
+  }
+  if (!finalPayload) {
+    const fallback = fallbackPlan(userInput, profile);
+    fallback.summary = (lastContent || fallback.summary) + "\uFF08\u6CE8\uFF1A\u6A21\u578B\u672A\u6309\u5951\u7EA6\u8FD4\u56DE\u7ED3\u6784\u5316\u7ED3\u679C\uFF0C\u5DF2\u6309\u89C4\u5219\u6574\u7406\uFF09";
+    validation = validateItinerary(fallback, userInput, DB.attractions);
+    return finish({ mode: "llm", plan, steps, answer: fallback.summary, ...fallback, validation, weather: wx, meta: { rounds, toolCalls } });
+  }
+  return finish({
+    mode: "llm",
+    plan,
+    steps,
+    answer: finalPayload.summary || lastContent,
+    ...finalPayload,
+    validation,
+    weather: wx,
+    meta: { rounds, toolCalls },
+    pois: pois.length ? pois : finalPayload.pois || [],
+    foods: foods.length ? foods : finalPayload.foods || [],
+    lodgings: lodgings.length ? lodgings : finalPayload.lodgings || [],
+    transports: transports.length ? transports : finalPayload.transports || []
+  });
+}
+__name(runAgent, "runAgent");
+var RATE_WINDOW = 5 * 60 * 1e3;
+var RATE_MAX = 30;
+var RATE_BUCKETS = /* @__PURE__ */ new Map();
+function rateLimit(ip) {
+  const now = Date.now();
+  const bucket = RATE_BUCKETS.get(ip);
+  if (!bucket || now > bucket.resetAt) {
+    RATE_BUCKETS.set(ip, { count: 1, resetAt: now + RATE_WINDOW });
+    return { ok: true };
+  }
+  bucket.count++;
+  if (bucket.count > RATE_MAX) return { ok: false, retryAfter: Math.ceil((bucket.resetAt - now) / 1e3) };
+  return { ok: true };
+}
+__name(rateLimit, "rateLimit");
+async function handleAgent(request, env) {
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  const limit = rateLimit(ip);
+  if (!limit.ok) return json({ error: `\u8BF7\u6C42\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7 ${limit.retryAfter} \u79D2\u540E\u518D\u8BD5` }, 429);
+  try {
+    const raw = await request.text();
+    if (raw.length > 256 * 1024) return json({ error: "\u8BF7\u6C42\u4F53\u8FC7\u5927" }, 413);
+    const { message, sessionId, history, profile, prefs } = JSON.parse(raw || "{}");
+    if (!message || typeof message !== "string" || !message.trim()) return json({ error: "message \u4E0D\u80FD\u4E3A\u7A7A" }, 400);
+    if (message.length > 1e3) return json({ error: "\u9700\u6C42\u63CF\u8FF0\u8BF7\u63A7\u5236\u5728 1000 \u5B57\u4EE5\u5185" }, 400);
+    const result = await runAgent(message.trim(), env, { sessionId, history, profile, prefs });
+    return json(result);
+  } catch (err) {
+    return json({ error: err.message }, 500);
+  }
+}
+__name(handleAgent, "handleAgent");
+async function handleIcs(request) {
+  try {
+    const raw = await request.text();
+    const body = JSON.parse(raw || "{}");
+    if (!Array.isArray(body.itinerary) || !body.itinerary.length) return json({ error: "itinerary \u4E0D\u80FD\u4E3A\u7A7A" }, 400);
+    const ics = buildICS({
+      title: body.title,
+      startDate: body.startDate,
+      itinerary: body.itinerary,
+      tips: Array.isArray(body.tips) ? body.tips.slice(0, 20) : []
+    });
+    return new Response(ics, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/calendar; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="quequ-itinerary.ics"',
+        ...CORS_HEADERS
+      }
+    });
+  } catch (err) {
+    return json({ error: err.message }, 500);
+  }
+}
+__name(handleIcs, "handleIcs");
+var worker_default = {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+    if (request.method === "POST" && url.pathname === "/api/agent") return handleAgent(request, env);
+    if (request.method === "POST" && url.pathname === "/api/itinerary/ics") return handleIcs(request);
+    if (request.method === "GET") {
+      if (env.ASSETS) return env.ASSETS.fetch(request);
+      return new Response("\u9759\u6001\u8D44\u6E90\u5C1A\u672A\u6302\u8F7D\u5230\u8FD0\u884C\u65F6", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
+    return new Response("Method Not Allowed", { status: 405, headers: CORS_HEADERS });
+  }
+};
+export {
+  worker_default as default
+};
+//# sourceMappingURL=worker.js.map
