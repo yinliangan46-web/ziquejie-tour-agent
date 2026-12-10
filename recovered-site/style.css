@@ -1102,7 +1102,7 @@ body[data-theme=dark] .w-now{color:var(--ink)}
 .guide-sunbar{position:absolute;left:12px;right:12px;top:54px;z-index:810;display:flex;flex-direction:column;gap:6px;background:rgba(247,244,236,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;padding:8px 12px;box-shadow:0 12px 28px -22px rgba(0,0,0,.65)}
 .gsb-top{display:flex;align-items:center;gap:11px}
 .gsb-arc{flex:none;width:96px}
-.gsb-arc svg{display:block;width:96px;height:44px}
+.gsb-arc svg{display:block;width:96px;height:53px}
 .gsb-arc .gsb-t{font-family:var(--mono);font-size:7.5px;fill:#9a917c;letter-spacing:.5px}
 .gsb-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .gsb-now{display:flex;align-items:baseline;gap:7px;font-family:var(--mono);font-size:.66rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

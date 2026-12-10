@@ -561,7 +561,7 @@
     return { spot: spot, ids: ids, tag: tag, cta: cta, m: m, sr: sr, w: w };
   }
   function arcPoint(t) {
-    var p0 = { x: 8, y: 38 }, p1 = { x: 56, y: -2 }, p2 = { x: 104, y: 38 };
+    var p0 = { x: 8, y: 50 }, p1 = { x: 56, y: -14 }, p2 = { x: 104, y: 50 };
     var u = 1 - t;
     return { x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x, y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y };
   }
@@ -585,12 +585,12 @@
       return '<button type="button" class="gsb-pick' + (sel && p.id === sel.id ? ' active' : '') + '" data-id="' + p.id + '">' + shortName(p) + '</button>';
     }).join('');    box.innerHTML =
       '<div class="gsb-top">' +
-        '<div class="gsb-arc"><svg viewBox="0 0 112 52" aria-hidden="true">' +
-          '<path d="M8 38 Q56 -2 104 38" fill="none" stroke="rgba(22,56,43,.18)" stroke-width="2" stroke-linecap="round"/>' +
-          '<path d="M8 38 Q56 -2 104 38" fill="none" stroke="#c9a25e" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (t * 100).toFixed(1) + ' 100"/>' +
-          '<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="4.6" fill="#b08a45" stroke="#f7f4ec" stroke-width="1.6"/>' +
-          '<text x="9" y="50" text-anchor="start" class="gsb-t">' + fmtMin(sr.rise) + '</text>' +
-          '<text x="103" y="50" text-anchor="end" class="gsb-t">' + fmtMin(sr.set) + '</text>' +
+        '<div class="gsb-arc"><svg viewBox="0 0 112 62" aria-hidden="true">' +
+          '<path d="M8 50 Q56 -14 104 50" fill="none" stroke="rgba(22,56,43,.18)" stroke-width="2" stroke-linecap="round"/>' +
+          '<path d="M8 50 Q56 -14 104 50" fill="none" stroke="#c9a25e" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (t * 100).toFixed(1) + ' 100"/>' +
+          '<circle cx="' + pt.x.toFixed(1) + '" cy="' + Math.max(pt.y, 6.5).toFixed(1) + '" r="4.6" fill="#b08a45" stroke="#f7f4ec" stroke-width="1.6"/>' +
+          '<text x="8" y="60" text-anchor="start" class="gsb-t">' + fmtMin(sr.rise) + '</text>' +
+          '<text x="104" y="60" text-anchor="end" class="gsb-t">' + fmtMin(sr.set) + '</text>' +
         '</svg></div>' +
         '<div class="gsb-info">' +
           '<div class="gsb-now"><b>' + fmtMin(rec.m) + '</b><span>' + wTxt + '</span></div>' +
