@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</title>
-<link rel="stylesheet" href="./style.css?v=7" />
+<link rel="stylesheet" href="./style.css?v=8" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
@@ -39,8 +39,8 @@
 
 <main class="layout">
   <aside class="process">
-    <details class="process-details">
-      <summary>工作过程：任务拆解 · 知识库检索（RAG）</summary>
+    <details class="process-details" open>
+      <summary>工作过程：任务拆解 · 知识库检索（RAG）· 自检</summary>
       <div class="process-head"><h2>鹊渠工作过程</h2></div>
       <section class="block">
         <h3>📋 任务拆解</h3>
@@ -49,6 +49,10 @@
       <section class="block">
         <h3>🔧 知识库检索（RAG）</h3>
         <ul id="stepList" class="step-list"><li class="muted">调用的本地知识库工具与返回摘要将展示在这里。</li></ul>
+      </section>
+      <section class="block">
+        <h3>🔍 自检与修正</h3>
+        <ul id="checkList" class="plan-list"><li class="muted">交付前用坐标与硬规则自检一遍，不通过会自己打回重排。</li></ul>
       </section>
     </details>
   </aside>
@@ -115,7 +119,7 @@
   </div>
 </div>
 
-<script src="./app.js?v=7"></script>
+<script src="./app.js?v=8"></script>
 <script src="./welcome.js?v=6"></script>
 <script src="./enhance.js?v=6"></script>
 </body>

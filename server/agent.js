@@ -43,18 +43,52 @@ const SYSTEM_PROMPT = `你是「鹊渠」，紫鹊界梯田自主行程智能体
   "tips": ["出行贴士"]
 }`;
 
-async function runAgent(userInput) {
-  if (!llm.hasKey()) {
-    return { mode: 'fallback', ...fallbackPlan(userInput) };
+let _verify = null;
+async function getVerify() {
+  if (!_verify) _verify = await import('../worker/src/verify.mjs'); // 与 Worker 共用同一份自检实现
+  return _verify;
+}
+
+const CHAT_PATTERNS = [
+  /^(你好|您好|hi|hello|hey|嗨|在吗|在不在)/i,
+  /(你是谁|介绍一下你|你能做什么|你会什么|有什么功能|谢谢|感谢|再见|拜拜|叫什么名字|多大了)/
+];
+const TRIP_PATTERNS = [
+  /(\d+\s*天|几天|行程|路线|线路|攻略|住宿|民宿|酒店|吃什么|美食|怎么去|交通|自驾|高铁|日出|云海|观景台|古村|古道|玩|游览|门票|季节|几月|几天几晚)/
+];
+
+function classifyIntent(text) {
+  const t = (text || '').trim();
+  if (TRIP_PATTERNS.some((re) => re.test(t))) return 'trip';
+  if (CHAT_PATTERNS.some((re) => re.test(t))) return 'chat';
+  return 'trip';
+}
+
+async function runAgent(userInput, mem = {}) {
+  const { checkPlan, repairInstruction } = await getVerify();
+
+  if (classifyIntent(userInput) === 'chat') {
+    return { mode: 'chat', reply: '你好，我是鹊渠，紫鹊界梯田的 AI 行程向导。你可以告诉我天数、出发地、同行人和偏好（看日出云海、住推窗见梯田的民宿、不吃辣、带老人等），我会先检索本地知识库的景点、美食、住宿与交通，再为你编排一份完整行程单。' };
   }
 
-  const messages = [
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: userInput }
-  ];
+  if (!llm.hasKey()) {
+    const plan = fallbackPlan(userInput);
+    const check = checkPlan(plan, db);
+    return { mode: 'fallback', ...plan, checks: check.conflicts, checkStats: check.stats };
+  }
+
+  const messages = [{ role: 'system', content: SYSTEM_PROMPT }];
+  if (mem.prev) {
+    messages.push({ role: 'system', content: '用户上一版的行程如下，本次是在它基础上修改，没有提到的部分尽量保留：\n' + JSON.stringify(mem.prev).slice(0, 3200) });
+  }
+  (Array.isArray(mem.history) ? mem.history : []).slice(-6).forEach((h) => {
+    if (h && h.content) messages.push({ role: h.role === 'user' ? 'user' : 'assistant', content: String(h.content).slice(0, 600) });
+  });
+  messages.push({ role: 'user', content: userInput });
 
   const steps = [];
   const plan = [];
+  const checks = [];
   let finalPayload = null;
   let lastContent = '';
 
@@ -63,7 +97,9 @@ async function runAgent(userInput) {
 
     if (!res.ok) {
       // 模型接口异常 → 兜底，保证作品可演示运行
-      return { mode: 'fallback', agentError: res.error, ...fallbackPlan(userInput) };
+      const fb = fallbackPlan(userInput);
+      const check = checkPlan(fb, db);
+      return { mode: 'fallback', agentError: res.error, ...fb, checks: check.conflicts, checkStats: check.stats };
     }
 
     lastContent = res.content;
@@ -100,20 +136,34 @@ async function runAgent(userInput) {
       continue;
     }
 
-    // 交付轮：解析最终 JSON
-    finalPayload = extractPayload(res.content);
+    // 交付轮：先自检，不通过就打回重排
+    const payload = extractPayload(res.content);
+    if (!payload) break;
+    const check = checkPlan(payload, db);
+    checks.push({ round, ok: check.ok, stats: check.stats, conflicts: check.conflicts });
+    if (!check.ok && round < MAX_ROUNDS) {
+      plan.push({ round, thought: `自检发现 ${check.conflicts.filter((c) => c.level === 'error').length} 处问题，按校验意见重排后再交付。` });
+      messages.push({ role: 'assistant', content: lastContent });
+      messages.push({ role: 'user', content: repairInstruction(check.conflicts.filter((c) => c.level === 'error')) });
+      continue;
+    }
+    finalPayload = payload;
     break;
   }
 
   if (!finalPayload) {
     finalPayload = fallbackPlan(userInput);
     finalPayload.summary = (lastContent || finalPayload.summary) + '（注：模型未按契约返回结构化结果，已按规则整理）';
+    const check = checkPlan(finalPayload, db);
+    checks.push({ round: 'fallback', ok: check.ok, stats: check.stats, conflicts: check.conflicts });
   }
 
   return {
     mode: 'llm',
     plan,
     steps,
+    checks,
+    checkStats: checks.length ? checks[checks.length - 1].stats : null,
     answer: finalPayload.summary || lastContent,
     ...finalPayload
   };
@@ -144,28 +194,28 @@ function fallbackPlan(userInput) {
   if (days === 1) {
     itinerary.push({
       day: 'Day 1（一日精简）',
-      morning: '入园后先到长石梯田观景台认识整片梯田格局，再游瑶人冲观景台拍大场景与瑶寨遗迹。',
+      morning: '入园后先到长石梯田观景台，一站看懂整片梯田是怎么一层层挂上山的。',
       noon: '农家午餐：新化三合汤、山笋炒腊肉、紫鹊界贡米。',
-      afternoon: '月牙山观景台拍梯田曲线，八卦冲观景台看八卦阵型与局部特写。',
-      evening: '九龙坡或八卦冲看日落，随后返程或下山至新化县城。',
+      afternoon: '八卦冲观景台看太极阵型，栈道能下到田埂边近距离拍。',
+      evening: '九龙坡观景台看日落与村落同框，随后返程或下山至新化县城。',
       lodging: '当日往返；如需过夜可住新化县城连锁酒店。',
       food: '午餐山里农家菜，返程前可在县城嗦向东街红汤牛肉粉。'
     });
   } else {
     itinerary.push({
       day: 'Day 1（古村与日落线）',
-      morning: '抵达景区、办理入住；游正龙古村看梅山古民居，漫步秦人古道石板路。',
+      morning: '抵达景区、办理入住；先到正龙古村看梅山古民居，石板巷里走一圈。',
       noon: '农家午餐：水车鱼冻、坛子粉蒸肉、柴火腊肉。',
-      afternoon: '瑶人冲观景台探访瑶寨遗迹与原始灌溉渠小道；月牙山观景台顺光拍曲线。',
+      afternoon: '月牙山观景台顺光拍梯田曲线，田垄线条这段最干净。',
       evening: '八卦冲观景台看日落与八卦阵型梯田，回民宿歇脚。',
       lodging: '石丰村 / 正龙古村民宿，推窗见梯田，含农家早餐。',
       food: '三餐以山里农家菜为主，晚餐可加猪血丸子、梅山擂茶。'
     });
     itinerary.push({
       day: 'Day 2（日出与云海线）',
-      morning: '清晨 5:30 出发，丫髻寨或老马凼观景台看日出晨雾与云海。',
+      morning: '清晨 5:30 出发，到丫髻寨观景台看日出晨雾与云海；另一处日出机位按住宿位置二选一。',
       noon: '民宿早餐后下山，农家午餐：柴火土鸡汤、时令山笋。',
-      afternoon: '九龙坡观景台拍龙鳞曲线与村落同框；视体力补访长石梯田。',
+      afternoon: '先到长石梯田观景台补一张全景，顺路下山；傍晚前到九龙坡观景台拍龙鳞曲线与村落同框。',
       evening: '收拾返程；途经县城可尝向东街红汤牛肉粉、杯子糕。',
       lodging: '第二晚如需续住，仍住景区内民宿；否则返程。',
       food: '早餐民宿稀饭腊肉，午餐农家土菜，小吃蒿子粑粑、雪花丸子。'

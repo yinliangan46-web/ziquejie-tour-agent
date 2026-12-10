@@ -45,11 +45,11 @@ async function handleAgent(req, res) {
   });
   req.on('end', async () => {
     try {
-      const { message } = JSON.parse(body || '{}');
+      const { message, history, prev } = JSON.parse(body || '{}');
       if (!message || !message.trim()) {
         return sendJson(res, 400, { error: 'message 不能为空' });
       }
-      const result = await runAgent(message.trim());
+      const result = await runAgent(message.trim(), { history, prev });
       sendJson(res, 200, result);
     } catch (err) {
       sendJson(res, 500, { error: err.message });

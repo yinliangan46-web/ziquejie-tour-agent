@@ -7,6 +7,7 @@
  */
 
 import { DB } from './data.js';
+import { checkPlan, repairInstruction } from './verify.mjs';
 
 // 跨域放行：静态前端托管到 GitHub Pages 后，需跨域调用本 Worker 的 /api/agent
 const CORS_HEADERS = {
@@ -122,10 +123,10 @@ function fallbackPlan(userInput) {
   const days = m ? Math.min(3, Math.max(1, parseInt(m[1],10))) : 2;
   const itinerary = [];
   if (days === 1) {
-    itinerary.push({ day:'Day 1（一日精简）', morning:'入园后先到长石梯田观景台认识整片梯田格局，再游瑶人冲观景台拍大场景与瑶寨遗迹。', noon:'农家午餐：新化三合汤、山笋炒腊肉、紫鹊界贡米。', afternoon:'月牙山观景台拍梯田曲线，八卦冲观景台看八卦阵型与局部特写。', evening:'九龙坡或八卦冲看日落，随后返程或下山至新化县城。', lodging:'当日往返；如需过夜可住新化县城连锁酒店。', food:'午餐山里农家菜，返程前可在县城嗦向东街红汤牛肉粉。' });
+    itinerary.push({ day:'Day 1（一日精简）', morning:'入园后先到长石梯田观景台，一站看懂整片梯田是怎么一层层挂上山的。', noon:'农家午餐：新化三合汤、山笋炒腊肉、紫鹊界贡米。', afternoon:'八卦冲观景台看太极阵型，栈道能下到田埂边近距离拍。', evening:'九龙坡观景台看日落与村落同框，随后返程或下山至新化县城。', lodging:'当日往返；如需过夜可住新化县城连锁酒店。', food:'午餐山里农家菜，返程前可在县城嗦向东街红汤牛肉粉。' });
   } else {
-    itinerary.push({ day:'Day 1（古村与日落线）', morning:'抵达景区、办理入住；游正龙古村看梅山古民居，漫步秦人古道石板路。', noon:'农家午餐：水车鱼冻、坛子粉蒸肉、柴火腊肉。', afternoon:'瑶人冲观景台探访瑶寨遗迹与原始灌溉渠小道；月牙山观景台顺光拍曲线。', evening:'八卦冲观景台看日落与八卦阵型梯田，回民宿歇脚。', lodging:'石丰村 / 正龙古村民宿，推窗见梯田，含农家早餐。', food:'三餐以山里农家菜为主，晚餐可加猪血丸子、梅山擂茶。' });
-    itinerary.push({ day:'Day 2（日出与云海线）', morning:'清晨 5:30 出发，丫髻寨或老马凼观景台看日出晨雾与云海。', noon:'民宿早餐后下山，农家午餐：柴火土鸡汤、时令山笋。', afternoon:'九龙坡观景台拍龙鳞曲线与村落同框；视体力补访长石梯田。', evening:'收拾返程；途经县城可尝向东街红汤牛肉粉、杯子糕。', lodging:'第二晚如需续住，仍住景区内民宿；否则返程。', food:'早餐民宿稀饭腊肉，午餐农家土菜，小吃蒿子粑粑、雪花丸子。' });
+    itinerary.push({ day:'Day 1（古村与日落线）', morning:'抵达景区、办理入住；先到正龙古村看梅山古民居，石板巷里走一圈。', noon:'农家午餐：水车鱼冻、坛子粉蒸肉、柴火腊肉。', afternoon:'月牙山观景台顺光拍梯田曲线，田垄线条这段最干净。', evening:'八卦冲观景台看日落与八卦阵型梯田，回民宿歇脚。', lodging:'石丰村 / 正龙古村民宿，推窗见梯田，含农家早餐。', food:'三餐以山里农家菜为主，晚餐可加猪血丸子、梅山擂茶。' });
+    itinerary.push({ day:'Day 2（日出与云海线）', morning:'清晨 5:30 出发，到丫髻寨观景台看日出晨雾与云海；另一处日出机位按住宿位置二选一。', noon:'民宿早餐后下山，农家午餐：柴火土鸡汤、时令山笋。', afternoon:'先到长石梯田观景台补一张全景，顺路下山；傍晚前到九龙坡观景台拍龙鳞曲线与村落同框。', evening:'收拾返程；途经县城可尝向东街红汤牛肉粉、杯子糕。', lodging:'第二晚如需续住，仍住景区内民宿；否则返程。', food:'早餐民宿稀饭腊肉，午餐农家土菜，小吃蒿子粑粑、雪花丸子。' });
     if (days === 3) {
       itinerary.push({ day:'Day 3（深度慢游）', morning:'睡到自然醒，沿秦人古道慢徒步，观察自流灌溉石渠与梯田水系。', noon:'古村民家午餐：粉蒸肉、贡米饭、时令野菜。', afternoon:'补拍前两日光线不理想的机位，体验季节性农事（插秧 / 摸鱼，视季节）。', evening:'整理影像，傍晚再选一处观景台看暮色梯田后返程。', lodging:'无（当日返程）。', food:'以乡土小吃与农家菜为主，避免与前两日重复。' });
     }
@@ -171,21 +172,37 @@ function chatReply() {
   };
 }
 
-async function runAgent(userInput, env) {
+async function runAgent(userInput, env, mem = {}) {
   // 闲聊 / 身份咨询：直接应答，不强行套行程线路
   if (classifyIntent(userInput) === 'chat') return { mode:'chat', ...chatReply() };
 
-  if (!env.DEEPSEEK_API_KEY) return { mode:'fallback', ...fallbackPlan(userInput) };
+  if (!env.DEEPSEEK_API_KEY) {
+    const plan = fallbackPlan(userInput);
+    const check = checkPlan(plan, DB);
+    return { mode:'fallback', ...plan, checks: check.conflicts, checkStats: check.stats };
+  }
 
-  const messages = [ { role:'system', content:SYSTEM_PROMPT }, { role:'user', content:userInput } ];
-  const steps = [], plan = [], pois = [];
+  const messages = [ { role:'system', content:SYSTEM_PROMPT } ];
+  if (mem.prev) {
+    messages.push({ role:'system', content:'用户上一版的行程如下，本次是在它基础上修改，没有提到的部分尽量保留：\n' + JSON.stringify(mem.prev).slice(0, 3200) });
+  }
+  (Array.isArray(mem.history) ? mem.history : []).slice(-6).forEach(h => {
+    if (h && h.content) messages.push({ role: h.role === 'user' ? 'user' : 'assistant', content: String(h.content).slice(0, 600) });
+  });
+  messages.push({ role:'user', content:userInput });
+
+  const steps = [], plan = [], pois = [], checks = [];
   let foods = [], lodgings = [], transports = [];
   const seenPoi = new Set();
   let finalPayload = null, lastContent = '';
 
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     const res = await chat(messages, toolDefinitions, env);
-    if (!res.ok) return { mode:'fallback', agentError:res.error, ...fallbackPlan(userInput) };
+    if (!res.ok) {
+      const fb = fallbackPlan(userInput);
+      const check = checkPlan(fb, DB);
+      return { mode:'fallback', agentError:res.error, ...fb, checks: check.conflicts, checkStats: check.stats };
+    }
     lastContent = res.content;
     if (res.content && res.content.trim()) plan.push({ round, thought:res.content.trim() });
 
@@ -209,15 +226,31 @@ async function runAgent(userInput, env) {
       }
       continue;
     }
-    finalPayload = extractPayload(res.content);
+
+    const payload = extractPayload(res.content);
+    if (!payload) break; // 没按契约给 JSON，走下面的兜底
+
+    // 交付前先自检：拿坐标和硬规则挑错，不通过就打回重排
+    const check = checkPlan(payload, DB);
+    checks.push({ round, ok: check.ok, stats: check.stats, conflicts: check.conflicts });
+    if (!check.ok && round < MAX_ROUNDS) {
+      plan.push({ round, thought:`自检发现 ${check.conflicts.filter(c => c.level === 'error').length} 处问题，按校验意见重排后再交付。` });
+      messages.push({ role:'assistant', content:lastContent });
+      messages.push({ role:'user', content: repairInstruction(check.conflicts.filter(c => c.level === 'error')) });
+      continue;
+    }
+    finalPayload = payload;
     break;
   }
 
   if (!finalPayload) {
     finalPayload = fallbackPlan(userInput);
     finalPayload.summary = (lastContent || finalPayload.summary) + '（注：模型未按契约返回结构化结果，已按规则整理）';
+    const check = checkPlan(finalPayload, DB);
+    checks.push({ round:'fallback', ok: check.ok, stats: check.stats, conflicts: check.conflicts });
   }
   return { mode:'llm', plan, steps, answer:finalPayload.summary || lastContent, ...finalPayload,
+    checks, checkStats: checks.length ? checks[checks.length - 1].stats : null,
     pois: pois.length ? pois : (finalPayload.pois || []),
     foods: foods.length ? foods : (finalPayload.foods || []),
     lodgings: lodgings.length ? lodgings : (finalPayload.lodgings || []),
@@ -228,9 +261,9 @@ async function handleAgent(request, env) {
   let body = '';
   try {
     body = await request.text();
-    const { message } = JSON.parse(body || '{}');
+    const { message, history, prev } = JSON.parse(body || '{}');
     if (!message || !message.trim()) return Response.json({ error:'message 不能为空' }, { status:400, headers:CORS_HEADERS });
-    const result = await runAgent(message.trim(), env);
+    const result = await runAgent(message.trim(), env, { history, prev });
     return Response.json(result, { headers:CORS_HEADERS });
   } catch (err) {
     return Response.json({ error:err.message }, { status:500, headers:CORS_HEADERS });

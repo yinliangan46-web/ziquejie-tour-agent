@@ -251,3 +251,14 @@ table.budget th{color:var(--muted);font-weight:600}
 .share-bar{margin-top:14px;display:flex}
 .share-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
 .share-btn:active{filter:brightness(.95)}
+
+/* ---------- 自检与“接着改” ---------- */
+.plan-item.check-ok{border-left-color:#0f7a63;background:#e9f4ef}
+.plan-item.check-bad{border-left-color:#b4262b;background:#fbeeea}
+.selfcheck{margin-left:8px;font-size:11px;padding:2px 8px;border-radius:999px;letter-spacing:0;white-space:nowrap}
+.selfcheck.ok{background:#e6f3ef;color:#0f7a63}
+.selfcheck.bad{background:#f7e3dc;color:#a8452b}
+.follow-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 4px}
+.follow-label{font-size:12px;color:var(--muted)}
+.chip.follow{background:var(--cream);border:1px solid var(--line);color:var(--green-dark);font-size:12.5px;padding:7px 12px;border-radius:999px;cursor:pointer;font-family:inherit}
+.chip.follow:active{background:var(--green-soft)}

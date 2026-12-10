@@ -1,7 +1,20 @@
 const chatBox=document.getElementById('chatBox'), deliverBox=document.getElementById('deliverBox'),
   planList=document.getElementById('planList'), stepList=document.getElementById('stepList'),
+  checkList=document.getElementById('checkList'),
   modeBadge=document.getElementById('modeBadge'), inputForm=document.getElementById('inputForm'),
   input=document.getElementById('input'), chips=document.getElementById('chips');
+
+const CONFLICT_LABELS = {
+  SUNRISE_CONFLICT:'日出点冲突', ROUTE_BACKTRACK:'点位来回绕', DAY_OVERLOAD:'一天太满',
+  DAY_TOO_FAR:'单日车程过长', LODGING_FAR_FROM_SUNRISE:'住太远赶日出',
+  SUNSET_NO_SPOT:'日落没机位', UNKNOWN_SPOT:'点位不在库里', PRICE_HARDCODED:'门票写了死价'
+};
+
+/* ---------- 会话记忆：上一版行程 + 最近几轮对话，支持“改一下” ---------- */
+const MEM_KEY = 'quequ_mem_v1';
+let MEM = { history:[], prev:null };
+try { MEM = Object.assign(MEM, JSON.parse(localStorage.getItem(MEM_KEY) || '{}')); } catch(e) {}
+function saveMem(){ try { localStorage.setItem(MEM_KEY, JSON.stringify({ history:MEM.history.slice(-8), prev:MEM.prev })); } catch(e) {} }
 
 const TOOL_LABELS = { search_attractions:'景点检索', list_foods:'美食查询', list_lodgings:'住宿查询', get_transport:'交通查询', get_ticket_info:'票务政策', get_season_tips:'季节贴士' };
 
@@ -29,7 +42,25 @@ function esc(str){ return String(str ?? '')
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
   .replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function appendMsg(text, role){ const d=document.createElement('div'); d.className=`msg ${role}`; d.textContent=text; chatBox.appendChild(d); chatBox.scrollTop=chatBox.scrollHeight; return d; }
-function resetPanels(){ planList.innerHTML='<li class="muted">正在拆解任务…</li>'; stepList.innerHTML='<li class="muted">等待工具调用…</li>'; deliverBox.innerHTML=''; }
+function resetPanels(){ planList.innerHTML='<li class="muted">正在拆解任务…</li>'; stepList.innerHTML='<li class="muted">等待工具调用…</li>'; checkList.innerHTML='<li class="muted">整理完会自检一遍…</li>'; deliverBox.innerHTML=''; }
+
+function renderChecks(checks){
+  if(!checks || !checks.length){ checkList.innerHTML='<li class="muted">本次未产生自检记录。</li>'; return; }
+  checkList.innerHTML='';
+  checks.forEach(c=>{
+    const li=document.createElement('li');
+    li.className='plan-item '+(c.ok?'check-ok':'check-bad');
+    const names=(c.conflicts||[]).map(x=>CONFLICT_LABELS[x.code]||x.code);
+    if(c.round==='fallback'){
+      li.textContent = c.ok ? '兜底方案自检：通过' : `兜底方案自检：仍有 ${names.length} 处提示（${names.join('、')}）`;
+    } else if(c.ok){
+      li.textContent = `第 ${c.round} 轮交付：自检通过（${c.stats.days} 天 · ${c.stats.spots} 个点位 · 约 ${c.stats.km} km）`;
+    } else {
+      li.textContent = `第 ${c.round} 轮交付：发现 ${names.length} 处问题（${names.join('、')}），已打回重排`;
+    }
+    checkList.appendChild(li);
+  });
+}
 
 function looksLikeJson(t){ return /"\s*(title|itinerary|summary|morning|noon)\s*"\s*:/.test(t); }
 function renderPlan(plan){
@@ -120,7 +151,9 @@ detailModal.addEventListener('click', e=>{ if(e.target===detailModal) closeDetai
 function renderDeliver(r){
   deliverBox.innerHTML='';
   const head=document.createElement('div'); head.className='trip-head';
-  head.innerHTML=`<div class="kicker">Ziquejie Terrace · AI Itinerary</div><h2>${esc(r.title||'紫鹊界梯田行程')}</h2><p>${esc(r.summary||'')}</p>`; deliverBox.appendChild(head);
+  const lastCheck=(r.checks||[]).slice(-1)[0];
+  const checkTag = lastCheck ? `<span class="selfcheck ${lastCheck.ok?'ok':'bad'}">${lastCheck.ok?'自检通过':'已按自检修正'}</span>` : '';
+  head.innerHTML=`<div class="kicker">Ziquejie Terrace · AI Itinerary ${checkTag}</div><h2>${esc(r.title||'紫鹊界梯田行程')}</h2><p>${esc(r.summary||'')}</p>`; deliverBox.appendChild(head);
 
   if (r.pois && r.pois.length) {
     const mapCard=document.createElement('div'); mapCard.className='section-card';
@@ -219,6 +252,13 @@ function renderDeliver(r){
     const t=sectionCard('🎒','出行贴士',`<ul class="tips-list">${r.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
     deliverBox.appendChild(t);
   }
+
+  // 接着改：把“改一下”这类真实动作变成一键，验证记忆是否生效
+  const follows=['太赶了，砍掉一站','换成带老人，走慢一点','加一晚景区里的民宿','把日落那站挪到第二天'];
+  const fr=document.createElement('div'); fr.className='follow-row';
+  fr.innerHTML=`<span class="follow-label">接着改</span>`+follows.map(t=>`<button class="chip follow" type="button">${t}</button>`).join('');
+  fr.querySelectorAll('.follow').forEach(b=>b.addEventListener('click',()=>submit(b.textContent)));
+  deliverBox.appendChild(fr);
 }
 
 function loadLeaflet(){
@@ -325,7 +365,8 @@ async function submit(message){
   const loading=appendMsg('鹊渠正在拆解需求、调用工具并编排行程…','agent loading');
   let result;
   try {
-    const resp = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ message:text }) });
+    const resp = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ message:text, history:MEM.history.slice(-6), prev:MEM.prev }) });
     if (!resp.ok) throw new Error(`接口 ${resp.status}`);
     result = await resp.json();
   } catch (e) {
@@ -340,13 +381,21 @@ async function submit(message){
     deliverBox.innerHTML = '';
     planList.innerHTML = '<li class="muted">闲聊咨询，未进入行程编排。</li>';
     stepList.innerHTML = '<li class="muted">未调用知识库检索。</li>';
+    checkList.innerHTML = '<li class="muted">未进入交付，无需自检。</li>';
     appendMsg(result.reply || '', 'agent');
+    MEM.history.push({role:'user',content:text},{role:'assistant',content:result.reply||''});
+    saveMem();
     return;
   }
   modeBadge.textContent = result.mode==='llm' ? 'DeepSeek 在线' : '规则兜底模式';
   modeBadge.className = 'badge ' + (result.mode==='llm'?'llm':'fallback');
-  renderPlan(result.plan); renderSteps(result.steps); renderDeliver(result);
+  renderPlan(result.plan); renderSteps(result.steps); renderChecks(result.checks); renderDeliver(result);
   if (result.agentError) appendMsg('模型接口提示：'+result.agentError+'，已切换本地规则为你编排。','agent');
+
+  // 记住这一版，下一句“改一下”才有东西可改
+  MEM.prev = { title:result.title, summary:result.summary, itinerary:result.itinerary, budget:result.budget, tips:result.tips };
+  MEM.history.push({role:'user',content:text},{role:'assistant',content:result.answer||result.summary||''});
+  saveMem();
 }
 
 inputForm.addEventListener('submit', e=>{ e.preventDefault(); submit(input.value); input.value=''; });
