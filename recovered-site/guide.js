@@ -103,7 +103,7 @@
       mapStyle: 'amap://styles/whitesmoke',
       showLabel: true
     });
-    map.on('click', function () { closeSheet(); closeLayerSheet(); });
+    map.on('click', function () { if (Date.now() < suppressMapClick) return; closeSheet(); closeLayerSheet(); });
     setBadge('© 高德地图 · 导览示意');
     addZoomCtl();
     addTools(AMap);
@@ -381,7 +381,7 @@
     }
     next();
     leafletLayers = L.layerGroup().addTo(map);
-    map.on('click', function () { closeSheet(); closeLayerSheet(); });
+    map.on('click', function () { if (Date.now() < suppressMapClick) return; closeSheet(); closeLayerSheet(); });
     map.on('zoomend moveend', function () { setTimeout(declutterLabels, 60); });
     if (!resizeBound) {
       resizeBound = true;
@@ -426,6 +426,13 @@
     }
   }
 
+  function pickFromMap(s, el, num) {
+    suppressMapClick = Date.now() + 450;
+    pickedId = s.id;
+    renderSunbar();
+    openSheet(s, el, num);
+  }
+
   function markerEl(s, num) {
     var el = document.createElement('div');
     el.className = 'gd-marker kind-' + kindOf(s) + (hotIds.indexOf(s.id) >= 0 ? ' hot' : '');
@@ -448,7 +455,8 @@
         zIndex: 200,
         extData: { id: s.id }
       });
-      mk.on('click', function () { openSheet(s, wrap.querySelector('.gd-marker'), num); });
+      mk.on('click', function () { pickFromMap(s, wrap.querySelector('.gd-marker'), num); });
+      wrap.addEventListener('click', function (e) { e.stopPropagation(); pickFromMap(s, wrap.querySelector('.gd-marker'), num); });
       mk.setMap(map);
       amapOverlays.push(mk);
       s.__mk = mk;
@@ -468,7 +476,7 @@
       }).addTo(leafletLayers);
       marker.on('click', function () {
         var host = marker.getElement();
-        openSheet(s, host ? host.querySelector('.gd-marker') : null, num);
+        pickFromMap(s, host ? host.querySelector('.gd-marker') : null, num);
       });
       s.__mk = marker;
     }
@@ -526,6 +534,8 @@
   var sunTimer = null;
   var sunWxTimer = null;
   var hotIds = [];
+  var pickedId = null;
+  var suppressMapClick = 0;
   function sunRange(now) {
     var t = SUN_TABLE[now.getMonth()] || SUN_TABLE[11];
     return { rise: t[0] * 60 + t[1], set: t[2] * 60 + t[3] };
@@ -563,21 +573,34 @@
     var t = Math.min(1, Math.max(0, (rec.m - sr.rise) / Math.max(1, sr.set - sr.rise)));
     var pt = arcPoint(t), w = rec.w;
     var wTxt = w ? (w.icon + ' ' + w.text + ' ' + w.t + '°') : '天气加载中';
-    box.innerHTML =
-      '<div class="gsb-arc"><svg viewBox="0 0 112 52" aria-hidden="true">' +
-        '<path d="M8 38 Q56 -2 104 38" fill="none" stroke="rgba(22,56,43,.18)" stroke-width="2" stroke-linecap="round"/>' +
-        '<path d="M8 38 Q56 -2 104 38" fill="none" stroke="#c9a25e" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (t * 100).toFixed(1) + ' 100"/>' +
-        '<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="4.6" fill="#b08a45" stroke="#f7f4ec" stroke-width="1.6"/>' +
-        '<text x="9" y="50" text-anchor="start" class="gsb-t">' + fmtMin(sr.rise) + '</text>' +
-        '<text x="103" y="50" text-anchor="end" class="gsb-t">' + fmtMin(sr.set) + '</text>' +
-      '</svg></div>' +
-      '<div class="gsb-info">' +
-        '<div class="gsb-now"><b>' + fmtMin(rec.m) + '</b><span>' + wTxt + '</span></div>' +
-        (rec.spot ? '<button type="button" class="gsb-rec" id="gsbRec">' + rec.cta + ' <b>' + shortName(rec.spot) + '</b><i>' + rec.tag + '</i></button>'
-                  : '<div class="gsb-now"><span>' + rec.tag + '</span></div>') +
-      '</div>';
-    var recBtn = $('gsbRec');
-    if (recBtn) recBtn.addEventListener('click', function () { focusSpot(rec.spot); });
+    var lineSel = activeKey === 'all' ? null : (stampSpots || []).filter(function (s) { return kindOf(s) === activeKey && hasCoord(s); }).slice(0, 3);
+    var pickIds = lineSel ? lineSel.map(function (s) { return s.id; }) : rec.ids;
+    var pickTag = lineSel ? (KIND_LABEL[activeKey] || '本线') : rec.tag;
+    var pickCta = lineSel ? '本线' : rec.cta;
+    var picks = pickIds.map(byId).filter(Boolean);
+    var sel = picks.filter(function (p) { return p.id === pickedId; })[0] || (lineSel ? picks[0] : rec.spot) || picks[0] || null;
+    var pv = pickedId ? byId(pickedId) : null;
+    if (pv && activeKey === 'all' && !picks.some(function (p) { return p.id === pv.id; })) { picks = [pv].concat(picks); sel = pv; }
+    var pickHtml = picks.map(function (p) {
+      return '<button type="button" class="gsb-pick' + (sel && p.id === sel.id ? ' active' : '') + '" data-id="' + p.id + '">' + shortName(p) + '</button>';
+    }).join('');    box.innerHTML =
+      '<div class="gsb-top">' +
+        '<div class="gsb-arc"><svg viewBox="0 0 112 52" aria-hidden="true">' +
+          '<path d="M8 38 Q56 -2 104 38" fill="none" stroke="rgba(22,56,43,.18)" stroke-width="2" stroke-linecap="round"/>' +
+          '<path d="M8 38 Q56 -2 104 38" fill="none" stroke="#c9a25e" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (t * 100).toFixed(1) + ' 100"/>' +
+          '<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="4.6" fill="#b08a45" stroke="#f7f4ec" stroke-width="1.6"/>' +
+          '<text x="9" y="50" text-anchor="start" class="gsb-t">' + fmtMin(sr.rise) + '</text>' +
+          '<text x="103" y="50" text-anchor="end" class="gsb-t">' + fmtMin(sr.set) + '</text>' +
+        '</svg></div>' +
+        '<div class="gsb-info">' +
+          '<div class="gsb-now"><b>' + fmtMin(rec.m) + '</b><span>' + wTxt + '</span></div>' +
+          '<div class="gsb-now gsb-hint"><i>' + pickTag + '</i><em>' + (lineSel ? '' : '· 顺光时段') + '</em></div>' +
+        '</div>' +
+      '</div>' +
+      (pickHtml ? '<div class="gsb-picks"><span class="gsb-tag">' + pickCta + '</span>' + pickHtml + '</div>' : '');
+    box.querySelectorAll('.gsb-pick').forEach(function (b) {
+      b.addEventListener('click', function () { focusSpot(byId(b.dataset.id)); });
+    });
     if (!sunTimer) sunTimer = setInterval(function () {
       var m = $('guideModal');
       if (m && m.classList.contains('open')) { renderSunbar(); if (layerOn.weather) renderWeatherFx(); }
@@ -591,6 +614,8 @@
   function focusSpot(s) {
     if (!s) return;
     var num = (stampSpots || []).indexOf(s) + 1;
+    pickedId = s.id;
+    renderSunbar();
     if (!map) { openSheet(s, null, num); return; }
     if (activeKey !== 'all' && kindOf(s) !== activeKey) { activeKey = 'all'; renderGuide(); }
     setTimeout(function () {
