@@ -248,73 +248,302 @@
   function savePassport() {
     var list = stampSpots || [];
     if (!list.length) { toast('点位数据还没加载好'); return; }
-    var W = 1080, H = 1620;
-    var c = document.createElement('canvas'); c.width = W; c.height = H;
-    var g = c.getContext('2d');
-    g.fillStyle = '#f7f4ec'; g.fillRect(0, 0, W, H);
-    // 抬头
-    var headH = 330;
-    var grad = g.createLinearGradient(0, 0, W, headH);
-    grad.addColorStop(0, '#16382b'); grad.addColorStop(1, '#2c5342');
-    g.fillStyle = grad; g.fillRect(0, 0, W, headH);
-    g.save(); g.beginPath(); g.rect(0, 0, W, headH); g.clip();
-    g.strokeStyle = 'rgba(247,244,236,.07)'; g.lineWidth = 2;
-    for (var i = 0; i < 13; i++) {
-      g.beginPath(); g.ellipse(W * 0.86, headH * 0.8, 90 + i * 48, 52 + i * 26, -0.3, 0, Math.PI * 2); g.stroke();
-    }
-    g.restore();
-    g.fillStyle = 'rgba(247,244,236,.6)'; g.font = '500 22px ' + MONO;
-    g.fillText('ZIQUEJIE · FOOTPRINT MAP', 72, 76);
-    g.fillStyle = '#f7f4ec'; g.font = '700 66px ' + SERIF;
-    g.fillText('足迹地图', 72, 176);
-    g.fillStyle = '#b08a45'; g.fillRect(72, 204, 58, 4);
-    g.fillStyle = 'rgba(247,244,236,.86)'; g.font = '400 28px ' + SANS;
-    var got = gotSpots().length;
-    g.fillText('已点亮 ' + got + ' / ' + list.length + ' 处 · ' + todayStr(), 72, 260);
-    var rk = rankOf(got);
-    g.fillStyle = '#c9a25e'; g.font = '600 24px ' + SANS;
-    g.fillText('称号 · ' + rk.name, 72, 306);
-    g.textAlign = 'right'; g.fillStyle = 'rgba(247,244,236,.55)'; g.font = '400 14px ' + MONO;
-    g.fillText('FOOTPRINT MAP · ZIQUEJIE', W - 72, 306); g.textAlign = 'left';
-    // 网格 3×4
     var dates = getDates();
-    var cols = 3, rows = Math.ceil(list.length / cols);
-    var padX = 64, gapX = 26, top = 390;
-    var cellW = (W - padX * 2 - gapX * (cols - 1)) / cols;
-    var cellH = 250;
-    list.forEach(function (s, i) {
-      var col = i % cols, row = Math.floor(i / cols);
-      var x = padX + col * (cellW + gapX), y = top + row * (cellH + 22);
-      var on = favs.has(s.id);
-      var meta = STAMP_META[s.id] || { glyph: '印', line: '' };
-      g.strokeStyle = on ? '#9c3b2c' : '#ded8c8';
-      g.lineWidth = on ? 3 : 2;
-      if (!on) g.setLineDash([8, 9]);
-      g.beginPath(); g.arc(x + cellW / 2, y + 96, 76, 0, Math.PI * 2); g.stroke();
-      g.setLineDash([]);
-      g.textAlign = 'center';
-      if (on) {
-        g.fillStyle = 'rgba(156,59,44,.06)';
-        g.beginPath(); g.arc(x + cellW / 2, y + 96, 74, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#9c3b2c'; g.font = '700 58px ' + SERIF;
-        g.fillText(meta.glyph, x + cellW / 2, y + 118);
-        g.font = '500 16px ' + MONO; g.fillStyle = '#9c3b2c';
-        g.fillText(dates[s.id] || '', x + cellW / 2, y + 148);
-      } else {
-        g.fillStyle = '#c9c2ad'; g.font = '700 46px ' + SERIF;
-        g.fillText('?', x + cellW / 2, y + 114);
-      }
-      g.fillStyle = '#1d2a24'; g.font = '700 26px ' + SANS;
-      g.fillText(clip(s.name.replace('观景台', ''), 8), x + cellW / 2, y + 210);
-      g.fillStyle = '#6a756d'; g.font = '400 18px ' + SANS;
-      g.fillText(on ? (meta.line || '') : '未点亮', x + cellW / 2, y + 240);
+    var total = list.length;
+    var lit = gotSpots().slice().sort(function (a, b) {
+      var da = dates[a.id] || '9999', db = dates[b.id] || '9999';
+      return da < db ? -1 : (da > db ? 1 : 0);
     });
-    g.textAlign = 'left';
-    g.fillStyle = '#b08a45'; g.fillRect(64, H - 118, W - 128, 1);
-    g.fillStyle = '#6a756d'; g.font = '400 22px ' + SANS;
-    g.fillText('走过一丘一丘，才算真正到过紫鹊界。', 64, H - 70);
-    seal(g, W - 168, H - 132, 74, '#9c3b2c', '鹊');
-    exportCanvas(c, 'ziquejie-footprint.png', '足迹长图');
+    var last = lit.length ? lit[lit.length - 1] : null;
+    var heroSpot = last || list[0];
+    var photos = lit.slice(-4).reverse();
+    var unlit = list.filter(function (s) { return !favs.has(s.id); });
+    var nextSpot = null, bestD = 1e9;
+    unlit.forEach(function (s) {
+      var d = last ? distKm(last, s) : 0;
+      if (d < bestD) { bestD = d; nextSpot = s; }
+    });
+    var wanted = {};
+    [heroSpot].concat(photos).concat(nextSpot ? [nextSpot] : []).forEach(function (s) {
+      if (s && s.img) wanted[s.img] = 1;
+    });
+    var loaded = {};
+    var jobs = Object.keys(wanted).map(function (src) {
+      return loadPosterImg(src).then(function (im) { loaded[src] = im; });
+    });
+    Promise.all(jobs).then(function () {
+      try { exportCanvas(paintFootPassport(), 'ziquejie-footprint.png', '足迹长图'); }
+      catch (e) { toast('长图生成失败，再试一次'); }
+    });
+
+    function paintFootPassport() {
+      var W = 1080, PAD = 64, INW = W - PAD * 2;
+      var heroH = 560;
+      var mapHeadY = heroH + 92;
+      var mapY = mapHeadY + 36, mapH = 430, mapX = PAD, mapW = INW;
+      var photoRows = Math.ceil(photos.length / 2);
+      var photoHeadY = mapY + mapH + 84;
+      var photoTop = photoHeadY + 34;
+      var statsY = photoRows ? photoTop + photoRows * 356 + 78 : mapY + mapH + 100;
+      var statH = 168;
+      var nextY = statsY + statH + 92;
+      var nextH = 196;
+      var footY = nextY + nextH + 62;
+      var H = footY + 118;
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var g = c.getContext('2d');
+      g.fillStyle = '#f7f4ec'; g.fillRect(0, 0, W, H);
+
+      function pHead(y, no, cn, en) {
+        g.textAlign = 'left';
+        g.fillStyle = '#b08a45'; g.font = '600 19px ' + MONO; g.fillText(no, PAD, y);
+        g.fillStyle = '#16382b'; g.font = '700 34px ' + SERIF; g.fillText(cn, PAD + 56, y + 3);
+        g.textAlign = 'right'; g.fillStyle = '#9a917c'; g.font = '400 14px ' + MONO; g.fillText(en, W - PAD, y); g.textAlign = 'left';
+        g.strokeStyle = '#ded6c2'; g.lineWidth = 1; g.beginPath(); g.moveTo(PAD, y + 20); g.lineTo(W - PAD, y + 20); g.stroke();
+      }
+      var KIND_CN = { sunrise: '日出机位', sunset: '日落机位', village: '古村步道', surround: '周边目的地' };
+
+      /* ---------- 首屏 ---------- */
+      var hg = g.createLinearGradient(0, 0, W, heroH);
+      hg.addColorStop(0, '#10241b'); hg.addColorStop(.55, '#1b3a2c'); hg.addColorStop(1, '#2b5341');
+      g.fillStyle = hg; g.fillRect(0, 0, W, heroH);
+      var heroImg = heroSpot && loaded[heroSpot.img];
+      if (heroImg) {
+        g.save(); g.beginPath(); g.rect(0, 0, W, heroH); g.clip();
+        g.globalAlpha = .68; coverDraw(g, heroImg, 0, 0, W, heroH); g.globalAlpha = 1;
+        var sh = g.createLinearGradient(0, 0, 0, heroH);
+        sh.addColorStop(0, 'rgba(7,20,14,.86)'); sh.addColorStop(.42, 'rgba(7,20,14,.40)'); sh.addColorStop(1, 'rgba(7,20,14,.94)');
+        g.fillStyle = sh; g.fillRect(0, 0, W, heroH); g.restore();
+      }
+      var leftShade = g.createLinearGradient(0, 0, W * .68, 0);
+      leftShade.addColorStop(0, 'rgba(7,20,14,.72)'); leftShade.addColorStop(.55, 'rgba(7,20,14,.34)'); leftShade.addColorStop(1, 'rgba(7,20,14,0)');
+      g.fillStyle = leftShade; g.fillRect(0, 0, W * .68, heroH);
+      g.save(); g.beginPath(); g.rect(0, 0, W, heroH); g.clip();
+      g.strokeStyle = 'rgba(247,244,236,.075)'; g.lineWidth = 1.6;
+      for (var i = 0; i < 15; i++) { g.beginPath(); g.ellipse(W * .8, heroH * .86, 90 + i * 52, 40 + i * 26, -.24, 0, Math.PI * 2); g.stroke(); }
+      g.restore();
+
+      g.fillStyle = 'rgba(247,244,236,.62)'; g.font = '500 20px ' + MONO;
+      g.fillText('ZIQUEJIE · FOOTPRINT MAP', PAD, 72);
+      g.textAlign = 'right'; g.fillText(todayStr(), W - PAD, 72); g.textAlign = 'left';
+
+      g.fillStyle = '#f7f4ec'; g.font = '700 78px ' + SERIF;
+      g.fillText('足迹地图', PAD, 190);
+      g.fillStyle = 'rgba(247,244,236,.55)'; g.font = '400 15px ' + MONO;
+      g.fillText('THE TRAIL YOU LEFT IN THE TERRACES', PAD, 224);
+
+      var big = String(lit.length);
+      g.fillStyle = '#f7f4ec'; g.font = '700 150px ' + SERIF;
+      g.fillText(big, PAD - 6, 374);
+      var bw = g.measureText(big).width;
+      g.fillStyle = 'rgba(247,244,236,.8)'; g.font = '400 30px ' + SANS;
+      g.fillText('/ ' + total + ' 处', PAD + bw + 14, 368);
+      g.fillStyle = 'rgba(247,244,236,.52)'; g.font = '400 17px ' + MONO;
+      g.fillText('LIT UP · 2026', PAD + bw + 16, 396);
+
+      var rcX = W - PAD - 76, rcY = 296, rcR = 70;
+      g.lineWidth = 10; g.strokeStyle = 'rgba(247,244,236,.16)';
+      g.beginPath(); g.arc(rcX, rcY, rcR, 0, Math.PI * 2); g.stroke();
+      var pct = total ? lit.length / total : 0;
+      if (pct > 0) {
+        g.strokeStyle = '#c9a25e'; g.lineCap = 'round';
+        g.beginPath(); g.arc(rcX, rcY, rcR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct); g.stroke();
+        g.lineCap = 'butt';
+      }
+      g.textAlign = 'center'; g.fillStyle = '#f7f4ec'; g.font = '700 34px ' + SERIF;
+      g.fillText(Math.round(pct * 100) + '%', rcX, rcY + 4);
+      g.fillStyle = 'rgba(247,244,236,.52)'; g.font = '400 13px ' + MONO;
+      g.fillText('LIT', rcX, rcY + 26); g.textAlign = 'left';
+
+      var rank = rankOf(lit.length);
+      g.font = '500 21px ' + SANS;
+      var rankTxt = '称号 · ' + rank.name;
+      var pw = g.measureText(rankTxt).width + 30;
+      if (lit.length) {
+        g.fillStyle = 'rgba(201,162,94,.16)'; drawRound(g, PAD, 424, pw, 48, 24); g.fill();
+        g.strokeStyle = 'rgba(201,162,94,.45)'; g.lineWidth = 1; drawRound(g, PAD + .5, 424.5, pw - 1, 47, 23.5); g.stroke();
+      }
+      g.fillStyle = '#e8c98d'; g.fillText(rankTxt, PAD + 15, 456);
+      g.fillStyle = 'rgba(247,244,236,.58)'; g.font = '400 18px ' + SANS;
+      g.fillText(lit.length ? rank.next : '还没点亮，去梯田里走第一步', PAD, 522);
+
+      /* ---------- 01 足迹动线 ---------- */
+      pHead(mapHeadY, '01', '足迹动线', 'YOUR FOOTPRINT ROUTE');
+      g.fillStyle = '#13281f'; drawRound(g, mapX, mapY, mapW, mapH, 20); g.fill();
+      var mg = g.createRadialGradient(mapX + mapW * .72, mapY + mapH * .28, 20, mapX + mapW * .72, mapY + mapH * .28, mapW * .72);
+      mg.addColorStop(0, 'rgba(58,116,90,.30)'); mg.addColorStop(1, 'rgba(19,40,31,0)');
+      g.fillStyle = mg; g.fillRect(mapX, mapY, mapW, mapH);
+      g.save(); drawRound(g, mapX, mapY, mapW, mapH, 20); g.clip();
+      g.strokeStyle = 'rgba(247,244,236,.055)'; g.lineWidth = 1.2;
+      for (var k = 0; k < 18; k++) { g.beginPath(); g.ellipse(mapX + mapW * .8, mapY + mapH * .8, 60 + k * 44, 30 + k * 21, -.22, 0, Math.PI * 2); g.stroke(); }
+      g.restore();
+
+      var lngs = list.map(function (s) { return s.lng; }), lats = list.map(function (s) { return s.lat; });
+      var minLng = Math.min.apply(null, lngs), maxLng = Math.max.apply(null, lngs);
+      var minLat = Math.min.apply(null, lats), maxLat = Math.max.apply(null, lats);
+      if (maxLng - minLng < 1e-4) maxLng = minLng + 1e-4;
+      if (maxLat - minLat < 1e-4) maxLat = minLat + 1e-4;
+      var pos = {};
+      list.forEach(function (s) {
+        pos[s.id] = {
+          x: mapX + 104 + (s.lng - minLng) / (maxLng - minLng) * (mapW - 260),
+          y: mapY + 76 + (maxLat - s.lat) / (maxLat - minLat) * (mapH - 152)
+        };
+      });
+      for (var it = 0; it < 120; it++) {
+        for (var a1 = 0; a1 < list.length; a1++) {
+          for (var b1 = a1 + 1; b1 < list.length; b1++) {
+            var pa = pos[list[a1].id], pb = pos[list[b1].id];
+            var dx = pb.x - pa.x, dy = pb.y - pa.y;
+            var dd = Math.sqrt(dx * dx + dy * dy) || .01;
+            if (dd < 116) { var f = (116 - dd) / dd * .5; dx *= f; dy *= f; pa.x -= dx; pa.y -= dy; pb.x += dx; pb.y += dy; }
+          }
+        }
+        list.forEach(function (s) {
+          var p = pos[s.id];
+          p.x = Math.max(mapX + 42, Math.min(mapX + mapW - 152, p.x));
+          p.y = Math.max(mapY + 46, Math.min(mapY + mapH - 46, p.y));
+        });
+      }
+      if (lit.length > 1) {
+        g.strokeStyle = 'rgba(201,162,94,.8)'; g.lineWidth = 3; g.setLineDash([10, 10]);
+        g.beginPath();
+        lit.forEach(function (s, i2) { var p = pos[s.id]; if (i2) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); });
+        g.stroke(); g.setLineDash([]);
+      }
+      list.forEach(function (s) {
+        var p = pos[s.id], on = favs.has(s.id);
+        if (on) {
+          var no = lit.indexOf(s) + 1;
+          g.fillStyle = 'rgba(201,162,94,.16)'; g.beginPath(); g.arc(p.x, p.y, 25, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#c9a25e'; g.beginPath(); g.arc(p.x, p.y, 15, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#1a2c22'; g.font = '700 15px ' + MONO; g.textAlign = 'center'; g.fillText(no, p.x, p.y + 5); g.textAlign = 'left';
+          g.fillStyle = '#f7f4ec'; g.font = '600 19px ' + SANS; g.fillText(clip(String(s.name).replace('观景台', ''), 7), p.x + 24, p.y + 2);
+          g.fillStyle = 'rgba(201,162,94,.98)'; g.font = '500 14px ' + MONO; g.fillText((dates[s.id] || '').slice(5), p.x + 24, p.y + 23);
+        } else {
+          g.fillStyle = 'rgba(247,244,236,.10)'; g.beginPath(); g.arc(p.x, p.y, 6, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = 'rgba(247,244,236,.24)'; g.lineWidth = 1; g.beginPath(); g.arc(p.x, p.y, 6, 0, Math.PI * 2); g.stroke();
+        }
+      });
+      g.fillStyle = 'rgba(201,162,94,.95)'; g.beginPath(); g.arc(mapX + 30, mapY + mapH - 26, 6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(247,244,236,.6)'; g.font = '400 14px ' + SANS; g.fillText('已点亮', mapX + 44, mapY + mapH - 21);
+      g.strokeStyle = 'rgba(247,244,236,.3)'; g.beginPath(); g.arc(mapX + 108, mapY + mapH - 26, 5, 0, Math.PI * 2); g.stroke();
+      g.fillText('未点亮', mapX + 120, mapY + mapH - 21);
+      g.textAlign = 'right'; g.fillStyle = 'rgba(247,244,236,.5)'; g.font = '400 14px ' + MONO;
+      g.fillText('NODE MAP · ' + lit.length + '/' + total, mapX + mapW - 26, mapY + mapH - 21); g.textAlign = 'left';
+      if (!lit.length) {
+        g.textAlign = 'center';
+        g.fillStyle = 'rgba(247,244,236,.88)'; g.font = '700 30px ' + SERIF;
+        g.fillText('还没有点亮的脚印', mapX + mapW / 2, mapY + mapH / 2 - 4);
+        g.fillStyle = 'rgba(247,244,236,.5)'; g.font = '400 16px ' + SANS;
+        g.fillText('到点位 1.2 km 内点亮，或上传一张现场照片', mapX + mapW / 2, mapY + mapH / 2 + 30);
+        g.textAlign = 'left';
+      }
+
+      /* ---------- 02 点亮时刻 ---------- */
+      if (photos.length) {
+        pHead(photoHeadY, '02', '点亮时刻', 'MOMENTS YOU STAMPED');
+        photos.forEach(function (s, i4) {
+          var col = i4 % 2, row = Math.floor(i4 / 2);
+          var x = PAD + col * (470 + 14), y = photoTop + row * 356;
+          var im = loaded[s.img];
+          g.fillStyle = '#efe8d8'; drawRound(g, x, y, 470, 336, 16); g.fill();
+          g.save(); drawRound(g, x, y, 470, 232, 16); g.clip();
+          if (im) coverDraw(g, im, x, y, 470, 232);
+          else {
+            var pg = g.createLinearGradient(x, y, x + 470, y + 232);
+            pg.addColorStop(0, '#2c5342'); pg.addColorStop(1, '#8aa07c');
+            g.fillStyle = pg; g.fillRect(x, y, 470, 232);
+          }
+          g.restore();
+          g.fillStyle = 'rgba(8,20,14,.55)'; drawRound(g, x + 16, y + 16, 78, 30, 15); g.fill();
+          g.fillStyle = '#f7f4ec'; g.font = '600 13px ' + MONO; g.fillText('NO.' + pad2(i4 + 1), x + 30, y + 36);
+          g.fillStyle = '#16382b'; g.font = '700 28px ' + SERIF; g.fillText(clip(s.name, 12), x + 22, y + 284);
+          g.fillStyle = '#b08a45'; g.font = '500 15px ' + MONO; g.textAlign = 'right';
+          g.fillText(dates[s.id] || '', x + 448, y + 284); g.textAlign = 'left';
+          var meta2 = STAMP_META[s.id] || {};
+          g.fillStyle = '#6b6458'; g.font = '400 16px ' + SANS;
+          g.fillText(clip(meta2.line || s.bestTime || '', 22), x + 22, y + 315);
+        });
+      }
+
+      /* ---------- 03 这趟足迹 ---------- */
+      var km = 0;
+      for (var i5 = 1; i5 < lit.length; i5++) km += distKm(lit[i5 - 1], lit[i5]);
+      km = km ? Math.max(1, Math.round(km * 1.35)) : 0;
+      var kinds = {};
+      lit.forEach(function (s) { kinds[kindOf(s)] = 1; });
+      var daySet = {};
+      lit.forEach(function (s) { if (dates[s.id]) daySet[dates[s.id]] = 1; });
+      var dayCount = Object.keys(daySet).length;
+      pHead(statsY - 34, '03', '这趟足迹', 'NUMBERS OF THE TRIP');
+      g.fillStyle = '#efe8d8'; drawRound(g, PAD, statsY, INW, statH, 18); g.fill();
+      var cells = [
+        [lit.length + '/' + total, '点亮进度'],
+        [km + ' km', '足迹里程'],
+        [Object.keys(kinds).length + '/4', '覆盖片区'],
+        [dayCount + ' 天', '到访天数']
+      ];
+      cells.forEach(function (ce, i6) {
+        var cx = PAD + INW / 4 * i6;
+        if (i6) { g.strokeStyle = '#ddd4bf'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, statsY + 30); g.lineTo(cx, statsY + statH - 30); g.stroke(); }
+        g.textAlign = 'center';
+        g.fillStyle = '#16382b'; g.font = '700 46px ' + SERIF; g.fillText(ce[0], cx + INW / 8, statsY + 86);
+        g.fillStyle = '#7d7666'; g.font = '400 16px ' + SANS; g.fillText(ce[1], cx + INW / 8, statsY + 122);
+        g.textAlign = 'left';
+      });
+
+      /* ---------- 04 下一枚印章 ---------- */
+      pHead(nextY - 34, '04', '下一枚印章', 'THE NEXT STAMP');
+      g.fillStyle = '#13281f'; drawRound(g, PAD, nextY, INW, nextH, 18); g.fill();
+      if (nextSpot) {
+        var nx = PAD + 22, ny = nextY + 22, ns = nextH - 44;
+        g.save(); drawRound(g, nx, ny, ns, ns, 14); g.clip();
+        var nim = loaded[nextSpot.img];
+        if (nim) coverDraw(g, nim, nx, ny, ns, ns);
+        else {
+          var ng = g.createLinearGradient(nx, ny, nx + ns, ny + ns);
+          ng.addColorStop(0, '#2c5342'); ng.addColorStop(1, '#8aa07c');
+          g.fillStyle = ng; g.fillRect(nx, ny, ns, ns);
+        }
+        g.restore();
+        g.fillStyle = 'rgba(247,244,236,.5)'; g.font = '500 13px ' + MONO;
+        g.fillText('NEXT · ' + (KIND_CN[kindOf(nextSpot)] || '点位'), nx + ns + 26, nextY + 48);
+        g.fillStyle = '#f7f4ec'; g.font = '700 34px ' + SERIF;
+        g.fillText(clip(String(nextSpot.name).replace('观景台', ''), 10), nx + ns + 26, nextY + 96);
+        g.fillStyle = 'rgba(247,244,236,.6)'; g.font = '400 16px ' + SANS;
+        g.fillText(clip(nextSpot.bestTime || '全天可看', 26), nx + ns + 26, nextY + 128);
+        g.fillStyle = 'rgba(201,162,94,.95)'; g.font = '400 15px ' + SANS;
+        var hint = last ? ('距上一站 ' + (bestD < 1 ? '<1' : bestD.toFixed(1)) + ' km · 点亮后解锁新称号') : '从这里开始你的第一步';
+        g.fillText(hint, nx + ns + 26, nextY + 156);
+        g.strokeStyle = 'rgba(201,162,94,.75)'; g.lineWidth = 2;
+        g.beginPath(); g.arc(W - PAD - 56, nextY + nextH / 2, 26, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#c9a25e'; g.font = '400 26px ' + SANS; g.textAlign = 'center';
+        g.fillText('→', W - PAD - 56, nextY + nextH / 2 + 9); g.textAlign = 'left';
+      } else {
+        g.fillStyle = '#f7f4ec'; g.font = '700 34px ' + SERIF;
+        g.fillText('十二枚印章，已经集齐', PAD + 30, nextY + 84);
+        g.fillStyle = 'rgba(247,244,236,.6)'; g.font = '400 17px ' + SANS;
+        g.fillText('整片梯田都留下了你的脚印，恭喜成为「渠长 · 全章」。', PAD + 30, nextY + 122);
+        var badgeTxt = '渠长 · 全章';
+        g.font = '600 20px ' + SANS;
+        var bw2 = g.measureText(badgeTxt).width + 34;
+        g.fillStyle = 'rgba(201,162,94,.18)'; drawRound(g, PAD + 30, nextY + 140, bw2, 40, 20); g.fill();
+        g.strokeStyle = 'rgba(201,162,94,.5)'; g.lineWidth = 1; drawRound(g, PAD + 30.5, nextY + 140.5, bw2 - 1, 39, 19.5); g.stroke();
+        g.fillStyle = '#e8c98d'; g.fillText(badgeTxt, PAD + 47, nextY + 167);
+        seal(g, W - PAD - 116, nextY + 56, 84, '#c9a25e', '长');
+      }
+
+      /* ---------- 页脚 ---------- */
+      g.strokeStyle = '#d8d0bc'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(PAD, footY); g.lineTo(W - PAD, footY); g.stroke();
+      g.fillStyle = '#6a756d'; g.font = '400 20px ' + SANS;
+      g.fillText('走过一丘一丘，才算真正到过紫鹊界。', PAD, footY + 46);
+      g.fillStyle = '#9a917c'; g.font = '400 13px ' + MONO;
+      g.fillText('QUEQU · ZIQUEJIE TERRACE · ' + todayStr(), PAD, footY + 74);
+      seal(g, W - PAD - 72, footY + 10, 70, '#9c3b2c', '鹊');
+      return c;
+    }
   }
 
   /* ================= 此刻出片卡 ================= */
