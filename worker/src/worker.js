@@ -130,8 +130,10 @@ function deriveProfile(history, input, base) {
   const p = {};
   if (base && typeof base === 'object') {
     ['origin', 'companions', 'diet'].forEach(k => { if (typeof base[k] === 'string' && base[k].trim()) p[k] = base[k].trim().slice(0, 20); });
+    if (base.companion && !p.companions) p.companions = String(base.companion).trim().slice(0, 20);
+    if (base.month) p.month = String(base.month).trim().slice(0, 20);
     if (base.days) p.days = Number(base.days);
-    if (base.budget) p.budget = Number(base.budget);
+    if (base.budget) p.budget = typeof base.budget === 'number' ? base.budget : String(base.budget).trim().slice(0, 20);
     if (Array.isArray(base.interests)) p.interests = base.interests.slice(0, 5);
   }
   const text = [...history.filter(m => m.role === 'user').map(m => m.content), input].join(' ');
@@ -151,6 +153,7 @@ function profileLines(profile) {
   if (profile.days) lines.push(`出行天数：${profile.days} 天`);
   if (profile.origin) lines.push(`出发地：${profile.origin}`);
   if (profile.companions) lines.push(`同行人：${profile.companions}`);
+  if (profile.month) lines.push(`出行月份：${profile.month}`);
   if (profile.diet) lines.push(`饮食偏好：${profile.diet}`);
   if (profile.budget) lines.push(`预算：约 ${profile.budget} 元`);
   if (profile.interests && profile.interests.length) lines.push(`兴趣：${profile.interests.join('、')}`);
@@ -274,12 +277,15 @@ async function runAgent(userInput, env, options = {}) {
   const history = clientHistory.length ? clientHistory : (session ? session.history : []);
   const profile = deriveProfile(history, userInput, {
     ...(session && session.profile),
-    ...(options.profile && typeof options.profile === 'object' ? options.profile : {})
+    ...(options.profile && typeof options.profile === 'object' ? options.profile : (options.prefs && typeof options.prefs === 'object' ? options.prefs : {}))
   });
   const memory = { profile, turns: history.filter(m => m.role === 'user').length };
 
   const finish = (payload) => {
     payload.memory = memory;
+    if (payload.validation && Array.isArray(payload.validation.issues) && payload.validation.issues.length) {
+      payload.quality = { ok: payload.validation.ok, warnings: payload.validation.issues.map(i => i.msg) };
+    }
     const prevMeta = payload.meta || {};
     payload.meta = {
       traceId,
@@ -435,10 +441,10 @@ async function handleAgent(request, env) {
   try {
     const raw = await request.text();
     if (raw.length > 256 * 1024) return json({ error:'请求体过大' }, 413);
-    const { message, sessionId, history, profile } = JSON.parse(raw || '{}');
+    const { message, sessionId, history, profile, prefs } = JSON.parse(raw || '{}');
     if (!message || typeof message !== 'string' || !message.trim()) return json({ error:'message 不能为空' }, 400);
     if (message.length > 1000) return json({ error:'需求描述请控制在 1000 字以内' }, 400);
-    const result = await runAgent(message.trim(), env, { sessionId, history, profile });
+    const result = await runAgent(message.trim(), env, { sessionId, history, profile, prefs });
     return json(result);
   } catch (err) {
     return json({ error:err.message }, 500);

@@ -1,0 +1,8 @@
+name = "quequ-ziquejie"
+main = "src/worker.js"
+compatibility_date = "2025-10-01"
+
+# 线上完整导览站静态资源（已从 quequ.us.ci 镜像回来，保持原样）
+[assets]
+directory = "./live-public"
+binding = "ASSETS"

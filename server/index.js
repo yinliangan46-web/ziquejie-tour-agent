@@ -82,14 +82,14 @@ async function handleAgent(req, res) {
   }
 
   try {
-    const { message, sessionId, history, profile } = JSON.parse((await readBody(req)) || '{}');
+    const { message, sessionId, history, profile, prefs } = JSON.parse((await readBody(req)) || '{}');
     if (!message || typeof message !== 'string' || !message.trim()) {
       return sendJson(res, 400, { error: 'message 不能为空' });
     }
     if (message.length > MAX_MESSAGE) {
       return sendJson(res, 400, { error: `需求描述请控制在 ${MAX_MESSAGE} 字以内` });
     }
-    const result = await runAgent(message.trim(), { sessionId, history, profile });
+    const result = await runAgent(message.trim(), { sessionId, history, profile, prefs });
     sendJson(res, 200, result);
   } catch (err) {
     sendJson(res, 500, { error: err.message });

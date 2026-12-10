@@ -87,8 +87,10 @@ function deriveProfile(history, input, base) {
     ['origin', 'companions', 'diet'].forEach((k) => {
       if (typeof base[k] === 'string' && base[k].trim()) p[k] = base[k].trim().slice(0, 20);
     });
+    if (base.companion && !p.companions) p.companions = String(base.companion).trim().slice(0, 20);
+    if (base.month) p.month = String(base.month).trim().slice(0, 20);
     if (base.days) p.days = Number(base.days);
-    if (base.budget) p.budget = Number(base.budget);
+    if (base.budget) p.budget = typeof base.budget === 'number' ? base.budget : String(base.budget).trim().slice(0, 20);
     if (Array.isArray(base.interests)) p.interests = base.interests.slice(0, 5);
   }
 
@@ -117,6 +119,7 @@ function profileLines(profile) {
   if (profile.days) lines.push(`出行天数：${profile.days} 天`);
   if (profile.origin) lines.push(`出发地：${profile.origin}`);
   if (profile.companions) lines.push(`同行人：${profile.companions}`);
+  if (profile.month) lines.push(`出行月份：${profile.month}`);
   if (profile.diet) lines.push(`饮食偏好：${profile.diet}`);
   if (profile.budget) lines.push(`预算：约 ${profile.budget} 元`);
   if (profile.interests && profile.interests.length) lines.push(`兴趣：${profile.interests.join('、')}`);
@@ -180,7 +183,7 @@ async function runAgent(userInput, options = {}) {
   const history = clientHistory.length ? clientHistory : (session ? session.history : []);
   const profile = deriveProfile(history, userInput, {
     ...(session && session.profile),
-    ...(options.profile && typeof options.profile === 'object' ? options.profile : {})
+    ...(options.profile && typeof options.profile === 'object' ? options.profile : (options.prefs && typeof options.prefs === 'object' ? options.prefs : {}))
   });
   const memory = {
     profile,
@@ -189,6 +192,9 @@ async function runAgent(userInput, options = {}) {
 
   const finish = (payload) => {
     payload.memory = memory;
+    if (payload.validation && Array.isArray(payload.validation.issues) && payload.validation.issues.length) {
+      payload.quality = { ok: payload.validation.ok, warnings: payload.validation.issues.map((i) => i.msg) };
+    }
     payload.meta = {
       traceId,
       mode: payload.mode,
