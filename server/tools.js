@@ -1,4 +1,5 @@
 const db = require('./data');
+const weather = require('./weather');
 
 /**
  * 工具元数据（OpenAI / DeepSeek function-calling 格式）
@@ -15,6 +16,20 @@ const toolDefinitions = [
         properties: {
           keyword: { type: 'string', description: '景点名称或描述关键词，可为空' },
           tag: { type: 'string', description: '标签，如 日出、云海、日落、古村、徒步，可为空' }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_weather_forecast',
+      description: '查询紫鹊界梯田未来 1—3 天真实天气预报（天气、气温、降水概率、云量、日出日落时间），用于判断日出/云海/日落可行性。',
+      parameters: {
+        type: 'object',
+        properties: {
+          days: { type: 'number', description: '查询天数，1—3，默认 3' }
         },
         required: []
       }
@@ -99,6 +114,11 @@ const handlers = {
     const list = pick(db.attractions, args.keyword, args.tag);
     return { count: list.length, attractions: list };
   },
+  async get_weather_forecast(args) {
+    const res = await weather.getForecast(args.days);
+    if (!res.ok) throw new Error(res.data.error || '天气接口不可用');
+    return res.data;
+  },
   list_foods() {
     return { foods: db.foods };
   },
@@ -130,18 +150,24 @@ const handlers = {
   }
 };
 
-/** 执行工具调用，返回 { ok, data, summary } */
-function execute(name, args = {}) {
+/** 执行工具调用，返回 { ok, data, summary }（天气工具为异步） */
+async function execute(name, args = {}) {
   const handler = handlers[name];
   if (!handler) return { ok: false, data: { error: `未知工具：${name}` }, summary: `未知工具 ${name}` };
-  const data = handler(args);
-  return { ok: true, data, summary: summarize(name, data) };
+  try {
+    const data = await handler(args);
+    return { ok: true, data, summary: summarize(name, data) };
+  } catch (err) {
+    return { ok: false, data: { error: err.message }, summary: `${name} 执行失败：${err.message}` };
+  }
 }
 
 function summarize(name, data) {
   switch (name) {
     case 'search_attractions':
       return `命中 ${data.count} 个景点：${data.attractions.map((a) => a.name).join('、') || '无'}`;
+    case 'get_weather_forecast':
+      return data.error ? `天气获取失败：${data.error}` : `未来 ${data.days.length} 天实况预报已获取`;
     case 'list_foods':
       return `共 ${data.foods.length} 道本地美食`;
     case 'list_lodgings':

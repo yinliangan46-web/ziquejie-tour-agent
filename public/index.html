@@ -12,10 +12,13 @@
       <img class="logo" src="avatar.svg" alt="鹊渠头像" />
       <div>
         <h1>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</h1>
-        <p class="sub">鹊衔山渠，导你一程 ｜ L3 自主智能体：自主拆解 · 调用工具 · 多步交付完整行程</p>
+        <p class="sub">鹊衔山渠，导你一程 ｜ 实时天气 · 会话记忆 · 行程校验 · 日历导出</p>
       </div>
     </div>
-    <div class="badge" id="modeBadge">未连接</div>
+    <div class="top-actions">
+      <button class="reset-btn" id="resetBtn" type="button">清空会话</button>
+      <div class="badge" id="modeBadge">就绪</div>
+    </div>
   </header>
 
   <main class="layout">
@@ -28,7 +31,11 @@
       </section>
       <section class="block">
         <h3>🔧 工具调用</h3>
-        <ul id="stepList" class="step-list"><li class="muted">调用的本地知识库工具与返回摘要将展示在这里。</li></ul>
+        <ul id="stepList" class="step-list"><li class="muted">调用的知识库 / 天气工具与返回摘要将展示在这里。</li></ul>
+      </section>
+      <section class="block">
+        <h3>🧠 会话记忆</h3>
+        <ul id="memoryList" class="memory-list"><li class="muted">多聊几句，我会记住你的偏好。</li></ul>
       </section>
     </aside>
 
