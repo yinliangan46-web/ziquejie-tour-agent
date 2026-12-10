@@ -259,7 +259,7 @@
     if (night) html += '<div class="wx-night"></div>';
     if (sun) html += '<div class="wx-sun"></div>';
     for (var i = 0; i < clouds; i++) {
-      var top = 6 + (i * 13) % 30;
+      var top = 30 + (i * 11) % 26;
       var scale = (0.7 + (i % 3) * 0.25).toFixed(2);
       var dur = 46 + i * 12;
       var delay = -i * 9;
