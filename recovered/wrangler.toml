@@ -1,0 +1,11 @@
+name = "quequ-ziquejie"
+main = "worker/agent.js"
+compatibility_date = "2025-10-01"
+
+# 静态前端目录：非 /api 路由由静态资源兜底
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# DeepSeek 密钥通过 wrangler secret put DEEPSEEK_API_KEY 注入，
+# 不写入本文件，也不进入前端与仓库。
