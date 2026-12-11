@@ -76,7 +76,7 @@ const postcardModal=document.getElementById('postcardModal'), postcardClose=docu
   pcStampDate=document.getElementById('pcStampDate'), pcCopy=document.getElementById('pcCopy'), pcSave=document.getElementById('pcSave');
 const audienceModal=document.getElementById('audienceModal'), audienceClose=document.getElementById('audienceClose'),
   audienceList=document.getElementById('audienceList');
-const STAMP_URL = location.hostname.endsWith('github.io') ? 'https://quequ-ziquejie.yinliangan46.workers.dev/api/spots' : '/api/spots';
+const STAMP_URL = location.hostname.endsWith('github.io') ? 'https://quequ-ziquejie.yinliangan46.workers.dev/api/spots2' : '/api/spots2';
 let stampSpots=[];
 let audiencePlansCache=[];
 let audienceFoodsCache=[];

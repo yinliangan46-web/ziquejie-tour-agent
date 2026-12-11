@@ -1,1 +1,151 @@
-{"spots":[{"id":"yajizhai","name":"丫髻寨观景台","category":"观景台","bestTime":"清晨 5:30—7:00","tags":["日出","云海","晨雾","全景"],"lng":110.9742,"lat":27.6981,"panoUrl":"","img":"./assets/scenic/sunrise.jpg","desc":"景区海拔较高的日出机位之一（约 1200 米），清晨云雾缠绕田垄、远山如黛，是拍“日出云海”的黄金点位；需早起，注意保暖与防滑。","tip":"日出前 30 分钟到位占位，穿浅色衣物更出片。"},{"id":"laomadang","name":"老马凼观景台","category":"观景台","bestTime":"清晨 6:00 前后","tags":["日出","全景","航拍"],"lng":110.9755,"lat":27.6946,"panoUrl":"","img":"./assets/scenic/aerial.jpg?v=2","desc":"俯瞰整片梯田壮阔风光的绝佳机位，这里田垄走势最险、落差大，太阳跃出山脊时云海被染成橙红金黄，无人机视角更震撼。","tip":"与丫髻寨同为日出线，按住宿位置二选一，避免清晨两头跑。"},{"id":"yaorenchong","name":"瑶人冲观景台","category":"观景台","bestTime":"上午 / 午后侧光","tags":["大场景","瑶寨遗迹","梯田肌理"],"lng":110.9523,"lat":27.7059,"panoUrl":"","img":"./assets/scenic/morning.jpg","desc":"视野开阔，可拍梯田与远山层叠的大场景；附近保留瑶族古寨遗迹与原始灌溉渠小道，能听当地老人讲梯田故事。","tip":"适合午后侧光拍摄田垄肌理，兼顾民俗体验。"},{"id":"baguachong","name":"八卦冲观景台","category":"观景台","bestTime":"下午至日落","tags":["八卦阵型","局部特写","日落"],"lng":110.9509,"lat":27.6976,"panoUrl":"","img":"./assets/scenic/terrace.jpg","desc":"梯田呈八卦（太极）状层层延展，是景区最精致、最受欢迎的机位之一；造型独特、层次分明，步行栈道可近距离触摸田垄；傍晚光影流转，氛围感强。","tip":"适合拍局部特写与田园人像，可安排在日落前。"},{"id":"yueyashan","name":"月牙山观景台","category":"观景台","bestTime":"下午顺光","tags":["曲线","线条感","顺光"],"lng":110.9648,"lat":27.6872,"panoUrl":"","img":"./assets/scenic/green.jpg?v=2","desc":"梯田弧度如月牙般舒展，田垄排序如等高线、线条感强，适合下午顺光拍摄梯田曲线。","tip":"附近有民宿（如永兴客栈距此约 300 米），方便傍晚与次日清晨往返。"},{"id":"jiulongpo","name":"九龙坡观景台","category":"观景台","bestTime":"傍晚","tags":["龙鳞曲线","村落同框","日落"],"lng":110.9538,"lat":27.6841,"panoUrl":"","img":"./assets/scenic/autumn.jpg","desc":"层叠梯田曲线如龙鳞，可拍摄村落与梯田同框画面；傍晚可在此观赏日落，夕阳染红梯田。","tip":"与八卦冲二选一作为日落点，视当日光线与住宿位置决定。"},{"id":"zhenglong","name":"正龙古村","category":"古村","bestTime":"上午 / 傍晚","tags":["古民居","民俗","慢生活"],"lng":110.9036,"lat":27.6769,"panoUrl":"","img":"./assets/scenic/village2.jpg?v=2","desc":"保存较为完整的梅山古民居村落，石板巷、老屋与梯田相映，可感受山里田园烟火气；村内民宿集中，便于早起上山。","tip":"傍晚可沿村道散步，听虫鸣蛙叫，适合作为入住落脚点。"},{"id":"qinren","name":"秦人古道","category":"古道","bestTime":"傍晚","tags":["徒步","石板路","历史"],"lng":110.9102,"lat":27.6786,"panoUrl":"","img":"./assets/scenic/trail.jpg?v=2","desc":"沿山势蜿蜒的石板古道，串联村寨与观景台，傍晚漫步可看炊烟与暮色梯田，是体验农耕步道的线性景点。","tip":"步道有坡度，穿防滑鞋；与观景台行程穿插安排。"},{"id":"changshi","name":"长石梯田观景台","category":"观景台","bestTime":"上午","tags":["V 型田垄","自流灌溉"],"lng":110.9688,"lat":27.691,"panoUrl":"","img":"./assets/scenic/village.jpg?v=2","desc":"俯瞰 V 型田垄连绵起伏，可观察山泉水沿石渠自流灌溉的千年农耕智慧。","tip":"适合作为入园后的第一站，先建立对整片梯田格局的认知。"},{"id":"meishanlonggong","name":"梅山龙宫","category":"周边","bestTime":"全年 · 洞内恒温","tags":["喀斯特","溶洞","地下河"],"kind":"surround","img":"./assets/scenic/meishan.jpg","desc":"国家 4A 级喀斯特溶洞群，位于新化县油溪乡高桥村资水河西岸。九层洞府，探明长度约 2870 米，已开发路线含约 466 米地下河，船行与步行结合；有峡谷云天、哪吒出世、玉皇天宫、水中金山、远古河床等景观。","tip":"洞内恒温但地面湿滑，穿防滑鞋；地下河段需听从景区安排。"},{"id":"daxiongshan","name":"大熊山国家森林公园","category":"周边","bestTime":"夏季避暑 · 冬季雾凇","tags":["森林","避暑","雾凇"],"kind":"surround","img":"./assets/scenic/aerial.jpg","desc":"国家森林公园、4A 级景区，森林覆盖率约 95%，主峰九龙峰海拔 1622 米，被称为湘中屋脊；有蚩尤屋场、春姬峡、川岩江、熊山古寺、十里杜鹃、桐子冲瀑布等，负氧离子高，夏季避暑、冬季雾凇。","tip":"山上温差大、坡道多，备外套与防滑鞋；冬季雾凇时段注意路况。"},{"id":"youxi","name":"油溪河漂流","category":"周边","bestTime":"夏季开漂 · 以当日公示为准","tags":["漂流","峡谷","夏季"],"kind":"surround","img":"./assets/scenic/green.jpg","desc":"资水支流油溪河上的峡谷漂流，被称为湘中峡谷漂流代表；漂流距离约 12 公里，穿过峡谷、深潭与河湾，落差约 200 米，分自由漂与刺激漂两段，沿线有风雨廊桥、青龙寺等人文点位。","tip":"夏季限定，开漂时间与水位以景区当日公示为准；带换洗衣物与防水袋。"}]}
+{
+  "spots": [
+    {"id":"yajizhai","name":"丫髻寨观景台","category":"观景台","bestTime":"清晨 5:30—7:00","tags":["日出","云海","晨雾","全景"],"lng":110.9742,"lat":27.6981,"panoUrl":"","img":"./assets/scenic/sunrise.jpg","desc":"景区海拔较高的日出机位之一（约 1200 米），清晨云雾缠绕田垄、远山如黛，是拍“日出云海”的黄金点位；需早起，注意保暖与防滑。","tip":"日出前 30 分钟到位占位，穿浅色衣物更出片。"},
+    {"id":"laomadang","name":"老马凼观景台","category":"观景台","bestTime":"清晨 6:00 前后","tags":["日出","全景","航拍"],"lng":110.9755,"lat":27.6946,"panoUrl":"","img":"./assets/scenic/aerial.jpg?v=2","desc":"俯瞰整片梯田壮阔风光的绝佳机位，这里田垄走势最险、落差大，太阳跃出山脊时云海被染成橙红金黄，无人机视角更震撼。","tip":"与丫髻寨同为日出线，按住宿位置二选一，避免清晨两头跑。"},
+    {"id":"yaorenchong","name":"瑶人冲观景台","category":"观景台","bestTime":"上午 / 午后侧光","tags":["大场景","瑶寨遗迹","梯田肌理"],"lng":110.9523,"lat":27.7059,"panoUrl":"","img":"./assets/scenic/morning.jpg","desc":"视野开阔，可拍梯田与远山层叠的大场景；附近保留瑶族古寨遗迹与原始灌溉渠小道，能听当地老人讲梯田故事。","tip":"适合午后侧光拍摄田垄肌理，兼顾民俗体验。"},
+    {"id":"baguachong","name":"八卦冲观景台","category":"观景台","bestTime":"下午至日落","tags":["八卦阵型","局部特写","日落"],"lng":110.9509,"lat":27.6976,"panoUrl":"","img":"./assets/scenic/terrace.jpg","desc":"梯田呈八卦（太极）状层层延展，是景区最精致、最受欢迎的机位之一；造型独特、层次分明，步行栈道可近距离触摸田垄；傍晚光影流转，氛围感强。","tip":"适合拍局部特写与田园人像，可安排在日落前。"},
+    {"id":"yueyashan","name":"月牙山观景台","category":"观景台","bestTime":"下午顺光","tags":["曲线","线条感","顺光"],"lng":110.9648,"lat":27.6872,"panoUrl":"","img":"./assets/scenic/green.jpg?v=2","desc":"梯田弧度如月牙般舒展，田垄排序如等高线、线条感强，适合下午顺光拍摄梯田曲线。","tip":"附近有民宿（如永兴客栈距此约 300 米），方便傍晚与次日清晨往返。"},
+    {"id":"jiulongpo","name":"九龙坡观景台","category":"观景台","bestTime":"傍晚","tags":["龙鳞曲线","村落同框","日落"],"lng":110.9538,"lat":27.6841,"panoUrl":"","img":"./assets/scenic/autumn.jpg","desc":"层叠梯田曲线如龙鳞，可拍摄村落与梯田同框画面；傍晚可在此观赏日落，夕阳染红梯田。","tip":"与八卦冲二选一作为日落点，视当日光线与住宿位置决定。"},
+    {"id":"zhenglong","name":"正龙古村","category":"古村","bestTime":"上午 / 傍晚","tags":["古民居","民俗","慢生活"],"lng":110.9036,"lat":27.6769,"panoUrl":"","img":"./assets/scenic/village2.jpg?v=2","desc":"保存较为完整的梅山古民居村落，石板巷、老屋与梯田相映，可感受山里田园烟火气；村内民宿集中，便于早起上山。","tip":"傍晚可沿村道散步，听虫鸣蛙叫，适合作为入住落脚点。"},
+    {"id":"qinren","name":"秦人古道","category":"古道","bestTime":"傍晚","tags":["徒步","石板路","历史"],"lng":110.9102,"lat":27.6786,"panoUrl":"","img":"./assets/scenic/trail.jpg?v=2","desc":"沿山势蜿蜒的石板古道，串联村寨与观景台，傍晚漫步可看炊烟与暮色梯田，是体验农耕步道的线性景点。","tip":"步道有坡度，穿防滑鞋；与观景台行程穿插安排。"},
+    {"id":"changshi","name":"长石梯田观景台","category":"观景台","bestTime":"上午","tags":["V 型田垄","自流灌溉"],"lng":110.9688,"lat":27.691,"panoUrl":"","img":"./assets/scenic/village.jpg?v=2","desc":"俯瞰 V 型田垄连绵起伏，可观察山泉水沿石渠自流灌溉的千年农耕智慧。","tip":"适合作为入园后的第一站，先建立对整片梯田格局的认知。"},
+    {"id":"meishanlonggong","name":"梅山龙宫","category":"周边","bestTime":"全年 · 洞内恒温","tags":["喀斯特","溶洞","地下河"],"kind":"surround","img":"./assets/scenic/meishan.jpg","desc":"国家 4A 级喀斯特溶洞群，位于新化县油溪乡高桥村资水河西岸。九层洞府，探明长度约 2870 米，已开发路线含约 466 米地下河，船行与步行结合；有峡谷云天、哪吒出世、玉皇天宫、水中金山、远古河床等景观。","tip":"洞内恒温但地面湿滑，穿防滑鞋；地下河段需听从景区安排。"},
+    {"id":"daxiongshan","name":"大熊山国家森林公园","category":"周边","bestTime":"夏季避暑 · 冬季雾凇","tags":["森林","避暑","雾凇"],"kind":"surround","img":"./assets/scenic/aerial.jpg","desc":"国家森林公园、4A 级景区，森林覆盖率约 95%，主峰九龙峰海拔 1622 米，被称为湘中屋脊；有蚩尤屋场、春姬峡、川岩江、熊山古寺、十里杜鹃、桐子冲瀑布等，负氧离子高，夏季避暑、冬季雾凇。","tip":"山上温差大、坡道多，备外套与防滑鞋；冬季雾凇时段注意路况。"},
+    {"id":"youxi","name":"油溪河漂流","category":"周边","bestTime":"夏季开漂 · 以当日公示为准","tags":["漂流","峡谷","夏季"],"kind":"surround","img":"./assets/scenic/green.jpg","desc":"资水支流油溪河上的峡谷漂流，被称为湘中峡谷漂流代表；漂流距离约 12 公里，穿过峡谷、深潭与河湾，落差约 200 米，分自由漂与刺激漂两段，沿线有风雨廊桥、青龙寺等人文点位。","tip":"夏季限定，开漂时间与水位以景区当日公示为准；带换洗衣物与防水袋。"}
+  ],
+  "foods": [
+    {"id":"sanhetang","name":"新化三合汤","kind":"food","img":"./assets/food/sanhetang.jpg?v=2","tags":["招牌","酸辣"],"desc":"牛肉、牛肚、牛血同煮，山胡椒油提香，酸辣暖胃。","price":"人均 40—60 元"},
+    {"id":"lairou","name":"柴火腊肉 / 山笋炒腊肉","kind":"food","img":"./assets/food/larou.jpg?v=2","tags":["腊味","下饭"],"desc":"梯田旁烟熏腊肉，肥而不腻，配山笋同炒是山里家常菜。","price":"人均 40—60 元"},
+    {"id":"yudong","name":"水车鱼冻","kind":"food","img":"./assets/food/yudong.jpg?v=2","tags":["特色","凉菜"],"desc":"晶莹剔透的本地鱼冻，口感清爽。","price":"人均 40—60 元"},
+    {"id":"gongmi","name":"紫鹊界贡米","kind":"food","img":"./assets/food/rice.jpg?v=2","tags":["主食"],"desc":"本地梯田稻米，软糯香甜，多数农家以米饭配腊味上桌。","price":"含在农家餐内"}
+  ],
+  "audiencePlans": [
+    {
+      "id": "a-family",
+      "label": "带老人 · 舒缓二日",
+      "bestDays": "2 天 1 晚",
+      "fitFor": "父母 60 岁以上、腿脚一般，想看看梯田又不想爬坡",
+      "pace": "每天 2—3 个点，车能到观景台，步行控制在 15 分钟内，午后留休息",
+      "cautions": "清晨山顶风大温差大，备外套与保温杯；栈道湿滑时改走车行观景台；正龙古村石板路不平，慢走。",
+      "days": [
+        [
+          {"slot":"10:30","name":"正龙古村","poiId":"zhenglong","note":"入住、午餐，缓一缓"},
+          {"slot":"14:30","name":"长石梯田观景台","poiId":"changshi","note":"平缓栈道，看自流灌溉"},
+          {"slot":"17:00","name":"月牙山观景台","poiId":"yueyashan","note":"顺光看曲线，不赶日落"}
+        ],
+        [
+          {"slot":"06:40","name":"丫髻寨观景台","poiId":"yajizhai","note":"车到点位，看云海（可选）"},
+          {"slot":"09:30","name":"八卦冲观景台","poiId":"baguachong","note":"短栈道，慢看田垄"},
+          {"slot":"11:30","name":"正龙古村","poiId":"zhenglong","note":"午餐后返程"}
+        ]
+      ],
+      "foodIds": ["sanhetang","gongmi","lairou"]
+    },
+    {
+      "id": "a-kids",
+      "label": "亲子 · 自然课堂",
+      "bestDays": "2 天 1 晚",
+      "fitFor": "带 5—12 岁孩子，想边走边讲、不排长队",
+      "pace": "上午一个知识点、下午一个体验点，单段步行 20 分钟内，留出玩水和休息",
+      "cautions": "田埂窄、水渠多，孩子走内侧；防晒防蚊；古道有坡度，雨天改走观景台。",
+      "days": [
+        [
+          {"slot":"10:00","name":"长石梯田观景台","poiId":"changshi","note":"看山泉怎么自流进田"},
+          {"slot":"14:00","name":"正龙古村","poiId":"zhenglong","note":"石板巷、老屋、农事体验"},
+          {"slot":"17:30","name":"月牙山观景台","poiId":"yueyashan","note":"数田垄曲线"}
+        ],
+        [
+          {"slot":"07:00","name":"老马凼观景台","poiId":"laomadang","note":"大孩子看日出云海"},
+          {"slot":"10:00","name":"秦人古道","poiId":"qinren","note":"走一段石板路，讲古道故事"},
+          {"slot":"13:00","name":"正龙古村","poiId":"zhenglong","note":"午餐后返程"}
+        ]
+      ],
+      "foodIds": ["gongmi","sanhetang","yudong"]
+    },
+    {
+      "id": "a-photo",
+      "label": "摄影 · 追光二日",
+      "bestDays": "2 天 1 晚",
+      "fitFor": "带相机/无人机，主要目标是日出、日落和梯田曲线",
+      "pace": "早晚两个黄金窗口，中午休整；机位之间车程 10—20 分钟",
+      "cautions": "日出前 30 分钟到位；山顶风大注意脚架；无人机按景区规定飞行。",
+      "days": [
+        [
+          {"slot":"05:30","name":"丫髻寨观景台","poiId":"yajizhai","note":"日出云海，广角+长焦"},
+          {"slot":"09:00","name":"瑶人冲观景台","poiId":"yaorenchong","note":"侧光拍梯田肌理"},
+          {"slot":"15:00","name":"月牙山观景台","poiId":"yueyashan","note":"顺光拍曲线"},
+          {"slot":"17:30","name":"八卦冲观景台","poiId":"baguachong","note":"日落局部特写"}
+        ],
+        [
+          {"slot":"06:00","name":"老马凼观景台","poiId":"laomadang","note":"补拍日出全景"},
+          {"slot":"09:30","name":"九龙坡观景台","poiId":"jiulongpo","note":"龙鳞曲线与村落同框"},
+          {"slot":"11:00","name":"正龙古村","poiId":"zhenglong","note":"人文收尾"},
+          {"slot":"14:00","name":"返程","note":""}
+        ]
+      ],
+      "foodIds": ["lairou","gongmi"]
+    },
+    {
+      "id": "a-couple",
+      "label": "情侣 · 日落慢游",
+      "bestDays": "2 天 1 晚",
+      "fitFor": "不想赶点，想住山里、看一次日落和一次日出",
+      "pace": "每天 2 个点，午后留咖啡和拍照时间，晚上住正龙古村",
+      "cautions": "山顶日落后降温快，带外套；古道夜间无照明，天黑前回村。",
+      "days": [
+        [
+          {"slot":"14:00","name":"正龙古村","poiId":"zhenglong","note":"入住民宿，村道散步"},
+          {"slot":"16:30","name":"月牙山观景台","poiId":"yueyashan","note":"顺光人像"},
+          {"slot":"18:00","name":"八卦冲观景台","poiId":"baguachong","note":"日落与晚霞"}
+        ],
+        [
+          {"slot":"06:00","name":"丫髻寨观景台","poiId":"yajizhai","note":"一起看日出"},
+          {"slot":"10:00","name":"秦人古道","poiId":"qinren","note":"慢慢走一段石板路"},
+          {"slot":"12:00","name":"正龙古村","poiId":"zhenglong","note":"午餐后返程"}
+        ]
+      ],
+      "foodIds": ["sanhetang","yudong","gongmi"]
+    },
+    {
+      "id": "a-friends",
+      "label": "朋友 · 自驾两日",
+      "bestDays": "2 天 1 晚",
+      "fitFor": "3—5 人自驾，想一次把梯田和周边都玩到",
+      "pace": "每天 3—4 个点，车程为主，步行 30 分钟内，晚上农家菜",
+      "cautions": "山路弯多，夜间少开；溶洞地面湿滑；漂流是否开漂以当日公示为准。",
+      "days": [
+        [
+          {"slot":"11:00","name":"长石梯田观景台","poiId":"changshi","note":"进园第一站"},
+          {"slot":"14:00","name":"瑶人冲观景台","poiId":"yaorenchong","note":"大场景 + 瑶寨遗迹"},
+          {"slot":"17:30","name":"九龙坡观景台","poiId":"jiulongpo","note":"日落与村落同框"},
+          {"slot":"19:00","name":"正龙古村","poiId":"zhenglong","note":"农家晚餐、住村里"}
+        ],
+        [
+          {"slot":"05:40","name":"丫髻寨观景台","poiId":"yajizhai","note":"日出云海"},
+          {"slot":"09:00","name":"八卦冲观景台","poiId":"baguachong","note":"八卦田垄"},
+          {"slot":"11:00","name":"梅山龙宫","poiId":"meishanlonggong","note":"溶洞 + 地下河"},
+          {"slot":"15:00","name":"返程","note":""}
+        ]
+      ],
+      "foodIds": ["lairou","sanhetang","gongmi"]
+    },
+    {
+      "id": "a-solo",
+      "label": "独行 · 一日精华",
+      "bestDays": "1 天",
+      "fitFor": "时间紧、想一天看完梯田最精华的机位",
+      "pace": "早出晚归，6 个点，步行与车行交替",
+      "cautions": "一日行程强度偏高，量力而行；日落回程天黑，提前叫车或住山下。",
+      "days": [
+        [
+          {"slot":"06:00","name":"丫髻寨观景台","poiId":"yajizhai","note":"日出云海"},
+          {"slot":"09:00","name":"长石梯田观景台","poiId":"changshi","note":"V 型田垄与灌溉渠"},
+          {"slot":"11:00","name":"正龙古村","poiId":"zhenglong","note":"午餐、古村"},
+          {"slot":"14:00","name":"瑶人冲观景台","poiId":"yaorenchong","note":"大场景"},
+          {"slot":"17:30","name":"八卦冲观景台","poiId":"baguachong","note":"日落收尾"}
+        ]
+      ],
+      "foodIds": ["sanhetang","gongmi"]
+    }
+  ]
+}
