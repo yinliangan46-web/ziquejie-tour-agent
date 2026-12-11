@@ -719,6 +719,8 @@
   }
   function openSheet(s, el, num) {
     currentSheet = s;
+    window.__dhCurrentSpot = s;
+    try { document.dispatchEvent(new CustomEvent('dh:spot-open', { detail: s })); } catch (e) {}
     document.querySelectorAll('#guideMap .gd-marker').forEach(function (n) { n.classList.remove('active'); });
     if (el) el.classList.add('active');
     var k = kindOf(s);

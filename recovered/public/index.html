@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>鹊渠 · 紫鹊界梯田 AI 自主行程智能体</title>
-<link rel="stylesheet" href="style.css?v=20261211-2" />
+<title>鹊渠 · 紫鹊界梯田 AI 数字人智能导览</title>
+<link rel="stylesheet" href="style.css?v=20261211-5" />
+<link rel="stylesheet" href="digital-human.css?v=20261211-5" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
@@ -90,6 +91,7 @@
       <div class="welcome-kicker" data-i18n="welcomeKicker">鹊衔山渠，导你一程</div>
       <h2 class="welcome-title" data-i18n="welcomeTitle">鹊渠，帮你安排这一程</h2>
       <p class="welcome-sub" data-i18n="welcomeSub">说出出行天数、出发地和想看的风景，鹊渠结合本地知识库为你串成顺路行程；也能直接问紫鹊界的概况与来历。</p>
+      <div id="dhHero"></div>
       <button class="vr-card" id="vrEntry">
         <span class="vr-ic">🥽</span>
         <span class="vr-body"><span class="vr-main" data-i18n="vrMain">VR 360° 全景导览</span><span class="vr-sub" data-i18n="vrSub">谷地 / 落日双视角 · 机位切换 · 可全屏</span></span>
@@ -419,15 +421,16 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-<script src="i18n.js?v=20261211-2"></script>
-<script src="en-data.js?v=20261211-2"></script>
-<script src="ja-data.js?v=20261211-2"></script>
-<script src="ko-data.js?v=20261211-2"></script>
-<script src="app.js?v=20261211-2"></script>
-<script src="welcome.js?v=20261211-2"></script>
-<script src="enhance.js?v=20261211-2"></script>
-<script src="features-live.js?v=20261211-2"></script>
-<script src="guide.js?v=20261211-2"></script>
+<script src="i18n.js?v=20261211-5"></script>
+<script src="en-data.js?v=20261211-5"></script>
+<script src="ja-data.js?v=20261211-5"></script>
+<script src="ko-data.js?v=20261211-5"></script>
+<script src="app.js?v=20261211-5"></script>
+<script src="welcome.js?v=20261211-5"></script>
+<script src="enhance.js?v=20261211-5"></script>
+<script src="features-live.js?v=20261211-5"></script>
+<script src="guide.js?v=20261211-5"></script>
+<script src="digital-human.js?v=20261211-5"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"89df09f80bfa40a798c8d168a909b8dd","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>

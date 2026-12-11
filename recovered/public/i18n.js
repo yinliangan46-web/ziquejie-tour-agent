@@ -6,11 +6,11 @@ let lang = LANGS.includes(localStorage.getItem(LANG_KEY)) ? localStorage.getItem
 
 const I18N = {
   zh: {
-    brandTitle: '鹊渠 · 紫鹊界梯田智能体',
-    brandSub: '鹊衔山渠，导你一程 ｜ L3 自主行程助手',
-    welcomeKicker: '鹊衔山渠，导你一程',
-    welcomeTitle: '鹊渠，帮你安排这一程',
-    welcomeSub: '说出出行天数、出发地和想看的风景，鹊渠结合本地知识库为你串成顺路行程；也能直接问紫鹊界的概况与来历。',
+    brandTitle: '鹊渠 · 紫鹊界数字导游',
+    brandSub: 'AI 数字人讲解 · 导览地图 · 行程规划',
+    welcomeKicker: 'AI 数字导游 · 鹊渠',
+    welcomeTitle: '鹊渠，带你走进紫鹊界',
+    welcomeSub: '我是你的 AI 数字导游：可以语音讲解点位、回答路线问题，也能把一天串成顺路行程。',
     cap1Main: '综合问答', cap1Sub: '位置 · 历史 · 水系 · 民俗',
     cap2Main: '行程规划', cap2Sub: '路线 · 住宿 · 美食 · 交通',
     cap3Main: '有据可依', cap3Sub: '点位取自知识库 · 不编造',
@@ -76,11 +76,11 @@ const I18N = {
     welcomeHint: '界面已切换为中文；景点与回答以本地中文知识库为准。'
   },
   en: {
-    brandTitle: 'Quequ · Ziquejie Terrace Guide',
-    brandSub: 'A smart L3 travel assistant for the terraced fields',
-    welcomeKicker: 'Birds guide, channels connect',
-    welcomeTitle: 'Let Quequ plan your trip',
-    welcomeSub: 'Tell me your dates, departure city and what you want to see. Quequ builds a smooth route from the local knowledge base, or answers questions about the terraces.',
+    brandTitle: 'Quequ · AI Digital Guide',
+    brandSub: 'AI narration · guide map · trip planning',
+    welcomeKicker: 'AI digital guide · Quequ',
+    welcomeTitle: 'Let Quequ guide you through Ziquejie',
+    welcomeSub: 'I am your AI digital guide: I can narrate viewpoints, answer route questions, and turn a day into a smooth itinerary.',
     cap1Main: 'General Q&A', cap1Sub: 'Location · History · Water · Culture',
     cap2Main: 'Itinerary', cap2Sub: 'Route · Stay · Food · Transport',
     cap3Main: 'Sourced', cap3Sub: 'Knowledge-based, no fabrication',
