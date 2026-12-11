@@ -19,6 +19,7 @@
     panelOpen: false,
     mode: null,
     noVideo: {},
+    motionFailed: false,
     bounds: [],
     chunkIdx: -1
   };
@@ -109,6 +110,7 @@
 
     var video = $('dhVideo');
     if (video) video.addEventListener('click', function () {
+      if (state.mode !== 'video') return;
       if (video.paused) { video.play().catch(function () {}); setHint('视频讲解 · 点击画面暂停'); }
       else { video.pause(); setHint('已暂停 · 点击画面继续'); }
     });
@@ -292,7 +294,6 @@
     if (img) img.hidden = false;
     if (v) {
       v.hidden = true;
-      if (v.getAttribute('src')) v.removeAttribute('src');
     }
     if (v && !state.noVideo[spot.id]) {
       if (stage) stage.classList.add('video-mode');
@@ -300,11 +301,36 @@
       if (stage) stage.classList.remove('video-mode');
     }
     narrate(spot, true);
+    startMotion();
+  }
+
+  /* 没有点位视频时：用循环的数字人动态片段做画面，声音仍由 TTS 讲解 */
+  function startMotion() {
+    var v = $('dhVideo'), img = $('dhFigureImg');
+    if (!v || state.motionFailed) {
+      if (img) img.hidden = false;
+      return;
+    }
+    v.loop = true;
+    v.muted = true;
+    v.hidden = false;
+    v.preload = 'auto';
+    if (img) img.hidden = true;
+    v.onerror = function () {
+      state.motionFailed = true;
+      v.hidden = true;
+      if (img) img.hidden = false;
+      v.onerror = null;
+    };
+    var src = assetUrl('assets/dh/quequ-motion.mp4');
+    if (v.getAttribute('src') !== src) v.src = src;
+    v.play().catch(function () {});
   }
 
   function playVideo(spot) {
     var v = $('dhVideo'), img = $('dhFigureImg'), stage = $('dhStage'), overlay = $('dhPlayOverlay');
     if (!v) return false;
+    v.loop = false;
     v.hidden = false;
     if (img) img.hidden = true;
     v.muted = state.muted;
@@ -324,9 +350,8 @@
     v.onerror = function () {
       state.noVideo[spot.id] = true;
       v.hidden = true;
-      if (img) img.hidden = false;
       if (stage) stage.classList.remove('video-mode');
-      narrate(spot, true);
+      startNarration(spot);
     };
     v.ontimeupdate = function () {
       if (!state.playing || !state.bounds.length) return;

@@ -1873,8 +1873,19 @@ async function callApi(payload, timeoutMs=45000){
   } finally { clearTimeout(timer); }
 }
 
+// 新问题发出前，把上一轮的结果卡挪进聊天流，保证时间顺序（旧结果在上、新问题在下）
+function flushDeliverToChat(){
+  if(!deliverBox || !deliverBox.childElementCount) return;
+  const wrap=document.createElement('section');
+  wrap.className='deliver deliver-done';
+  while(deliverBox.firstChild) wrap.appendChild(deliverBox.firstChild);
+  chatBox.appendChild(wrap);
+  chatBox.scrollTop=chatBox.scrollHeight;
+}
+
 async function submit(message){
   const text=message.trim(); if(!text) return;
+  flushDeliverToChat();
   appendMsg(text,'user'); resetPanels();
   const revising=!!(lastResult?.itinerary?.length && !/重新规划|重新生成|另做一份|全新行程/.test(text) && /修改|改一下|改成|改为|调整|换成|换掉|去掉|删除|减少|增加|提前|推迟|轻松一点|慢一点|低一点|第[一二三四五六123456]天/.test(text));
   const loading=appendMsg(revising?'正在保留未调整的天数，并核对你的修改…':'鹊渠正在拆解需求，并结合逐小时天气计算追光窗口…','agent loading');

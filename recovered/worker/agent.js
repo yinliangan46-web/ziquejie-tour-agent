@@ -750,11 +750,16 @@ var CHAT_PATTERNS = [
   /^(你好|您好|hi|hello|hey|嗨|在吗|在不在)/i,
   /(你是谁|介绍一下你|你能做什么|你会什么|有什么功能|谢谢|感谢|再见|拜拜|叫什么名字|多大了)/
 ];
+var COPY_PATTERNS = [
+  /(朋友圈|文案|配文|发圈|小红书|抖音|微博|宣传语|slogan|推广语|九宫格|说说)/i
+];
 var TRIP_PATTERNS = [
   /(\d+\s*天|几天|行程|路线|线路|攻略|住宿|民宿|酒店|吃什么|美食|怎么去|交通|自驾|高铁|日出|云海|观景台|古村|古道|玩|游览|门票|季节|几月|几天几晚)/
 ];
 function classifyIntent(text) {
   const t = (text || "").trim();
+  const wantsTrip = /(行程|路线|线路|规划|安排|几天|几晚|住宿|民宿|酒店|攻略|门票|交通|怎么去)/.test(t);
+  if (COPY_PATTERNS.some((re) => re.test(t)) && !wantsTrip) return "copy";
   if (TRIP_PATTERNS.some((re) => re.test(t))) return "trip";
   if (CHAT_PATTERNS.some((re) => re.test(t))) return "chat";
   return "trip";
@@ -785,6 +790,18 @@ __name2(chatReply, "chatReply");
 __name22(chatReply, "chatReply");
 __name222(chatReply, "chatReply");
 __name2222(chatReply, "chatReply");
+async function writeCopy(userInput, history, env) {
+  const system = "你是紫鹊界梯田景区的新媒体文案。只输出可直接复制到朋友圈的短文案：给出 3 条备选，每条 2-4 行，口语、有画面感，可少量 emoji 和 1 个话题标签。不要写行程、Day 1、预算、清单、表格或解释；不要编造票价、天气和花期，涉及天气/花期时写“以当天实况为准”。";
+  const msgs = [{ role: "system", content: system }, ...(Array.isArray(history) ? history.slice(-6) : []), { role: "user", content: userInput }];
+  if (env.DEEPSEEK_API_KEY) {
+    const res = await chat(msgs, [], env);
+    if (res.ok && res.content && res.content.trim()) return { mode: "chat", reply: res.content.trim() };
+  }
+  return { mode: "chat", reply: localCopy() };
+}
+function localCopy() {
+  return "① 十月的紫鹊界，风把整座山的稻浪吹成金色。站在田埂上，连呼吸都慢下来。🌾\n#紫鹊界梯田 #秋收\n\n② 不用滤镜，云海会替你把光调好；不用赶路，梯田会替你把时间放慢。\n\n③ 把周末交给紫鹊界：看一场日出，走一段古道，吃一顿柴火饭。";
+}
 async function chat(messages, tools, env) {
   const key = env.DEEPSEEK_API_KEY;
   if (!key) return { ok: false, error: "\u672A\u914D\u7F6E DEEPSEEK_API_KEY\uFF0C\u5DF2\u5207\u6362\u672C\u5730\u89C4\u5219\u515C\u5E95\u3002", status: 401 };
@@ -929,6 +946,7 @@ async function runAgent(userInput, env, options = {}) {
     return payload;
   }, "finish");
   if (intent === "chat") return finish({ mode: "chat", reply: chatReply() });
+  if (intent === "copy") return finish(await writeCopy(userInput, history, env));
   if (needsClarify(userInput, profile)) {
     return finish({
       mode: "clarify",
@@ -1791,23 +1809,6 @@ var json2 = /* @__PURE__ */ __name2((data, status = 200) => new Response(JSON.st
 var agent_default2 = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/tts") {
-      if (request.method !== "POST") return json2({ error: "method not allowed" }, 405);
-      try {
-        const body = await request.json();
-        const text = String(body.text || "").slice(0, 600);
-        if (!text) return json2({ error: "no text" }, 400);
-        const model = body.model || "@cf/myshell-ai/melotts";
-        const out = await env.AI.run(model, { prompt: text, lang: body.lang || "zh" });
-        if (out && out.audio) {
-          const bin = Uint8Array.from(atob(out.audio), (c) => c.charCodeAt(0));
-          return new Response(bin, { headers: { "content-type": "audio/mpeg" } });
-        }
-        return json2(out);
-      } catch (e) {
-        return json2({ error: String(e && e.message || e) }, 500);
-      }
-    }
     if (url.pathname === "/api/runbook") {
       if (request.method === "GET") return json2({ ok: true, service: "runbook", usage: "POST { itinerary, photoPlan, travelMinutes, now }" });
       if (request.method !== "POST") return json2({ error: "method not allowed" }, 405);
