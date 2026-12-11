@@ -1,0 +1,7 @@
+name = "quequ-ziquejie"
+main = "worker/agent.js"
+compatibility_date = "2025-10-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
