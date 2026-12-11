@@ -753,16 +753,14 @@ var CHAT_PATTERNS = [
 var COPY_PATTERNS = [
   /(朋友圈|文案|配文|发圈|小红书|抖音|微博|宣传语|slogan|推广语|九宫格|说说)/i
 ];
-var TRIP_PATTERNS = [
-  /(\d+\s*天|几天|行程|路线|线路|攻略|住宿|民宿|酒店|吃什么|美食|怎么去|交通|自驾|高铁|日出|云海|观景台|古村|古道|玩|游览|门票|季节|几月|几天几晚)/
-];
+var TRIP_HINTS = /(行程|路线|线路|规划|安排|几天|几晚|一日游|两日游|三日游|周末去|周末玩|带娃|带孩子|带老人|亲子|情侣|团建|攻略)/;
 function classifyIntent(text) {
   const t = (text || "").trim();
-  const wantsTrip = /(行程|路线|线路|规划|安排|几天|几晚|住宿|民宿|酒店|攻略|门票|交通|怎么去)/.test(t);
-  if (COPY_PATTERNS.some((re) => re.test(t)) && !wantsTrip) return "copy";
-  if (TRIP_PATTERNS.some((re) => re.test(t))) return "trip";
-  if (CHAT_PATTERNS.some((re) => re.test(t))) return "chat";
-  return "trip";
+  if (!t) return "chat";
+  if (COPY_PATTERNS.some((re) => re.test(t)) && !TRIP_HINTS.test(t)) return "copy";
+  if (TRIP_HINTS.test(t)) return "trip";
+  if (/(\d+\s*天|两天|三天|四天|五天|一周|1\s*天)/.test(t) && /(玩|游|去|看|怎么|安排)/.test(t)) return "trip";
+  return "chat";
 }
 __name(classifyIntent, "classifyIntent");
 __name2(classifyIntent, "classifyIntent");
@@ -790,6 +788,52 @@ __name2(chatReply, "chatReply");
 __name22(chatReply, "chatReply");
 __name222(chatReply, "chatReply");
 __name2222(chatReply, "chatReply");
+function knowledgeBrief() {
+  const spots = DB.attractions.map((a) => `- ${a.name}（${a.category}，最佳 ${a.bestTime}）：${a.desc}`).join("\n");
+  const seasons = DB.seasonTips.map((s) => `${s.month} ${s.label}：${s.desc}`).join("；");
+  const transport = DB.transport.map((x) => `${x.mode}：${x.detail}`).join("\n");
+  return `【紫鹊界梯田资料（回答时优先使用，不要编造）】
+核心点位：
+${spots}
+周边：梅山龙宫（溶洞与地下河，雨天备选）；大熊山（原始次生林、云海日出）；油溪河（夏季漂流）。
+季节：${seasons}
+门票：${DB.ticket.policy} ${DB.ticket.discounts.join("；")}。具体金额以景区官方公示为准。
+交通：
+${transport}
+住宿：景区内半山民宿约 200-400 元/晚；正龙古村淡季 100-180 元；县城连锁酒店约 140-260 元/晚。
+美食：新化三合汤、柴火腊肉、水车鱼冻、坛子米粉蒸肉、猪血丸子、紫鹊界贡米、梅山擂茶。`;
+}
+__name(knowledgeBrief, "knowledgeBrief");
+async function answerGeneral(userInput, history, env, wx) {
+  let system = `你是「鹊渠」，湖南新化紫鹊界梯田景区的 AI 数字导游，也是游客的随身向导。
+回答规则：
+1. 用户问什么就先答什么，2-6 句把问题说清楚；不要把所有问题都强行变成行程规划。
+2. 与紫鹊界无关的问题（地理、历史、常识、生活建议等）也正常回答；不确定就直说，不要编造事实、数字和实时信息。
+3. 答完可以自然补一句与紫鹊界的连接（最多一句），不要硬推销行程。
+4. 涉及票价、开放时间、天气、花期等易变信息，注明“以景区官方公示 / 当日实况为准”。
+5. 不要输出 JSON、Markdown 标题、表格或 Day 1/Day 2 行程卡；用口语化短段落。
+6. 同一会话里的用户偏好要记住，不要重复追问。
+
+${knowledgeBrief()}`;
+  if (wx && wx.ok) system += `
+
+【实时天气（Open-Meteo，仅供参考）】
+${wx.summary}
+回答天气相关问题时使用，并说明以当天实况为准。`;
+  const msgs = [{ role: "system", content: system }, ...(Array.isArray(history) ? history.slice(-6) : []), { role: "user", content: userInput }];
+  if (env.DEEPSEEK_API_KEY) {
+    const res = await chat(msgs, [], env);
+    if (res.ok && res.content && res.content.trim()) return { mode: "chat", reply: res.content.trim() };
+  }
+  return { mode: "chat", reply: localChatReply(userInput) };
+}
+__name(answerGeneral, "answerGeneral");
+function localChatReply(text) {
+  const t = String(text || "");
+  if (/^(你好|您好|hi|hello|hey|嗨|在吗|在不在)/i.test(t)) return chatReply();
+  return "我是鹊渠，紫鹊界的 AI 数字导游。这个问题我这边暂时没有可靠资料，不敢乱说；紫鹊界的点位、路线、天气和吃住，我可以直接帮你查。";
+}
+__name(localChatReply, "localChatReply");
 async function writeCopy(userInput, history, env) {
   const system = "你是紫鹊界梯田景区的新媒体文案。只输出可直接复制到朋友圈的短文案：给出 3 条备选，每条 2-4 行，口语、有画面感，可少量 emoji 和 1 个话题标签。不要写行程、Day 1、预算、清单、表格或解释；不要编造票价、天气和花期，涉及天气/花期时写“以当天实况为准”。";
   const msgs = [{ role: "system", content: system }, ...(Array.isArray(history) ? history.slice(-6) : []), { role: "user", content: userInput }];
@@ -945,7 +989,11 @@ async function runAgent(userInput, env, options = {}) {
     }
     return payload;
   }, "finish");
-  if (intent === "chat") return finish({ mode: "chat", reply: chatReply() });
+  if (intent === "chat") {
+    let cwx = null;
+    if (/(天气|下雨|雨|气温|温度|穿|日出|云海|雾)/.test(userInput)) cwx = await getForecast(2);
+    return finish(await answerGeneral(userInput, history, env, cwx));
+  }
   if (intent === "copy") return finish(await writeCopy(userInput, history, env));
   if (needsClarify(userInput, profile)) {
     return finish({
@@ -1023,7 +1071,7 @@ ${v.issues.filter((i) => i.level === "error").map((i) => `- ${i.msg}`).join("\n"
   }
   if (!finalPayload) {
     const fallback = fallbackPlan(userInput, profile);
-    fallback.summary = (lastContent || fallback.summary) + "\uFF08\u6CE8\uFF1A\u6A21\u578B\u672A\u6309\u5951\u7EA6\u8FD4\u56DE\u7ED3\u6784\u5316\u7ED3\u679C\uFF0C\u5DF2\u6309\u89C4\u5219\u6574\u7406\uFF09";
+    fallback.summary = lastContent || fallback.summary;
     const before = validateItinerary(fallback, userInput, DB.attractions);
     const repairResult2 = repairItinerary(fallback, userInput, DB.attractions, before);
     return finish({ mode: "llm", plan, steps, answer: fallback.summary, ...repairResult2.payload, validation: repairResult2.validation, selfRepair: repairResult2.selfRepair, weather: wx, meta: { rounds, toolCalls } });
