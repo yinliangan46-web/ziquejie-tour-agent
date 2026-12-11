@@ -1791,6 +1791,23 @@ var json2 = /* @__PURE__ */ __name2((data, status = 200) => new Response(JSON.st
 var agent_default2 = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/tts") {
+      if (request.method !== "POST") return json2({ error: "method not allowed" }, 405);
+      try {
+        const body = await request.json();
+        const text = String(body.text || "").slice(0, 600);
+        if (!text) return json2({ error: "no text" }, 400);
+        const model = body.model || "@cf/myshell-ai/melotts";
+        const out = await env.AI.run(model, { prompt: text, lang: body.lang || "zh" });
+        if (out && out.audio) {
+          const bin = Uint8Array.from(atob(out.audio), (c) => c.charCodeAt(0));
+          return new Response(bin, { headers: { "content-type": "audio/mpeg" } });
+        }
+        return json2(out);
+      } catch (e) {
+        return json2({ error: String(e && e.message || e) }, 500);
+      }
+    }
     if (url.pathname === "/api/runbook") {
       if (request.method === "GET") return json2({ ok: true, service: "runbook", usage: "POST { itinerary, photoPlan, travelMinutes, now }" });
       if (request.method !== "POST") return json2({ error: "method not allowed" }, 405);
