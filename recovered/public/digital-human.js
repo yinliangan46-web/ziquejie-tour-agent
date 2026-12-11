@@ -1,17 +1,22 @@
-/* 鹊渠 · AI 数字导游
- * 首屏入口、语音讲解、点位联动、基础问答。
- * 未来接 3D / 视频数字人：把 birdMarkup() 换成 video 或 canvas 即可，
- * 讲解、问答、地图联动的逻辑不变。
+/* 鹊渠 · 3D 数字导游（导览图内讲解 + 问答）
+ * 讲解台放在景区导览图里：左侧点位实景、右侧 3D 数字人、底部字幕与语音同步。
+ * 数字人素材固定为 assets/dh/quequ-3d.jpg；后续换成视频/3D 模型只需替换 .dh-figure 内元素。
  */
 (function () {
   'use strict';
 
+  var PRESENTER = 'assets/dh/quequ-3d-portrait.jpg';
   var state = {
-    panelOpen: false,
-    busy: false,
+    spot: null,
+    chunks: [],
+    idx: 0,
+    timer: null,
+    utter: null,
+    playing: false,
     muted: false,
+    busy: false,
     sessionId: 'dh-' + Date.now().toString(36),
-    line: '我是鹊渠，紫鹊界的 AI 数字导游。可以问我怎么玩、现在去哪，或者让我讲一个点位。'
+    panelOpen: false
   };
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) {
@@ -19,60 +24,46 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   };
-
-  function birdMarkup() {
-    var logo = document.querySelector('.topbar .logo');
-    if (!logo) return '<span class="dh-fallback">鹊</span>';
-    var svg = logo.cloneNode(true);
-    svg.removeAttribute('class');
-    svg.removeAttribute('aria-label');
-    svg.setAttribute('class', 'dh-bird');
-    svg.setAttribute('aria-hidden', 'true');
-    Array.prototype.forEach.call(svg.querySelectorAll('circle'), function (c) {
-      if (c.getAttribute('cy') === '83') c.classList.add('dh-eye');
-    });
-    Array.prototype.forEach.call(svg.querySelectorAll('path'), function (p) {
-      var d = p.getAttribute('d') || '';
-      if (d.indexOf('M122 94') === 0) p.classList.add('dh-beak');
-      if (d.indexOf('M90 110') === 0 || d.indexOf('M166 110') === 0) p.classList.add('dh-wing');
-    });
-    return svg.outerHTML;
+  function assetUrl(src) {
+    if (!src) return src;
+    if (typeof window.assetUrl === 'function') return window.assetUrl(src);
+    return src;
+  }
+  function say(text) {
+    if (state.muted || !text) return null;
+    if (typeof window.speak !== 'function') return null;
+    try { return window.speak(text) || null; } catch (e) { return null; }
   }
 
-  function avatar(cls) {
-    return '<span class="dh-avatar ' + (cls || '') + '">' + birdMarkup() + '</span>';
-  }
-
-  function init() {
-    var hero = $('dhHero');
-    if (!hero) return;
-    var bird = avatar('dh-avatar-hero');
-    hero.innerHTML =
-      '<div class="dh-hero-main">' +
-        bird +
-        '<div class="dh-hero-copy">' +
-          '<span class="dh-kicker">AI 数字导游 · 鹊渠</span>' +
-          '<p class="dh-line" id="dhLine">' + esc(state.line) + '</p>' +
-          '<div class="dh-hero-actions">' +
-            '<button class="dh-listen" type="button" id="dhListen">让鹊渠讲</button>' +
-            '<div class="dh-chips">' +
-              '<button type="button" data-dh-q="带老人两天怎么玩">带老人怎么玩</button>' +
-              '<button type="button" data-dh-q="现在去哪">现在去哪</button>' +
-              '<button type="button" data-dh-action="photo">拍照识景</button>' +
-            '</div>' +
-          '</div>' +
+  /* ---------------- 讲解台 ---------------- */
+  function stageMarkup() {
+    return '' +
+      '<div class="dh-stage" id="dhStage" hidden aria-live="polite" aria-label="鹊渠数字人讲解">' +
+        '<span class="dh-stage-tag"><i></i>AI 数字导游 · 鹊渠</span>' +
+        '<button class="dh-stage-close" id="dhStageClose" type="button" aria-label="收起讲解">✕</button>' +
+        '<div class="dh-shot">' +
+          '<img id="dhShotImg" alt="" />' +
+          '<div class="dh-shot-cap"><span id="dhShotNo"></span><b id="dhShotName"></b><em id="dhShotTime"></em></div>' +
+        '</div>' +
+        '<div class="dh-figure"><img src="' + PRESENTER + '" alt="数字导游鹊渠" /></div>' +
+        '<span class="dh-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>' +
+        '<div class="dh-sub"><p id="dhSubText"></p></div>' +
+        '<div class="dh-stage-bar">' +
+          '<span class="dh-bar-hint" id="dhBarHint">正在为你讲解</span>' +
+          '<button type="button" id="dhReplay">重播</button>' +
+          '<button type="button" id="dhMuteBtn">静音</button>' +
+          '<button type="button" class="primary" id="dhPlan">排进行程</button>' +
         '</div>' +
       '</div>';
+  }
 
-    document.body.insertAdjacentHTML('beforeend',
-      '<button class="dh-fab" id="dhFab" type="button" aria-label="唤起数字导游鹊渠">' +
-        '<span class="dh-fab-avatar">' + birdMarkup() + '</span>' +
-        '<span class="dh-fab-label">问鹊渠</span>' +
-      '</button>' +
-      '<section class="dh-panel" id="dhPanel" hidden aria-label="数字导游鹊渠">' +
+  function panelMarkup() {
+    return '' +
+      '<section class="dh-panel" id="dhPanel" hidden aria-label="问鹊渠">' +
         '<div class="dh-panel-head">' +
-          '<div class="dh-panel-title">' + avatar('dh-avatar-sm') +
-            '<div><b>鹊渠</b><small>AI 数字导游 · 在线</small></div>' +
+          '<div class="dh-panel-title">' +
+            '<span class="dh-avatar dh-avatar-sm"><img src="' + PRESENTER + '" alt=""></span>' +
+            '<div><b>问鹊渠</b><small>AI 数字导游 · 在线</small></div>' +
           '</div>' +
           '<div class="dh-panel-actions">' +
             '<button type="button" id="dhMute">静音</button>' +
@@ -83,37 +74,45 @@
         '<div class="dh-quick">' +
           '<button type="button" data-dh-q="带老人两天怎么玩">带老人怎么玩</button>' +
           '<button type="button" data-dh-q="现在去哪">现在去哪</button>' +
-          '<button type="button" data-dh-action="photo">拍照识景</button>' +
-          '<button type="button" data-dh-action="guide">打开导览图</button>' +
+          '<button type="button" data-dh-q="这个点位拍什么最好看">怎么拍最好看</button>' +
         '</div>' +
         '<form class="dh-form" id="dhForm">' +
           '<input id="dhInput" type="text" autocomplete="off" placeholder="问鹊渠：带老人怎么玩？现在去哪？" aria-label="问鹊渠" />' +
           '<button type="submit">发送</button>' +
         '</form>' +
-      '</section>'
-    );
+      '</section>';
+  }
 
+  function init() {
+    var body = document.querySelector('#guideModal .guide-body') || document.querySelector('.guide-body');
+    if (!body) return;
+    body.insertAdjacentHTML('beforeend', stageMarkup() + panelMarkup());
     bind();
-    observeGuideSheet();
-    addMsg('bot', state.line);
+    addMsg('bot', '我是鹊渠，紫鹊界的 AI 数字导游。点导览图上的任意点位，我就用语音给你讲这里的故事；也可以直接问我怎么玩。');
+    watchSheet();
   }
 
   function bind() {
-    var listen = $('dhListen');
-    if (listen) listen.addEventListener('click', function () { talk(state.line); });
+    var close = $('dhStageClose');
+    if (close) close.addEventListener('click', function () { closeStage(true); });
 
-    var fab = $('dhFab');
-    if (fab) fab.addEventListener('click', function () { openPanel(); });
+    var replay = $('dhReplay');
+    if (replay) replay.addEventListener('click', function () { if (state.spot) narrate(state.spot, true); });
 
-    var close = $('dhClose');
-    if (close) close.addEventListener('click', closePanel);
+    var mute = $('dhMuteBtn');
+    if (mute) mute.addEventListener('click', function () { setMuted(!state.muted); });
 
-    var mute = $('dhMute');
-    if (mute) mute.addEventListener('click', function () {
-      state.muted = !state.muted;
-      mute.textContent = state.muted ? '开启语音' : '静音';
-      if (state.muted && window.speechSynthesis) window.speechSynthesis.cancel();
-    });
+    var plan = $('dhPlan');
+    if (plan) plan.addEventListener('click', planSpot);
+
+    var askBtn = $('dhAskBtn');
+    if (askBtn) askBtn.addEventListener('click', function () { state.panelOpen ? closePanel() : openPanel(); });
+
+    var pClose = $('dhClose');
+    if (pClose) pClose.addEventListener('click', closePanel);
+
+    var pMute = $('dhMute');
+    if (pMute) pMute.addEventListener('click', function () { setMuted(!state.muted); });
 
     var form = $('dhForm');
     if (form) form.addEventListener('submit', function (e) {
@@ -128,52 +127,211 @@
 
     document.addEventListener('click', function (e) {
       var q = e.target && e.target.closest ? e.target.closest('[data-dh-q]') : null;
-      if (q) {
-        e.preventDefault();
-        openPanel();
-        ask(q.getAttribute('data-dh-q'));
-        return;
-      }
-      var a = e.target && e.target.closest ? e.target.closest('[data-dh-action]') : null;
-      if (!a) return;
+      if (!q) return;
       e.preventDefault();
-      var action = a.getAttribute('data-dh-action');
-      if (action === 'photo') {
-        closePanel();
-        var shot = $('shotEntry');
-        if (shot) shot.click();
-        return;
-      }
-      if (action === 'guide') {
-        closePanel();
-        var guide = $('guideEntry');
-        if (guide) guide.click();
-      }
+      ask(q.getAttribute('data-dh-q'));
+    });
+
+    document.addEventListener('dh:spot-open', function (e) {
+      if (e.detail) openStage(e.detail);
+    });
+
+    var guideClose = $('guideClose');
+    if (guideClose) guideClose.addEventListener('click', function () {
+      closeStage(false);
+      closePanel();
+      stopNarration();
     });
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && state.panelOpen) closePanel();
+      if (e.key !== 'Escape') return;
+      if (state.panelOpen) { closePanel(); return; }
+      var stage = $('dhStage');
+      if (stage && stage.classList.contains('open')) closeStage(true);
     });
   }
 
+  function openStage(spot) {
+    var stage = $('dhStage');
+    if (!stage || !spot) return;
+    state.spot = spot;
+
+    var img = $('dhShotImg');
+    if (img) {
+      if (spot.img) { img.src = assetUrl(spot.img); img.style.display = ''; }
+      else { img.removeAttribute('src'); img.style.display = 'none'; }
+    }
+    var sheet = $('guideSheet');
+    var kicker = sheet ? sheet.querySelector('.gs-kicker') : null;
+    $('dhShotNo').textContent = kicker ? kicker.textContent.trim() : '';
+    $('dhShotName').textContent = spot.name || '';
+    $('dhShotTime').textContent = spot.bestTime ? '最佳 ' + spot.bestTime : '';
+
+    if (sheet) sheet.classList.add('dh-behind');
+    stage.hidden = false;
+    requestAnimationFrame(function () { stage.classList.add('open'); });
+    narrate(spot, true);
+  }
+
+  function closeStage(showSheet) {
+    var stage = $('dhStage');
+    stopNarration();
+    if (stage) {
+      stage.classList.remove('open');
+      setTimeout(function () {
+        if (!stage.classList.contains('open')) stage.hidden = true;
+      }, 340);
+    }
+    var sheet = $('guideSheet');
+    if (showSheet && sheet && sheet.classList.contains('open')) sheet.classList.remove('dh-behind');
+  }
+
+  function watchSheet() {
+    var sheet = $('guideSheet');
+    if (!sheet) return;
+    new MutationObserver(function () {
+      if (!sheet.classList.contains('open')) closeStage(false);
+    }).observe(sheet, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  /* ---------------- 讲解与字幕 ---------------- */
+  function splitText(text) {
+    text = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!text) return [];
+    var parts = text.match(/[^。！？!?；;]+[。！？!?；;]?/g) || [text];
+    var out = [], buf = '';
+    parts.forEach(function (p) {
+      if (buf && (buf + p).length > 34) { out.push(buf); buf = p; }
+      else { buf += p; }
+    });
+    if (buf) out.push(buf);
+    return out;
+  }
+  function rate() {
+    try { return parseFloat(localStorage.getItem('quequ_rate') || '1') || 1; } catch (e) { return 1; }
+  }
+  function chunkMs(text) {
+    var chars = String(text).replace(/[，。！？；、,.!?;]/g, '').length;
+    return Math.max(1500, Math.round(chars * 1000 / (4.4 * rate())));
+  }
+  function showChunk(text) {
+    var p = $('dhSubText');
+    if (!p) return;
+    p.textContent = text;
+    p.classList.remove('fade');
+    void p.offsetWidth;
+    p.classList.add('fade');
+  }
+  function stopNarration() {
+    state.playing = false;
+    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+    if (state.utter) { state.utter.onend = null; state.utter.onerror = null; state.utter = null; }
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    var stage = $('dhStage');
+    if (stage) stage.classList.remove('speaking');
+    setHint('讲解已暂停');
+  }
+  function setHint(text) {
+    var hint = $('dhBarHint');
+    if (hint) hint.textContent = text;
+  }
+
+  function narrate(spot, restart) {
+    var text = spot.guide || spot.desc || spot.tip || ('这里是' + (spot.name || '紫鹊界'));
+    if (!restart) return;
+    stopNarration();
+    state.chunks = splitText(text);
+    state.idx = 0;
+    if (!state.chunks.length) return;
+    showChunk(state.chunks[0]);
+    state.playing = true;
+    var stage = $('dhStage');
+    if (stage) stage.classList.add('speaking');
+    setHint('正在讲解 · ' + (spot.name || '紫鹊界'));
+
+    if (!state.muted) {
+      state.utter = say(text);
+      if (state.utter) {
+        state.utter.onend = function () {
+          if (!state.playing) return;
+          finishNarration(text);
+        };
+        state.utter.onerror = function () { if (state.playing) finishNarration(text); };
+      }
+    }
+    schedule();
+  }
+
+  function schedule() {
+    if (!state.playing) return;
+    var next = state.idx + 1;
+    if (next >= state.chunks.length) {
+      state.timer = setTimeout(function () { if (state.playing) finishNarration(); }, chunkMs(state.chunks[state.idx]));
+      return;
+    }
+    state.timer = setTimeout(function () {
+      if (!state.playing) return;
+      state.idx = next;
+      showChunk(state.chunks[next]);
+      schedule();
+    }, chunkMs(state.chunks[state.idx]));
+  }
+
+  function finishNarration(full) {
+    state.playing = false;
+    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+    var stage = $('dhStage');
+    if (stage) stage.classList.remove('speaking');
+    setHint('讲解完毕 · 可重播');
+    if (full) showChunk(full);
+  }
+
+  function setMuted(m) {
+    state.muted = m;
+    ['dhMuteBtn', 'dhMute'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.textContent = m ? '开启语音' : '静音';
+    });
+    if (m) {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      var stage = $('dhStage');
+      if (stage) stage.classList.remove('speaking');
+    } else if (state.spot) {
+      narrate(state.spot, true);
+    }
+  }
+
+  function planSpot() {
+    var s = state.spot;
+    if (!s) return;
+    var inp = $('input');
+    if (inp) {
+      inp.value = '把' + s.name + '排进行程，最好在' + (s.bestTime || '光线好的时段') + '前后';
+    }
+    var gc = $('guideClose');
+    if (gc) gc.click();
+    if (inp) inp.focus();
+  }
+
+  /* ---------------- 问答 ---------------- */
   function openPanel() {
     var panel = $('dhPanel');
     if (!panel) return;
+    var stage = $('dhStage');
+    if (stage && stage.classList.contains('open')) closeStage(false);
     panel.hidden = false;
     state.panelOpen = true;
     var input = $('dhInput');
     if (input) setTimeout(function () { input.focus(); }, 120);
   }
-
   function closePanel() {
     var panel = $('dhPanel');
     if (!panel) return;
     panel.hidden = true;
     state.panelOpen = false;
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
-    document.querySelectorAll('.dh-avatar.speaking').forEach(function (n) { n.classList.remove('speaking'); });
+    var sheet = $('guideSheet');
+    if (sheet && state.spot && sheet.classList.contains('open')) sheet.classList.remove('dh-behind');
   }
-
   function addMsg(role, text, opts) {
     var box = $('dhMessages');
     if (!box) return null;
@@ -184,7 +342,6 @@
     box.scrollTop = box.scrollHeight;
     return node;
   }
-
   function addCta(label, fn) {
     var box = $('dhMessages');
     if (!box) return;
@@ -195,20 +352,6 @@
     btn.addEventListener('click', fn);
     box.appendChild(btn);
     box.scrollTop = box.scrollHeight;
-  }
-
-  function talk(text) {
-    var line = $('dhLine');
-    if (line) line.textContent = text;
-    if (state.muted || typeof window.speak !== 'function') return;
-    var ut;
-    try { ut = window.speak(text); } catch (e) { return; }
-    if (!ut) return;
-    var avatars = document.querySelectorAll('.dh-avatar');
-    avatars.forEach(function (n) { n.classList.add('speaking'); });
-    var stop = function () { avatars.forEach(function (n) { n.classList.remove('speaking'); }); };
-    ut.onend = stop;
-    ut.onerror = stop;
   }
 
   function ask(text) {
@@ -230,7 +373,7 @@
       .then(function (data) {
         clearTimeout(timer);
         var reply = data.reply || data.answer || data.summary || '我先记下了。你可以再具体一点，比如几个人、几天、想看日出还是古村。';
-        if (reply.length > 420) reply = reply.slice(0, 420) + '……';
+        if (reply.length > 460) reply = reply.slice(0, 460) + '……';
         if (typing) {
           typing.classList.remove('typing');
           typing.textContent = reply;
@@ -238,100 +381,67 @@
         if (data.itinerary && data.itinerary.length) {
           addCta('让鹊渠排成完整行程', function () {
             closePanel();
+            closeStage(false);
             if (typeof window.submit === 'function') window.submit(text);
           });
         }
-        if (/现在去哪|导览|地图/.test(text)) {
-          addCta('打开导览图', function () {
-            var guide = $('guideEntry');
-            if (guide) guide.click();
-          });
-        }
-        talk(reply.length > 180 ? reply.slice(0, 180) + '……' : reply);
+        if (state.playing) stopNarration();
+        say(reply.length > 220 ? reply.slice(0, 220) + '……' : reply);
       })
       .catch(function (err) {
         clearTimeout(timer);
         if (typing) {
           typing.classList.remove('typing');
           typing.textContent = err && err.name === 'AbortError'
-            ? '这次想得有点久。我先给你一条稳妥建议：打开导览图，按“日出点 + 午后线 + 日落点”走。'
-            : '网络有点慢。你可以先打开导览图，我在地图上等你。';
+            ? '这次想得有点久。我先给你一条稳妥建议：点导览图，按“日出点 + 午后线 + 日落点”走。'
+            : '网络有点慢。你可以先点导览图上的点位，我在地图里讲给你听。';
         }
       })
       .then(function () { state.busy = false; });
   }
 
-  function currentSpotFromSheet(sheet) {
-    if (window.__dhCurrentSpot) return window.__dhCurrentSpot;
-    var h = sheet.querySelector('h4');
-    if (!h) return null;
-    var name = h.textContent.trim();
-    var list = window.stampSpots || [];
-    var hit = list.filter(function (s) { return s.name === name; })[0];
-    if (hit) return hit;
-    var desc = sheet.querySelector('.gs-desc');
-    var meta = sheet.querySelector('.gs-meta');
-    var img = sheet.querySelector('.gs-media img');
-    return {
-      name: name,
-      desc: desc ? desc.textContent.trim() : '',
-      bestTime: meta ? meta.textContent.replace(/^最佳\s*/, '').trim() : '',
-      img: img ? img.getAttribute('src') : ''
-    };
-  }
-
-  function narrateSpot(spot) {
-    if (!spot) return;
-    openPanel();
-    var text = spot.guide || spot.desc || spot.tip || ('这里是' + spot.name);
-    addMsg('bot', '【' + spot.name + '】' + text);
-    talk(text);
-    addCta('把' + spot.name + '排进行程', function () {
-      closePanel();
-      var q = '把' + spot.name + '排进行程，最好在' + (spot.bestTime || '光线好的时段') + '前后';
-      if (typeof window.submit === 'function') window.submit(q);
-      var close = $('guideClose');
-      if (close) close.click();
-    });
-    var marker = document.querySelector('#guideMap .gd-marker[data-id="' + spot.id + '"]');
-    if (marker) { try { marker.click(); } catch (e) {} }
-  }
-
+  /* ---------------- 点位卡入口 ---------------- */
   function injectSpotButton(spot) {
     var sheet = $('guideSheet');
     if (!sheet || !sheet.classList.contains('open')) return;
-    if (!spot) spot = currentSpotFromSheet(sheet);
-    if (!spot || sheet.querySelector('#dhSpeakSpot')) return;
+    if (!spot) return;
+    if (sheet.querySelector('#dhSpeakSpot')) return;
     var actions = sheet.querySelector('.gs-actions');
     if (!actions) return;
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'gs-btn dh-speak';
     btn.id = 'dhSpeakSpot';
-    btn.textContent = '让鹊渠讲';
-    btn.addEventListener('click', function () { narrateSpot(spot); });
+    btn.textContent = '听鹊渠讲解';
+    btn.addEventListener('click', function () { openStage(spot); });
     actions.insertBefore(btn, actions.firstChild);
   }
 
-  function observeGuideSheet() {
+  function watchSpotButton() {
     var sheet = $('guideSheet');
     if (!sheet) return;
     var timer = null;
     var schedule = function () {
       clearTimeout(timer);
-      timer = setTimeout(function () { injectSpotButton(null); }, 120);
+      timer = setTimeout(function () {
+        if (window.__dhCurrentSpot) injectSpotButton(window.__dhCurrentSpot);
+      }, 120);
     };
     new MutationObserver(schedule).observe(sheet, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     document.addEventListener('dh:spot-open', function (e) {
       clearTimeout(timer);
       timer = setTimeout(function () { injectSpotButton(e.detail); }, 80);
     });
-    schedule();
+  }
+
+  function start() {
+    init();
+    watchSpotButton();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', start);
   } else {
-    init();
+    start();
   }
 })();

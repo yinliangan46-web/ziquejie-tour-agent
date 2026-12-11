@@ -720,7 +720,6 @@
   function openSheet(s, el, num) {
     currentSheet = s;
     window.__dhCurrentSpot = s;
-    try { document.dispatchEvent(new CustomEvent('dh:spot-open', { detail: s })); } catch (e) {}
     document.querySelectorAll('#guideMap .gd-marker').forEach(function (n) { n.classList.remove('active'); });
     if (el) el.classList.add('active');
     var k = kindOf(s);
@@ -743,6 +742,7 @@
         '<p class="gs-note">' + (hasCoord(s) ? '山区网约车较少，打车建议提前联系民宿安排接送或包车。' : '该点位在核心图幅外，建议自驾或包车前往。') + '</p>' +
       '</div>';
     sheet.classList.add('open');
+    try { document.dispatchEvent(new CustomEvent('dh:spot-open', { detail: s })); } catch (e) {}
     var img = sheet.querySelector('.gs-media img');
     if (img) img.onerror = function () { img.parentNode.style.display = 'none'; };
     $('gsClose').addEventListener('click', closeSheet);

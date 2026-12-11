@@ -303,7 +303,7 @@ table.budget th{color:var(--muted);font-weight:600}
 }
 
 /* ===== 首页欢迎区与快捷推荐卡 ===== */
-.welcome{position:relative;display:flex;flex-direction:column;gap:10px;padding:18px 17px;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,rgba(247,243,232,.86),rgba(247,243,232,.66)),url('assets/scenic/welcome-bg.jpg') center/cover no-repeat;box-shadow:var(--shadow-sm)}
+.welcome{position:relative;display:flex;flex-direction:column;gap:10px;padding:18px 17px;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,rgba(247,243,232,.86),rgba(247,243,232,.66)),url('assets/scenic/terrace.jpg') center/cover no-repeat;box-shadow:var(--shadow-sm)}
 .welcome.hidden{display:none}
 .welcome-kicker{font-size:0.72rem;letter-spacing:2px;color:var(--green);font-weight:700}
 .welcome-title{font-size:1.48rem;font-weight:800;color:var(--ink);letter-spacing:.4px;line-height:1.22}
@@ -1090,6 +1090,8 @@ body[data-theme=dark] .w-now{color:var(--ink)}
 .guide-head-actions{display:flex;gap:7px;flex:none}
 .guide-icon-btn{width:34px;height:34px;border:1px solid var(--line-strong);border-radius:9px;background:var(--card);color:var(--green-dark);font-size:.76rem;cursor:pointer;font-family:inherit}
 .guide-icon-btn:hover{background:var(--green-soft)}
+.guide-ask{width:auto;padding:0 11px;font-weight:800;background:var(--green-dark);border-color:var(--green-dark);color:#f7f4ec;letter-spacing:.5px}
+.guide-ask:hover{background:var(--green);color:#fff}
 .guide-body{position:relative;flex:1;min-height:0;overflow:hidden;background:#e9e3d3}
 .guide-map{position:absolute;inset:0;z-index:0}
 .guide-paper{position:absolute;inset:0;z-index:450;pointer-events:none;opacity:.45;mix-blend-mode:multiply;background-image:radial-gradient(rgba(90,70,40,.13) 1px,transparent 1px);background-size:4px 4px}

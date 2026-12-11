@@ -7,7 +7,7 @@
   var ASSET_BASE = location.hostname.endsWith('github.io') ? 'https://quequ-ziquejie.yinliangan46.workers.dev' : '';
   var welcomeEl = document.getElementById('welcome');
   if (ASSET_BASE && welcomeEl) {
-    welcomeEl.style.backgroundImage = 'linear-gradient(180deg,rgba(247,243,232,.86),rgba(247,243,232,.66)),url(' + ASSET_BASE + '/assets/scenic/welcome-bg.jpg)';
+    welcomeEl.style.backgroundImage = 'linear-gradient(180deg,rgba(247,243,232,.86),rgba(247,243,232,.66)),url(' + ASSET_BASE + '/assets/scenic/terrace.jpg)';
   }
 
   function el(tag, cls, text) {

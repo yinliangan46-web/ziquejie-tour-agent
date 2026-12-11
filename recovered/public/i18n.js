@@ -10,7 +10,7 @@ const I18N = {
     brandSub: 'AI 数字人讲解 · 导览地图 · 行程规划',
     welcomeKicker: 'AI 数字导游 · 鹊渠',
     welcomeTitle: '鹊渠，带你走进紫鹊界',
-    welcomeSub: '我是你的 AI 数字导游：可以语音讲解点位、回答路线问题，也能把一天串成顺路行程。',
+    welcomeSub: '我是你的 AI 数字导游：进导览图可以逐点语音讲解，回答路线问题，也能把一天串成顺路行程。',
     cap1Main: '综合问答', cap1Sub: '位置 · 历史 · 水系 · 民俗',
     cap2Main: '行程规划', cap2Sub: '路线 · 住宿 · 美食 · 交通',
     cap3Main: '有据可依', cap3Sub: '点位取自知识库 · 不编造',
